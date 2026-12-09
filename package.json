@@ -22,7 +22,7 @@
   "dependencies": {
     "@stacks/transactions": "^7.8.0",
     "stxer": "^0.13.0",
-    "vitest": "^3.2.4"
+    "vitest": "^5.1.2"
   },
   "devDependencies": {
     "@stacks/clarinet-sdk": "^4.2.0",
