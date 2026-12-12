@@ -40,10 +40,27 @@
 (define-constant ERR_NO_BUDGET (err u15010))
 (define-constant ERR_PAR_NOT_SET (err u15011))
 (define-constant ERR_PAR_CALCULATION (err u15012))
+(define-constant ERR_CROSS_COOLDOWN (err u15013))
+(define-constant CROSS_COOLDOWN u2)
+(define-constant ERR_CROSS_NOT_OPEN (err u15014))
+(define-constant CROSS_DELAY u432) ;; 3 days of burn blocks after the first update-par
+(define-constant MIN_OFFER_AGE u2)
+(define-constant RUNG_MIN_DEPOSIT u10000000000)
+(define-map RUNGS principal bool)
+(map-set RUNGS .mia-rung-250-v1 true)
+(map-set RUNGS .mia-rung-500-v1 true)
+(map-set RUNGS .mia-rung-750-v1 true)
+(map-set RUNGS .mia-rung-1000-v1 true)
+(map-set RUNGS .mia-rung-1500-v1 true)
+(map-set RUNGS .mia-rung-2000-v1 true)
+(map-set RUNGS .mia-rung-2500-v1 true)
+(map-set RUNGS .mia-rung-3000-v1 true)
+(map-set RUNGS .mia-rung-3500-v1 true)
+(map-set RUNGS .mia-rung-3750-v1 true)
 
 (define-constant MICRO_CITYCOINS (pow u10 u6)) ;; MIA v2 carries 6 decimals
 (define-constant ONE_MILLION_MIA (* u1000000 MICRO_CITYCOINS))
-(define-constant MAX_OFFERS u50)
+(define-constant MAX_OPEN_OFFERS u40)
 (define-constant MAX_ASK u1000000000000000)
 ;; per-offer ceiling (change-offer too): no seller soaks the budget every round
 (define-constant MAX_PER_TRANSACTION (* u10000000 MICRO_CITYCOINS)) ;; 10M MIA
@@ -56,6 +73,9 @@
 (define-constant MINING_TREASURY 'SP8A9HZ3PKST0S42VM9523Z9NV42SZ026V4K39WH.ccd002-treasury-mia-mining-v3)
 ;; the pox5 staking contract CCIP-027 moved the mining treasury into
 (define-constant POX5_STAKING 'SPN4Y5QPGQA8882ZXW90ADC2DHYXMSTN8VAR8C3X.ccd014-pox5-staking-mia)
+;; where dao-recall-stx returns the unspent STX budget: it is converted yield,
+;; so it goes back to the rewards side, not into par's backing
+(define-constant REWARDS_TREASURY 'SP8A9HZ3PKST0S42VM9523Z9NV42SZ026V4K39WH.ccd002-treasury-mia-rewards-v3)
 
 ;; --- par -------------------------------------------------------------------
 ;; update-par (DAO) commits the formula: STX backing over combined v1 + v2
@@ -78,8 +98,39 @@
 
 (define-data-var total-burned-mia uint u0)
 (define-data-var total-spent-ustx uint u0)
+(define-data-var last-cross-burn uint u0)
+(define-data-var cross-opens-at uint u0)
+(define-map offer-placed-at principal uint)
 
 ;; PUBLIC FUNCTIONS
+
+(define-read-only (is-rung (who principal))
+  (default-to false (map-get? RUNGS who))
+)
+
+(define-read-only (min-deposit-for (who principal))
+  (if (is-rung who)
+    RUNG_MIN_DEPOSIT
+    (var-get min-deposit)
+  )
+)
+
+(define-read-only (fillable? (who principal))
+  (or
+    (is-rung who)
+    (>= burn-block-height
+      (+ (default-to u0 (map-get? offer-placed-at who)) MIN_OFFER_AGE)
+    )
+  )
+)
+
+(define-private (not-rung-offer (rec {
+  owner: principal,
+  amount: uint,
+  ustx: uint,
+}))
+  (not (is-rung (get owner rec)))
+)
 
 (define-public (is-dao-or-extension)
   (ok (asserts!
@@ -113,20 +164,21 @@
   )
 )
 
-;; DAO exit for the unspent STX budget (bounty mw4761 H5): all of it to the
-;; mining treasury, which par already counts as backing.
+;; DAO exit for the unspent STX budget (bounty mw4761 H5): all of it back to
+;; the rewards treasury it was converted from. Sending it to the mining
+;; treasury would raise par with yield that was never backing.
 (define-public (dao-recall-stx)
   (let ((balance (stx-get-balance current-contract)))
     (try! (is-dao-or-extension))
     (asserts! (> balance u0) ERR_NO_BUDGET)
     (try! (as-contract? ((with-stx balance))
-      (try! (stx-transfer? balance current-contract MINING_TREASURY))
+      (try! (stx-transfer? balance current-contract REWARDS_TREASURY))
     ))
     (ok (print {
       notification: "dao-recall-stx",
       payload: {
         amount: balance,
-        to: MINING_TREASURY,
+        to: REWARDS_TREASURY,
       },
     }))
   )
@@ -150,6 +202,9 @@
     (try! (is-dao-or-extension))
     (asserts! (> snapshot u0) ERR_PAR_CALCULATION)
     (var-set par-scaled snapshot)
+    (and (is-eq (var-get cross-opens-at) u0)
+      (var-set cross-opens-at (+ burn-block-height CROSS_DELAY))
+    )
     (ok (print {
       notification: "update-par",
       payload: {
@@ -177,7 +232,7 @@
       (book (var-get offer-book))
     )
     (asserts! (not (var-get paused)) ERR_PAUSED)
-    (asserts! (>= amount (var-get min-deposit)) ERR_BELOW_MIN_DEPOSIT)
+    (asserts! (>= amount (min-deposit-for owner)) ERR_BELOW_MIN_DEPOSIT)
     (asserts! (<= amount MAX_PER_TRANSACTION) ERR_INVALID_OFFER)
     (asserts! (and (> ask-ustx u0) (<= ask-ustx MAX_ASK)) ERR_INVALID_OFFER)
     (asserts! (> (var-get par-scaled) u0) ERR_PAR_NOT_SET)
@@ -186,8 +241,9 @@
     (asserts! (is-eq (len (filter is-target-owner book)) u0) ERR_HAS_OFFER)
     (try! (contract-call? MIA_TOKEN_V2 transfer amount owner current-contract none))
     (let (
-        (base (if (is-eq (len book) MAX_OFFERS)
-          (let ((worst (unwrap-panic (element-at? book (- (len book) u1)))))
+        (open (filter not-rung-offer book))
+        (base (if (and (not (is-rung owner)) (is-eq (len open) MAX_OPEN_OFFERS))
+          (let ((worst (unwrap-panic (element-at? open (- (len open) u1)))))
             ;; a full book only accepts a strictly better price, evicting the worst
             (asserts!
               (< (* ask-ustx (get amount worst)) (* (get ustx worst) amount))
@@ -211,6 +267,7 @@
           (push-rec (get out res) nrec)
         ))
     )
+    (map-set offer-placed-at owner burn-block-height)
     (print {
       notification: "place-offer",
       payload: nrec,
@@ -246,7 +303,7 @@
       )
       ;; a partial fill can leave an offer under min-deposit: it may still
       ;; reprice; the minimum applies only when MIA is added (bounty mw4761 H4)
-      (asserts! (or (is-eq adding u0) (>= namount (var-get min-deposit)))
+      (asserts! (or (is-eq adding u0) (>= namount (min-deposit-for owner)))
         ERR_BELOW_MIN_DEPOSIT
       )
       (asserts! (<= namount MAX_PER_TRANSACTION) ERR_INVALID_OFFER)
@@ -266,6 +323,7 @@
             (push-rec (get out res) nrec)
           ))
       )
+      (map-set offer-placed-at owner burn-block-height)
       (print {
         notification: "change-offer",
         payload: nrec,
@@ -301,6 +359,11 @@
     (asserts! (not (var-get paused)) ERR_PAUSED)
     (asserts! (> budget u0) ERR_NO_BUDGET)
     (asserts! (> (var-get par-scaled) u0) ERR_PAR_NOT_SET)
+    (asserts! (>= burn-block-height (var-get cross-opens-at)) ERR_CROSS_NOT_OPEN)
+    (asserts! (>= burn-block-height (+ (var-get last-cross-burn) CROSS_COOLDOWN))
+      ERR_CROSS_COOLDOWN
+    )
+    (var-set last-cross-burn burn-block-height)
     (let (
         ;; the allowance caps STX out at `budget`, even if the fill math is wrong
         (res (try! (as-contract? ((with-stx budget))
@@ -309,6 +372,7 @@
             spent: u0,
             acquired: u0,
             kept: (list),
+            dust: none,
           })
         )))
         (acquired (get acquired res))
@@ -316,6 +380,15 @@
       )
       (asserts! (> acquired u0) ERR_NO_FILL)
       (var-set offer-book (get kept res))
+      ;; a partial fill leaving under 10k MIA is refunded, not kept as dust
+      (match (get dust res)
+        d (try! (as-contract? ((with-ft MIA_TOKEN_V2 "miamicoin" (get amount d)))
+          (try! (contract-call? MIA_TOKEN_V2 transfer (get amount d) current-contract
+            (get owner d) none
+          ))
+        ))
+        true
+      )
       ;; permanently out of supply - this is the whole point
       (try! (as-contract? ((with-ft MIA_TOKEN_V2 "miamicoin" acquired))
         (try! (contract-call? MIA_TOKEN_V2 burn acquired current-contract))
@@ -329,6 +402,7 @@
           acquired: acquired,
           remaining-ustx: (get remaining res),
           offer-count: (len (var-get offer-book)),
+          refunded: (get dust res),
         },
       })
       (ok {
@@ -584,6 +658,10 @@
         amount: uint,
         ustx: uint,
       }),
+      dust: (optional {
+        owner: principal,
+        amount: uint,
+      }),
     })
   )
   (let (
@@ -592,7 +670,7 @@
       (amount (get amount entry))
     )
     ;; par is the hard ceiling: above it, the DAO does not buy
-    (if (not (at-or-below-par? amount ask))
+    (if (or (not (at-or-below-par? amount ask)) (not (fillable? (get owner entry))))
       (merge acc { kept: (push-rec (get kept acc) entry) })
       (if (>= remaining ask)
         (begin
@@ -608,17 +686,30 @@
           (if (> taken u0)
             (begin
               (unwrap-panic (stx-transfer? remaining current-contract (get owner entry)))
-              (merge acc {
-                remaining: u0,
-                spent: (+ (get spent acc) remaining),
-                acquired: (+ (get acquired acc) taken),
-                kept: (push-rec (get kept acc)
-                  (merge entry {
-                    amount: (- amount taken),
-                    ustx: (- ask remaining),
+              (let ((left (- amount taken)))
+                (if (< left RUNG_MIN_DEPOSIT)
+                  (merge acc {
+                    remaining: u0,
+                    spent: (+ (get spent acc) remaining),
+                    acquired: (+ (get acquired acc) taken),
+                    dust: (some {
+                      owner: (get owner entry),
+                      amount: left,
+                    }),
                   })
-                ),
-              })
+                  (merge acc {
+                    remaining: u0,
+                    spent: (+ (get spent acc) remaining),
+                    acquired: (+ (get acquired acc) taken),
+                    kept: (push-rec (get kept acc)
+                      (merge entry {
+                        amount: left,
+                        ustx: (- ask remaining),
+                      })
+                    ),
+                  })
+                )
+              )
             )
             (merge acc { kept: (push-rec (get kept acc) entry) })
           )

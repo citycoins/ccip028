@@ -1,0 +1,307 @@
+{
+  "status": "passed",
+  "checks": [
+    {
+      "label": "deploy #0",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "deploy #1",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "deploy #2",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "deploy #3",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "deploy #4",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "deploy #5",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "deploy #6",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "deploy #7",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "deploy #8",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "deploy #9",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "deploy #10",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "deploy #11",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "deploy #12",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "deploy #13",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "deploy #14",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "init 250",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "init 500",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "init 750",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "init 1000",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "init 1500",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "init 2000",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "init 2500",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "init 3000",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "init 3500",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "init 3750",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "signal ccip028-activate-mia-fair-redemption by SP7DGE",
+      "actual": "(ok u1)",
+      "pass": true
+    },
+    {
+      "label": "signal ccip028-activate-mia-fair-redemption by SP3YYG",
+      "actual": "(ok u2)",
+      "pass": true
+    },
+    {
+      "label": "signal ccip028-activate-mia-fair-redemption by SPN4Y5",
+      "actual": "(ok u3)",
+      "pass": true
+    },
+    {
+      "label": "ccip028-activate-mia-fair-redemption executed",
+      "actual": "(some u265043)",
+      "pass": true
+    },
+    {
+      "label": "member 0 deposits 1M",
+      "actual": "(ok (tuple (amount u1000000000000) (epoch u0) (mia-paid u0) (shares u1000000000000) (stx-paid u0)))",
+      "pass": true
+    },
+    {
+      "label": "fill 1: leave ~0.05%: STX lands in the book",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "fill 1: leave ~0.05%: cross",
+      "actual": "(ok (tuple (acquired u999500000271) (spent u1837321880)))",
+      "pass": true
+    },
+    {
+      "label": "sync 1",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "scale after fill 1",
+      "actual": "(tuple (ask u0) (epoch u0) (held-mia u499999729) (members u1) (pooled u499999729) (proceeds-index u1837321880000000) (resting u0) (scale u1) (spread-bps u1000) (total-shares u1000000000) (unfilled-index u499999729000))",
+      "pass": true
+    },
+    {
+      "label": "member 1 deposits 1M",
+      "actual": "(ok (tuple (amount u1000000000000) (epoch u0) (mia-paid u0) (shares u2000001084000) (stx-paid u0)))",
+      "pass": true
+    },
+    {
+      "label": "fill 2: leave ~0.05%: STX lands in the book",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "fill 2: leave ~0.05%: cross",
+      "actual": "(ok (tuple (acquired u999999750305) (spent u1838240540)))",
+      "pass": true
+    },
+    {
+      "label": "sync 2",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "scale after fill 2",
+      "actual": "(tuple (ask u0) (epoch u0) (held-mia u500249424) (members u2) (pooled u500249422) (proceeds-index u2755982321865107) (resting u0) (scale u2) (spread-bps u1000) (total-shares u2001001084) (unfilled-index u249999576000))",
+      "pass": true
+    },
+    {
+      "label": "member 2 deposits 1M",
+      "actual": "(ok (tuple (amount u1000000000000) (epoch u0) (mia-paid u0) (shares u4000006784011) (stx-paid u0)))",
+      "pass": true
+    },
+    {
+      "label": "fill 3: leave ~0.05%: STX lands in the book",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "fill 3: leave ~0.05%: cross",
+      "actual": "(ok (tuple (acquired u1000000000000) (spent u1838240999)))",
+      "pass": true
+    },
+    {
+      "label": "sync 3",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "scale after fill 3",
+      "actual": "(tuple (ask u0) (epoch u0) (held-mia u500249424) (members u3) (pooled u500249420) (proceeds-index u3215312012788325) (resting u0) (scale u3) (spread-bps u1000) (total-shares u4002007785) (unfilled-index u124999612000))",
+      "pass": true
+    },
+    {
+      "label": "member 3 deposits 1M",
+      "actual": "(ok (tuple (amount u1000000000000) (epoch u0) (mia-paid u0) (shares u8000024832077) (stx-paid u0)))",
+      "pass": true
+    },
+    {
+      "label": "fill 4: leave ~0.05%: STX lands in the book",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "fill 4: leave ~0.05%: cross",
+      "actual": "(ok (tuple (acquired u1000000000000) (spent u1838240999)))",
+      "pass": true
+    },
+    {
+      "label": "sync 4",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "scale after fill 4",
+      "actual": "(tuple (ask u0) (epoch u0) (held-mia u500249424) (members u4) (pooled u500249420) (proceeds-index u3444976534881768) (resting u0) (scale u4) (spread-bps u1000) (total-shares u8004026839) (unfilled-index u62499718000))",
+      "pass": true
+    },
+    {
+      "label": "member 4 deposits 1M",
+      "actual": "(ok (tuple (amount u1000000000000) (epoch u0) (mia-paid u0) (shares u16000072192325) (stx-paid u0)))",
+      "pass": true
+    },
+    {
+      "label": "X (inactive through 4 rescales) claims",
+      "actual": "(ok (tuple (mia u0) (stx u1838240999)))",
+      "pass": true
+    },
+    {
+      "label": "X withdraws",
+      "actual": "(ok (tuple (mia u0) (stx u0)))",
+      "pass": true
+    },
+    {
+      "label": "X keeps the full first fill",
+      "actual": "true",
+      "pass": true
+    },
+    {
+      "label": "X loss vs exact share under 1 STX",
+      "actual": "true",
+      "pass": true
+    },
+    {
+      "label": "X MIA back is dust (under 1 MIA)",
+      "actual": "true",
+      "pass": true
+    },
+    {
+      "label": "member 1 withdraws",
+      "actual": "(ok (tuple (mia u124) (stx u1838240997)))",
+      "pass": true
+    },
+    {
+      "label": "member 2 withdraws",
+      "actual": "(ok (tuple (mia u249999) (stx u1838240538)))",
+      "pass": true
+    },
+    {
+      "label": "member 3 withdraws",
+      "actual": "(ok (tuple (mia u499999295) (stx u1837321879)))",
+      "pass": true
+    },
+    {
+      "label": "member 4 withdraws",
+      "actual": "(ok (tuple (mia u1000000000006) (stx u5)))",
+      "pass": true
+    },
+    {
+      "label": "rung MIA left is dust",
+      "actual": "0",
+      "pass": true
+    }
+  ],
+  "url": "https://stxer.xyz/simulations/mainnet/13d7b525f9b59ac5b1f78d027a2afdcc",
+  "parentHeight": 9699490
+}

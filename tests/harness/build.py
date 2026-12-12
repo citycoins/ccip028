@@ -9,6 +9,9 @@ the fixtures in tests/harness/fixtures:
 - mock-*         sBTC/wSTX ledger, MIA v1/v2, DIA, native RFQ price, Pyth
                  Lazer, DAO, rewards treasury
 - mock-book-*    an extension and 51 sellers that act on the book as contracts
+- mia-rung-<bps>-v1, mia-rung-dispatch
+                 the 10 seated rungs (one source) and their dispatcher,
+                 unchanged except MIA v2 -> mock-mia
 
 The mining treasury and PoX-5 staking are plain devnet accounts.
 """
@@ -16,7 +19,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'lib'))
-from sources import BOOK, VAULT, balanced, contract, project, write_project
+from sources import BOOK, DISPATCH, RUNG, RUNG_BPS, VAULT, balanced, contract, project, write_project
 
 HERE = Path(__file__).resolve().parent
 
@@ -113,8 +116,11 @@ def harness_files():
     for index in range(51):
         files[f'mock-book-seller-{index}'] = BOOK_SELLER
     hashes = {}
-    for n in (VAULT, BOOK):
+    for n in (VAULT, BOOK, DISPATCH):
         files[n], hashes[n] = contract(n)
+    rung, hashes[RUNG] = contract(RUNG)
+    for bps in RUNG_BPS:
+        files[f'{RUNG}-{bps}-v1'] = rung
     for n, s in files.items():
         for old, new in REPLACEMENTS:
             s = s.replace(old, new)

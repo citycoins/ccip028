@@ -17,6 +17,10 @@ PINS = json.loads((TESTS / 'source-hashes.json').read_text())
 BOOK = 'ccd015-redemption-book-mia-stx'
 VAULT = 'ccd016-swap-vault-mia-v2'
 PROPOSAL = 'ccip028-activate-mia-fair-redemption'
+RUNG = 'mia-rung'
+DISPATCH = 'mia-rung-dispatch'
+# the 10 seated rungs: one source, deployed as mia-rung-<bps>-v1
+RUNG_BPS = (250, 500, 750, 1000, 1500, 2000, 2500, 3000, 3500, 3750)
 
 # Clarity version and epoch of every generated contract (stubs and fixtures
 # included). From Epoch 4.1 (mainnet burn block 979,500) a new contract can

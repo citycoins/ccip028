@@ -1,0 +1,857 @@
+{
+  "status": "passed",
+  "checks": [
+    {
+      "label": "deploy #0",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "deploy #1",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "deploy #2",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "deploy #3",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "deploy #4",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "deploy #5",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "deploy #6",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "deploy #7",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "deploy #8",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "deploy #9",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "deploy #10",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "deploy #11",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "deploy #12",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "deploy #13",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "deploy #14",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "init 250",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "init 500",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "init 750",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "init 1000",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "init 1500",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "init 2000",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "init 2500",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "init 3000",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "init 3500",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "init 3750",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "signal ccip028-activate-mia-fair-redemption by SP7DGE",
+      "actual": "(ok u1)",
+      "pass": true
+    },
+    {
+      "label": "signal ccip028-activate-mia-fair-redemption by SP3YYG",
+      "actual": "(ok u2)",
+      "pass": true
+    },
+    {
+      "label": "signal ccip028-activate-mia-fair-redemption by SPN4Y5",
+      "actual": "(ok u3)",
+      "pass": true
+    },
+    {
+      "label": "ccip028-activate-mia-fair-redemption executed",
+      "actual": "(some u265053)",
+      "pass": true
+    },
+    {
+      "label": "rung starts empty",
+      "actual": "0/0",
+      "pass": true
+    },
+    {
+      "label": "A deposits 4000000 MIA",
+      "actual": "(ok (tuple (amount u4000000000000) (epoch u0) (mia-paid u0) (shares u4000000000000) (stx-paid u0)))",
+      "pass": true
+    },
+    {
+      "label": "A cumulative STX 0 vs model (dev 0)",
+      "actual": "0",
+      "pass": true
+    },
+    {
+      "label": "A no MIA paid in its own round",
+      "actual": "0",
+      "pass": true
+    },
+    {
+      "label": "B deposits 2000000 MIA",
+      "actual": "(ok (tuple (amount u2000000000000) (epoch u0) (mia-paid u0) (shares u2000000000000) (stx-paid u0)))",
+      "pass": true
+    },
+    {
+      "label": "B cumulative STX 0 vs model (dev 0)",
+      "actual": "0",
+      "pass": true
+    },
+    {
+      "label": "B no MIA paid in its own round",
+      "actual": "0",
+      "pass": true
+    },
+    {
+      "label": "fill 1 (half): book holds no STX before",
+      "actual": "0",
+      "pass": true
+    },
+    {
+      "label": "fill 1 (half): offer 6000000000000 = model round MIA",
+      "actual": "6000000000000",
+      "pass": true
+    },
+    {
+      "label": "fill 1 (half): 5514723000 uSTX lands in the book",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "fill 1 (half): cross",
+      "actual": "(ok (tuple (acquired u3000000000000) (spent u5514723000)))",
+      "pass": true
+    },
+    {
+      "label": "fill 1 (half): all STX spent on the rung",
+      "actual": "5514723000",
+      "pass": true
+    },
+    {
+      "label": "C deposits 1000000 MIA",
+      "actual": "(ok (tuple (amount u1000000000000) (epoch u0) (mia-paid u0) (shares u2000000000000) (stx-paid u0)))",
+      "pass": true
+    },
+    {
+      "label": "C cumulative STX 0 vs model (dev 0)",
+      "actual": "0",
+      "pass": true
+    },
+    {
+      "label": "C no MIA paid in its own round",
+      "actual": "0",
+      "pass": true
+    },
+    {
+      "label": "B withdraws 500000 MIA",
+      "actual": "(ok (tuple (mia u500000000000) (stx u1838241000)))",
+      "pass": true
+    },
+    {
+      "label": "B cumulative STX 1838241000 vs model (dev 0)",
+      "actual": "1838241000",
+      "pass": true
+    },
+    {
+      "label": "B no MIA paid in its own round",
+      "actual": "0",
+      "pass": true
+    },
+    {
+      "label": "B partial withdraw exact",
+      "actual": "500000000000",
+      "pass": true
+    },
+    {
+      "label": "fill 2 (leave 2k): book holds no STX before",
+      "actual": "0",
+      "pass": true
+    },
+    {
+      "label": "fill 2 (leave 2k): offer 3500000000000 = model round MIA",
+      "actual": "3500000000000",
+      "pass": true
+    },
+    {
+      "label": "fill 2 (leave 2k): 6430167018 uSTX lands in the book",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "fill 2 (leave 2k): cross",
+      "actual": "(ok (tuple (acquired u3498000000000) (spent u6430167018)))",
+      "pass": true
+    },
+    {
+      "label": "fill 2 (leave 2k): all STX spent on the rung",
+      "actual": "6430167018",
+      "pass": true
+    },
+    {
+      "label": "leftover refunded: no offer",
+      "actual": "none",
+      "pass": true
+    },
+    {
+      "label": "sync after fill 2",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "scale 1, epoch 0",
+      "actual": "(tuple (ask u0) (epoch u0) (held-mia u2000000000) (members u3) (pooled u1999999995) (proceeds-index u1837715788285714) (resting u0) (scale u1) (spread-bps u1000) (total-shares u7000000000) (unfilled-index u285714285000))",
+      "pass": true
+    },
+    {
+      "label": "D deposits 2000000 MIA",
+      "actual": "(ok (tuple (amount u2000000000000) (epoch u0) (mia-paid u0) (shares u7000000017500) (stx-paid u0)))",
+      "pass": true
+    },
+    {
+      "label": "D cumulative STX 0 vs model (dev 0)",
+      "actual": "0",
+      "pass": true
+    },
+    {
+      "label": "D no MIA paid in its own round",
+      "actual": "0",
+      "pass": true
+    },
+    {
+      "label": "fill 3 (leave 1.5k): book holds no STX before",
+      "actual": "0",
+      "pass": true
+    },
+    {
+      "label": "fill 3 (leave 1.5k): offer 2002000000000 = model round MIA",
+      "actual": "2002000000000",
+      "pass": true
+    },
+    {
+      "label": "fill 3 (leave 1.5k): 3677401121 uSTX lands in the book",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "fill 3 (leave 1.5k): cross",
+      "actual": "(ok (tuple (acquired u2000500000271) (spent u3677401121)))",
+      "pass": true
+    },
+    {
+      "label": "fill 3 (leave 1.5k): all STX spent on the rung",
+      "actual": "3677401121",
+      "pass": true
+    },
+    {
+      "label": "sync after fill 3",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "scale 2, epoch 0",
+      "actual": "(tuple (ask u0) (epoch u0) (held-mia u1499999729) (members u4) (pooled u1499999725) (proceeds-index u2362533986061606) (resting u0) (scale u2) (spread-bps u1000) (total-shares u7007000017) (unfilled-index u214071603000))",
+      "pass": true
+    },
+    {
+      "label": "B claims",
+      "actual": "(ok (tuple (mia u0) (stx u919120106)))",
+      "pass": true
+    },
+    {
+      "label": "B cumulative STX 2757361106 vs model (dev -0.48480091337234194)",
+      "actual": "2757361106",
+      "pass": true
+    },
+    {
+      "label": "B no MIA paid in its own round",
+      "actual": "0",
+      "pass": true
+    },
+    {
+      "label": "C claims",
+      "actual": "(ok (tuple (mia u0) (stx u1838240212)))",
+      "pass": true
+    },
+    {
+      "label": "C cumulative STX 1838240212 vs model (dev -0.9696018267446839)",
+      "actual": "1838240212",
+      "pass": true
+    },
+    {
+      "label": "C no MIA paid in its own round",
+      "actual": "0",
+      "pass": true
+    },
+    {
+      "label": "D withdraws 300 MIA",
+      "actual": "(ok (tuple (mia u300000000) (stx u3673727393)))",
+      "pass": true
+    },
+    {
+      "label": "D cumulative STX 3673727393 vs model (dev -0.6063936063936064)",
+      "actual": "3673727393",
+      "pass": true
+    },
+    {
+      "label": "D no MIA paid in its own round",
+      "actual": "0",
+      "pass": true
+    },
+    {
+      "label": "D partial withdraw exact",
+      "actual": "300000000",
+      "pass": true
+    },
+    {
+      "label": "E deposits 1000000 MIA",
+      "actual": "(ok (tuple (amount u1000000000000) (epoch u0) (mia-paid u0) (shares u4671334198399) (stx-paid u0)))",
+      "pass": true
+    },
+    {
+      "label": "E cumulative STX 0 vs model (dev 0)",
+      "actual": "0",
+      "pass": true
+    },
+    {
+      "label": "E no MIA paid in its own round",
+      "actual": "0",
+      "pass": true
+    },
+    {
+      "label": "fill 4 (leave 800): book holds no STX before",
+      "actual": "0",
+      "pass": true
+    },
+    {
+      "label": "fill 4 (leave 800): offer 1001199999729 = model round MIA",
+      "actual": "1001199999729",
+      "pass": true
+    },
+    {
+      "label": "fill 4 (leave 800): 1838976296 uSTX lands in the book",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "fill 4 (leave 800): cross",
+      "actual": "(ok (tuple (acquired u1000400000163) (spent u1838976296)))",
+      "pass": true
+    },
+    {
+      "label": "fill 4 (leave 800): all STX spent on the rung",
+      "actual": "1838976296",
+      "pass": true
+    },
+    {
+      "label": "sync after fill 4",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "scale 3, epoch 0",
+      "actual": "(tuple (ask u0) (epoch u0) (held-mia u799999566) (members u5) (pooled u799999564) (proceeds-index u2755734748817855) (resting u0) (scale u3) (spread-bps u1000) (total-shares u4676939798) (unfilled-index u171051927000))",
+      "pass": true
+    },
+    {
+      "label": "F deposits 1000000 MIA",
+      "actual": "(ok (tuple (amount u1000000000000) (epoch u0) (mia-paid u0) (shares u5846177927010) (stx-paid u0)))",
+      "pass": true
+    },
+    {
+      "label": "F cumulative STX 0 vs model (dev 0)",
+      "actual": "0",
+      "pass": true
+    },
+    {
+      "label": "F no MIA paid in its own round",
+      "actual": "0",
+      "pass": true
+    },
+    {
+      "label": "fill 5 (leave 0.5 MIA): book holds no STX before",
+      "actual": "0",
+      "pass": true
+    },
+    {
+      "label": "fill 5 (leave 0.5 MIA): offer 1000799999566 = model round MIA",
+      "actual": "1000799999566",
+      "pass": true
+    },
+    {
+      "label": "fill 5 (leave 0.5 MIA): 1839710672 uSTX lands in the book",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "fill 5 (leave 0.5 MIA): cross",
+      "actual": "(ok (tuple (acquired u1000799499631) (spent u1839710672)))",
+      "pass": true
+    },
+    {
+      "label": "fill 5 (leave 0.5 MIA): all STX spent on the rung",
+      "actual": "1839710672",
+      "pass": true
+    },
+    {
+      "label": "sync after fill 5",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "round 0 closed: epoch 1, scale 3",
+      "actual": "(tuple (ask u0) (epoch u1) (held-mia u0) (members u0) (pooled u0) (proceeds-index u3070169256916271) (resting u0) (scale u3) (spread-bps u1000) (total-shares u0) (unfilled-index u1000000000000))",
+      "pass": true
+    },
+    {
+      "label": "round 0 reserve: 6 members left",
+      "actual": "(some (tuple (left u6) (proceeds u11031649396) (reserve u499935)))",
+      "pass": true
+    },
+    {
+      "label": "round 0 reserve MIA = model",
+      "actual": "499935",
+      "pass": true
+    },
+    {
+      "label": "round 0 reserve STX = model unpaid",
+      "actual": "11031649396",
+      "pass": true
+    },
+    {
+      "label": "C claims the closed round",
+      "actual": "(ok (tuple (mia u0) (stx u786)))",
+      "pass": true
+    },
+    {
+      "label": "C cumulative STX 1838240998 vs model (dev -1.999999910575111)",
+      "actual": "1838240998",
+      "pass": true
+    },
+    {
+      "label": "C MIA back 0 vs model (dev -0.00017089297694162256)",
+      "actual": "0",
+      "pass": true
+    },
+    {
+      "label": "D claims the closed round",
+      "actual": "(ok (tuple (mia u0) (stx u2203133)))",
+      "pass": true
+    },
+    {
+      "label": "D cumulative STX 3675930526 vs model (dev -1.700117010785382)",
+      "actual": "3675930526",
+      "pass": true
+    },
+    {
+      "label": "D MIA back 0 vs model (dev -0.4783806887188027)",
+      "actual": "0",
+      "pass": true
+    },
+    {
+      "label": "E claims the closed round",
+      "actual": "(ok (tuple (mia u399) (stx u1838240997)))",
+      "pass": true
+    },
+    {
+      "label": "E cumulative STX 1838240997 vs model (dev -1.5666736748653862)",
+      "actual": "1838240997",
+      "pass": true
+    },
+    {
+      "label": "E MIA back 399 vs model (dev -0.1491019229208415)",
+      "actual": "399",
+      "pass": true
+    },
+    {
+      "label": "F claims the closed round",
+      "actual": "(ok (tuple (mia u499532) (stx u1838240080)))",
+      "pass": true
+    },
+    {
+      "label": "F cumulative STX 1838240080 vs model (dev -0.733209627336344)",
+      "actual": "1838240080",
+      "pass": true
+    },
+    {
+      "label": "F MIA back 499532 vs model (dev -3.3719192629410606)",
+      "actual": "499532",
+      "pass": true
+    },
+    {
+      "label": "B deposits 1000000 MIA",
+      "actual": "(ok (tuple (amount u1000000000000) (epoch u1) (mia-paid u0) (shares u1000000000000) (stx-paid u393)))",
+      "pass": true
+    },
+    {
+      "label": "B cumulative STX 2757361499 vs model (dev -0.9999999552875555)",
+      "actual": "2757361499",
+      "pass": true
+    },
+    {
+      "label": "B MIA back 0 vs model (dev -0.00008544648847081128)",
+      "actual": "0",
+      "pass": true
+    },
+    {
+      "label": "G deposits 1000000 MIA",
+      "actual": "(ok (tuple (amount u1000000000000) (epoch u1) (mia-paid u0) (shares u1000000000000) (stx-paid u0)))",
+      "pass": true
+    },
+    {
+      "label": "G cumulative STX 0 vs model (dev 0)",
+      "actual": "0",
+      "pass": true
+    },
+    {
+      "label": "G no MIA paid in its own round",
+      "actual": "0",
+      "pass": true
+    },
+    {
+      "label": "fill 6 (half): book holds no STX before",
+      "actual": "0",
+      "pass": true
+    },
+    {
+      "label": "fill 6 (half): offer 2000000000000 = model round MIA",
+      "actual": "2000000000000",
+      "pass": true
+    },
+    {
+      "label": "fill 6 (half): 1838241000 uSTX lands in the book",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "fill 6 (half): cross",
+      "actual": "(ok (tuple (acquired u1000000000000) (spent u1838241000)))",
+      "pass": true
+    },
+    {
+      "label": "fill 6 (half): all STX spent on the rung",
+      "actual": "1838241000",
+      "pass": true
+    },
+    {
+      "label": "B withdraws 200000 MIA",
+      "actual": "(ok (tuple (mia u200000000000) (stx u919120500)))",
+      "pass": true
+    },
+    {
+      "label": "B cumulative STX 3676481999 vs model (dev -0.9999999552875555)",
+      "actual": "3676481999",
+      "pass": true
+    },
+    {
+      "label": "B no MIA paid in its own round",
+      "actual": "0",
+      "pass": true
+    },
+    {
+      "label": "B partial withdraw exact",
+      "actual": "200000000000",
+      "pass": true
+    },
+    {
+      "label": "fill 7 (half): book holds no STX before",
+      "actual": "0",
+      "pass": true
+    },
+    {
+      "label": "fill 7 (half): offer 800000000000 = model round MIA",
+      "actual": "800000000000",
+      "pass": true
+    },
+    {
+      "label": "fill 7 (half): 735296400 uSTX lands in the book",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "fill 7 (half): cross",
+      "actual": "(ok (tuple (acquired u400000000000) (spent u735296400)))",
+      "pass": true
+    },
+    {
+      "label": "fill 7 (half): all STX spent on the rung",
+      "actual": "735296400",
+      "pass": true
+    },
+    {
+      "label": "B withdraws all",
+      "actual": "(ok (tuple (mia u150000000000) (stx u275736150)))",
+      "pass": true
+    },
+    {
+      "label": "B cumulative STX 3952218149 vs model (dev -0.9999999552875555)",
+      "actual": "3952218149",
+      "pass": true
+    },
+    {
+      "label": "B no MIA paid in its own round",
+      "actual": "0",
+      "pass": true
+    },
+    {
+      "label": "B full withdraw MIA 150000000000 vs model (dev 0)",
+      "actual": "150000000000",
+      "pass": true
+    },
+    {
+      "label": "G withdraws all",
+      "actual": "(ok (tuple (mia u250000000000) (stx u1378680750)))",
+      "pass": true
+    },
+    {
+      "label": "G cumulative STX 1378680750 vs model (dev 0)",
+      "actual": "1378680750",
+      "pass": true
+    },
+    {
+      "label": "G no MIA paid in its own round",
+      "actual": "0",
+      "pass": true
+    },
+    {
+      "label": "G full withdraw MIA 250000000000 vs model (dev 0)",
+      "actual": "250000000000",
+      "pass": true
+    },
+    {
+      "label": "round 1 closed by last member out: epoch 2",
+      "actual": "(tuple (ask u0) (epoch u2) (held-mia u0) (members u0) (pooled u0) (proceeds-index u4448850006916271) (resting u0) (scale u3) (spread-bps u1000) (total-shares u0) (unfilled-index u1000000000000))",
+      "pass": true
+    },
+    {
+      "label": "A claims the closed round",
+      "actual": "(ok (tuple (mia u4) (stx u7352964007)))",
+      "pass": true
+    },
+    {
+      "label": "A cumulative STX 7352964007 vs model (dev 7.0000001788497785)",
+      "actual": "7352964007",
+      "pass": true
+    },
+    {
+      "label": "A MIA back 4 vs model (dev 3.9996582140461165)",
+      "actual": "4",
+      "pass": true
+    },
+    {
+      "label": "round 0 reserve fully claimed",
+      "actual": "none",
+      "pass": true
+    },
+    {
+      "label": "A STX delta 7352964007 = model 7352963999 (dev 7.0000001788497785)",
+      "actual": "7352964007",
+      "pass": true
+    },
+    {
+      "label": "A MIA delta -3999999999996 = -sold -3999999999999 (dev -3.9996582140461165)",
+      "actual": "3999999999996",
+      "pass": true
+    },
+    {
+      "label": "A has no position",
+      "actual": "(tuple (mia u0) (shares u0) (stx u0))",
+      "pass": true
+    },
+    {
+      "label": "B STX delta 3952218149 = model 3952218149 (dev -0.9999999552875555)",
+      "actual": "3952218149",
+      "pass": true
+    },
+    {
+      "label": "B MIA delta -2150000000000 = -sold -2149999999999 (dev 0.00008544648847081128)",
+      "actual": "2150000000000",
+      "pass": true
+    },
+    {
+      "label": "B has no position",
+      "actual": "(tuple (mia u0) (shares u0) (stx u0))",
+      "pass": true
+    },
+    {
+      "label": "C STX delta 1838240998 = model 1838240999 (dev -1.999999910575111)",
+      "actual": "1838240998",
+      "pass": true
+    },
+    {
+      "label": "C MIA delta -1000000000000 = -sold -999999999999 (dev 0.00017089297694162256)",
+      "actual": "1000000000000",
+      "pass": true
+    },
+    {
+      "label": "C has no position",
+      "actual": "(tuple (mia u0) (shares u0) (stx u0))",
+      "pass": true
+    },
+    {
+      "label": "D STX delta 3675930526 = model 3675930527 (dev -1.700117010785382)",
+      "actual": "3675930526",
+      "pass": true
+    },
+    {
+      "label": "D MIA delta -1999700000000 = -sold -1999699999999 (dev 0.4783806887188027)",
+      "actual": "1999700000000",
+      "pass": true
+    },
+    {
+      "label": "D has no position",
+      "actual": "(tuple (mia u0) (shares u0) (stx u0))",
+      "pass": true
+    },
+    {
+      "label": "E STX delta 1838240997 = model 1838240998 (dev -1.5666736748653862)",
+      "actual": "1838240997",
+      "pass": true
+    },
+    {
+      "label": "E MIA delta -999999999601 = -sold -999999999600 (dev 0.1491019229208415)",
+      "actual": "999999999601",
+      "pass": true
+    },
+    {
+      "label": "E has no position",
+      "actual": "(tuple (mia u0) (shares u0) (stx u0))",
+      "pass": true
+    },
+    {
+      "label": "F STX delta 1838240080 = model 1838240080 (dev -0.733209627336344)",
+      "actual": "1838240080",
+      "pass": true
+    },
+    {
+      "label": "F MIA delta -999999500468 = -sold -999999500464 (dev 3.3719192629410606)",
+      "actual": "999999500468",
+      "pass": true
+    },
+    {
+      "label": "F has no position",
+      "actual": "(tuple (mia u0) (shares u0) (stx u0))",
+      "pass": true
+    },
+    {
+      "label": "G STX delta 1378680750 = model 1378680750 (dev 0)",
+      "actual": "1378680750",
+      "pass": true
+    },
+    {
+      "label": "G MIA delta -750000000000 = -sold -750000000000 (dev 0)",
+      "actual": "750000000000",
+      "pass": true
+    },
+    {
+      "label": "G has no position",
+      "actual": "(tuple (mia u0) (shares u0) (stx u0))",
+      "pass": true
+    },
+    {
+      "label": "sum of payouts 21874515507 + rung STX 0 = STX in 21874515507",
+      "actual": "21874515507",
+      "pass": true
+    },
+    {
+      "label": "rung STX dust",
+      "actual": "0",
+      "pass": true
+    },
+    {
+      "label": "rung MIA dust",
+      "actual": "0",
+      "pass": true
+    },
+    {
+      "label": "book holds no STX",
+      "actual": "0",
+      "pass": true
+    },
+    {
+      "label": "final state",
+      "actual": "(tuple (ask u0) (epoch u2) (held-mia u0) (members u0) (pooled u0) (proceeds-index u4448850006916271) (resting u0) (scale u3) (spread-bps u1000) (total-shares u0) (unfilled-index u1000000000000))",
+      "pass": true
+    }
+  ],
+  "url": "https://stxer.xyz/simulations/mainnet/224b6520d5eddf96016d763d42901a35",
+  "parentHeight": 9701162
+}

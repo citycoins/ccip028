@@ -1,0 +1,317 @@
+{
+  "status": "passed",
+  "checks": [
+    {
+      "label": "deploy #0",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "deploy #1",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "deploy #2",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "deploy #3",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "deploy #4",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "deploy #5",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "deploy #6",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "deploy #7",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "deploy #8",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "deploy #9",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "deploy #10",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "deploy #11",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "deploy #12",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "deploy #13",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "deploy #14",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "deploy #15",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "deploy #16",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "init 250",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "init 500",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "init 750",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "init 1000",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "init 1500",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "init 2000",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "init 2500",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "init 3000",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "init 3500",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "init 3750",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "signal ccip028-activate-mia-fair-redemption by SP7DGE",
+      "actual": "(ok u1)",
+      "pass": true
+    },
+    {
+      "label": "signal ccip028-activate-mia-fair-redemption by SP3YYG",
+      "actual": "(ok u2)",
+      "pass": true
+    },
+    {
+      "label": "signal ccip028-activate-mia-fair-redemption by SPN4Y5",
+      "actual": "(ok u3)",
+      "pass": true
+    },
+    {
+      "label": "ccip028-activate-mia-fair-redemption executed",
+      "actual": "(some u265043)",
+      "pass": true
+    },
+    {
+      "label": "X deposits 1M",
+      "actual": "(ok (tuple (amount u1000000000000) (epoch u0) (mia-paid u0) (shares u1000000000000) (stx-paid u0)))",
+      "pass": true
+    },
+    {
+      "label": "1M in the book",
+      "actual": "1000000000000",
+      "pass": true
+    },
+    {
+      "label": "signal sim-pause-book by SP7DGE",
+      "actual": "(ok u1)",
+      "pass": true
+    },
+    {
+      "label": "signal sim-pause-book by SP3YYG",
+      "actual": "(ok u2)",
+      "pass": true
+    },
+    {
+      "label": "signal sim-pause-book by SPN4Y5",
+      "actual": "(ok u3)",
+      "pass": true
+    },
+    {
+      "label": "sim-pause-book executed",
+      "actual": "(some u265043)",
+      "pass": true
+    },
+    {
+      "label": "book paused",
+      "actual": "(tuple (budget-ustx u0) (calculated-par (some u204249)) (min-deposit u100000000000) (offer-count u1) (par-scaled u204249) (paused true) (total-burned-mia u0) (total-spent-ustx u0))",
+      "pass": true
+    },
+    {
+      "label": "Y deposits 1M while paused: accepted",
+      "actual": "(ok (tuple (amount u1000000000000) (epoch u0) (mia-paid u0) (shares u1000000000000) (stx-paid u0)))",
+      "pass": true
+    },
+    {
+      "label": "offer unchanged at 1M",
+      "actual": "1000000000000",
+      "pass": true
+    },
+    {
+      "label": "Y MIA waits in the rung",
+      "actual": "1000000000000",
+      "pass": true
+    },
+    {
+      "label": "push while paused places nothing",
+      "actual": "(ok false)",
+      "pass": true
+    },
+    {
+      "label": "cross while paused -> u15007",
+      "actual": "(err u15007)",
+      "pass": true
+    },
+    {
+      "label": "X withdraws 500k while paused",
+      "actual": "(ok (tuple (mia u500000000000) (stx u0)))",
+      "pass": true
+    },
+    {
+      "label": "X got 500k",
+      "actual": "500000000000",
+      "pass": true
+    },
+    {
+      "label": "paid from MIA waiting in the rung: offer untouched",
+      "actual": "1000000000000",
+      "pass": true
+    },
+    {
+      "label": "500k still waits in the rung",
+      "actual": "500000000000",
+      "pass": true
+    },
+    {
+      "label": "Y withdraws 800k: more than waits, so the offer is cancelled while paused",
+      "actual": "(ok (tuple (mia u800000000000) (stx u0)))",
+      "pass": true
+    },
+    {
+      "label": "Y got 800k",
+      "actual": "800000000000",
+      "pass": true
+    },
+    {
+      "label": "offer cancelled, cannot re-place while paused",
+      "actual": "none",
+      "pass": true
+    },
+    {
+      "label": "rest waits in the rung",
+      "actual": "700000000000",
+      "pass": true
+    },
+    {
+      "label": "signal sim-unpause-book by SP7DGE",
+      "actual": "(ok u1)",
+      "pass": true
+    },
+    {
+      "label": "signal sim-unpause-book by SP3YYG",
+      "actual": "(ok u2)",
+      "pass": true
+    },
+    {
+      "label": "signal sim-unpause-book by SPN4Y5",
+      "actual": "(ok u3)",
+      "pass": true
+    },
+    {
+      "label": "sim-unpause-book executed",
+      "actual": "(some u266051)",
+      "pass": true
+    },
+    {
+      "label": "anyone pushes after unpause",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "700k back in the book",
+      "actual": "700000000000",
+      "pass": true
+    },
+    {
+      "label": "Y withdraws all",
+      "actual": "(ok (tuple (mia u200000000000) (stx u0)))",
+      "pass": true
+    },
+    {
+      "label": "X withdraws all",
+      "actual": "(ok (tuple (mia u500000000000) (stx u0)))",
+      "pass": true
+    },
+    {
+      "label": "Y got its last 200k",
+      "actual": "200000000000",
+      "pass": true
+    },
+    {
+      "label": "X got its last 500k",
+      "actual": "500000000000",
+      "pass": true
+    },
+    {
+      "label": "rung empty",
+      "actual": "0",
+      "pass": true
+    }
+  ],
+  "url": "https://stxer.xyz/simulations/mainnet/35cbe7071d302c72aa502af58ec11ccd",
+  "parentHeight": 9699489
+}

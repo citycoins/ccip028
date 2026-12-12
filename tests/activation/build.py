@@ -64,6 +64,7 @@ def main():
     ], VAULT)
     files[BOOK] = replace_all(files[BOOK], [
         ('.mock-base-dao', f"'{DAO}.base-dao"),
+        ('.mock-treasury', f"'{DAO}.ccd002-treasury-mia-rewards-v3"),
         ('(impl-trait .extension-trait.extension-trait)', f"(impl-trait '{DAO}.extension-trait.extension-trait)"),
     ], BOOK)
     for stand_in in ['mock-base-dao', 'mock-treasury', 'extension-trait']:

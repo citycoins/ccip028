@@ -5,11 +5,12 @@
   "type": "module",
   "private": true,
   "scripts": {
-    "test": "vitest run",
+    "test": "vitest run && python3 tests/coverage.py",
     "test:costs": "TEST_COSTS=1 vitest run",
     "test:activation": "vitest run --project activation",
     "test:book": "vitest run --project book",
     "test:vault": "vitest run --project vault --project vault-unit",
+    "test:rungs": "vitest run --project rungs",
     "coverage": "python3 tests/coverage.py",
     "check": "python3 tests/build.py --check",
     "fuzz:book": "bash tests/fuzz/run.sh book invariant",
@@ -25,7 +26,7 @@
     "vitest": "^3.2.4"
   },
   "devDependencies": {
-    "@stacks/clarinet-sdk": "^4.2.0",
+    "@stacks/clarinet-sdk": "^4.3.0",
     "@stacks/rendezvous": "^1.2.0"
   }
 }

@@ -45,6 +45,30 @@ The book and vault are rebound to these instead of local stand-ins; sBTC, MIA, J
 oracles stay local fixtures. `settings/Devnet.toml` (simnet accounts) is copied from
 citycoins/protocol `main` (`1f72c8d`).
 
+## Design note: same-price ties are first come, first served
+
+The book sorts offers by price per MIA. Two offers at exactly the same price
+keep their arrival order: the one placed first fills first. Any change to an
+offer (a deposit into a rung, a `change-offer`, a reprice) re-inserts it behind
+existing offers at the same price.
+
+So a seller can step ahead of a rung that ties with it, for example by sending
+a small deposit into that rung so it re-queues behind them. We keep first come,
+first served anyway:
+
+- An exact tie needs the same price to the µSTX per MIA, which is rare: each
+  rung sits at its own discount below par.
+- Anyone can already get strictly ahead by asking 1 µSTX less, so tie order
+  cannot be defended by any rule.
+- The DAO pays the same price whichever offer fills first, so the order of a
+  tie moves no value from the DAO or from holders.
+- Size priority would let the biggest seller always win a tie over smaller
+  ones, which is the opposite of what the rungs are for, and it adds code to
+  the sorted insert for a case that almost never happens.
+
+The rung minimum deposit is 1k MIA (it was 100 µMIA), so re-queuing a rung
+with dust deposits is no longer free. Regular offers still need 100k MIA.
+
 ## Status
 
 Ready for mainnet deployment (pending the deployer choice and the governance discussion):

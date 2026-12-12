@@ -1,0 +1,272 @@
+{
+  "status": "passed",
+  "checks": [
+    {
+      "label": "deploy #0",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "deploy #1",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "deploy #2",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "deploy #3",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "deploy #4",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "deploy #5",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "deploy #6",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "deploy #7",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "deploy #8",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "deploy #9",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "deploy #10",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "deploy #11",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "deploy #12",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "deploy #13",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "deploy #14",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "init 250",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "init 500",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "init 750",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "init 1000",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "init 1500",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "init 2000",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "init 2500",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "init 3000",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "init 3500",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "init 3750",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "signal ccip028-activate-mia-fair-redemption by SP7DGE",
+      "actual": "(ok u1)",
+      "pass": true
+    },
+    {
+      "label": "signal ccip028-activate-mia-fair-redemption by SP3YYG",
+      "actual": "(ok u2)",
+      "pass": true
+    },
+    {
+      "label": "signal ccip028-activate-mia-fair-redemption by SPN4Y5",
+      "actual": "(ok u3)",
+      "pass": true
+    },
+    {
+      "label": "ccip028-activate-mia-fair-redemption executed",
+      "actual": "(some u265043)",
+      "pass": true
+    },
+    {
+      "label": "X deposits 1M",
+      "actual": "(ok (tuple (amount u1000000000000) (epoch u0) (mia-paid u0) (shares u1000000000000) (stx-paid u0)))",
+      "pass": true
+    },
+    {
+      "label": "Y deposits 1M",
+      "actual": "(ok (tuple (amount u1000000000000) (epoch u0) (mia-paid u0) (shares u1000000000000) (stx-paid u0)))",
+      "pass": true
+    },
+    {
+      "label": "Z sends 1000 STX straight to the rung",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "Z deposits 1M after the STX gift",
+      "actual": "(ok (tuple (amount u1000000000000) (epoch u0) (mia-paid u0) (shares u1000000000000) (stx-paid u0)))",
+      "pass": true
+    },
+    {
+      "label": "X claims",
+      "actual": "(ok (tuple (mia u0) (stx u500000000)))",
+      "pass": true
+    },
+    {
+      "label": "Y claims",
+      "actual": "(ok (tuple (mia u0) (stx u500000000)))",
+      "pass": true
+    },
+    {
+      "label": "Z claims",
+      "actual": "(ok (tuple (mia u0) (stx u0)))",
+      "pass": true
+    },
+    {
+      "label": "X got half the STX gift",
+      "actual": "500000000",
+      "pass": true
+    },
+    {
+      "label": "Y got half the STX gift",
+      "actual": "500000000",
+      "pass": true
+    },
+    {
+      "label": "Z (joined after) got none of it",
+      "actual": "0",
+      "pass": true
+    },
+    {
+      "label": "Z sends 30k MIA straight to the rung",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "anyone pushes the gift into the book",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "offer = 3M + 30k gift",
+      "actual": "3030000000000",
+      "pass": true
+    },
+    {
+      "label": "half of the offer fills: STX lands in the book",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "half of the offer fills: cross",
+      "actual": "(ok (tuple (acquired u1515000000000) (spent u2784935115)))",
+      "pass": true
+    },
+    {
+      "label": "X withdraws all",
+      "actual": "(ok (tuple (mia u505000000000) (stx u928311705)))",
+      "pass": true
+    },
+    {
+      "label": "Y withdraws all",
+      "actual": "(ok (tuple (mia u505000000000) (stx u928311705)))",
+      "pass": true
+    },
+    {
+      "label": "Z withdraws all (last member)",
+      "actual": "(ok (tuple (mia u505000000000) (stx u928311705)))",
+      "pass": true
+    },
+    {
+      "label": "X and Y got the same MIA back",
+      "actual": "505000000000",
+      "pass": true
+    },
+    {
+      "label": "X MIA within its third (gift is not minted as shares)",
+      "actual": "505000000000",
+      "pass": true
+    },
+    {
+      "label": "last member Z sweeps the unaccounted gift share",
+      "actual": "true",
+      "pass": true
+    },
+    {
+      "label": "all MIA left the rung",
+      "actual": "0",
+      "pass": true
+    },
+    {
+      "label": "STX fill split three ways",
+      "actual": "2784935115",
+      "pass": true
+    },
+    {
+      "label": "X and Y equal STX",
+      "actual": "928311705",
+      "pass": true
+    }
+  ],
+  "url": "https://stxer.xyz/simulations/mainnet/5087754a77345e717fd0ec12fb1435c6",
+  "parentHeight": 9699479
+}

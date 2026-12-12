@@ -10,7 +10,11 @@ from pathlib import Path
 # (contract:function in the stack trace, function that failed, error, why)
 WHY_SUM = ('the DAO passed legs that sum past the largest uint: the split-sum guard aborts '
            'the call (rolled back, nothing moves) instead of returning u16040')
+WHY_ADD = ('change-offer adds a near-max-uint add-amount to the resting amount: the sum '
+           'aborts the call (rolled back, nothing moves) before the MAX_PER_TRANSACTION check '
+           'would return u15001')
 KNOWN = [
+    ('ccd015-redemption-book-mia-stx:change-offer', '_native_:native_add', 'ArithmeticOverflow', WHY_ADD),
     ('ccd016-swap-vault-mia-v2:router-swap-split', '_native_:native_add', 'ArithmeticOverflow', WHY_SUM),
     ('ccd016-swap-vault-mia-v2:router-swap-split-dia', '_native_:native_add', 'ArithmeticOverflow', WHY_SUM),
 ]
