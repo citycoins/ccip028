@@ -112,10 +112,10 @@ async function main() {
   const ask250 = field(o250, 'ustx'), ask500 = field(o500, 'ustx'), ask1500 = field(o1500, 'ustx');
   const budget = ask1500 + ask500 + ask250 / 2n;
   await call('STX lands in the book', FUNDER, SEND, 'send', [Cl.uint(budget), p(BOOK)]);
-  await call('cross before one week -> u15014', C, BOOK, 'cross-book', [], '(err u15014)');
+  await call('cross before three days -> u15014', C, BOOK, 'cross-book', [], '(err u15014)');
   await advance(1008);
   const c1 = await mia(C);
-  await call('cross after one week', C, BOOK, 'cross-book');
+  await call('cross after three days', C, BOOK, 'cross-book');
   await call('1 STX more lands in the book', FUNDER, SEND, 'send', [Cl.uint(M), p(BOOK)]);
   await call('second cross at once -> u15013', C, BOOK, 'cross-book', [], '(err u15013)');
   check('bundler at par got nothing', await mia(C), c1);

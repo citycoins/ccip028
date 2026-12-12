@@ -42,10 +42,10 @@ test('rungs: init, seats, dispatch, execute push, minimums, delay, fill order, c
   const ask250 = field(o250, 'ustx')!, ask500 = field(o500, 'ustx')!, ask1500 = field(o1500, 'ustx')!;
   const budget = ask1500 + ask500 + ask250 / 2n;
   w.sendStx(budget, BOOK);
-  call('cross before one week -> u15014', C, BOOK, 'cross-book', [], '(err u15014)');
+  call('cross before three days -> u15014', C, BOOK, 'cross-book', [], '(err u15014)');
   w.advance(1008);
   const c1 = mia(C);
-  call('cross after one week', C, BOOK, 'cross-book');
+  call('cross after three days', C, BOOK, 'cross-book');
   w.sendStx(M, BOOK);
   call('second cross at once -> u15013', C, BOOK, 'cross-book', [], '(err u15013)');
   check('bundler at par got nothing', mia(C), c1);

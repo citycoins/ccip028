@@ -49,9 +49,9 @@ test('ccd015 redemption book against the source-pinned Clarinet manifest', async
   ok(sim.transferSTX(1n, `${admin}.${B}`, admin));
   err(call('cross-book', [], alice), 15011);
   ok(gov('update-par'));
-  // Crossing opens 1008 burn blocks after the first update-par.
+  // Crossing opens 432 burn blocks (3 days) after the first update-par.
   err(call('cross-book', [], alice), 15014);
-  sim.mineEmptyBurnBlocks(1007);
+  sim.mineEmptyBurnBlocks(431);
   err(call('cross-book', [], alice), 15014);
   sim.mineEmptyBurnBlocks(1);
 
@@ -193,19 +193,18 @@ test('ccd015 redemption book against the source-pinned Clarinet manifest', async
   err(call('dao-recall-stx', [], alice), 15000);
   ok(sim.callPublicFn('mock-base-dao', 'set-extension', [Cl.principal(admin), Cl.bool(true)], admin));
   const recallBook = read('get-offer-book');
-  const mining = 'ST3NBRSFKX28FQ2ZJ1MAKX58HKHSDGNV5N7R21XCP';
-  const miningBefore = sim.getAssetsMap().get('STX').get(mining) ?? 0n;
+  const rewards = `${admin}.mock-treasury`;
+  const rewardsBefore = sim.getAssetsMap().get('STX').get(rewards) ?? 0n;
   ok(sim.transferSTX(12345n, `${admin}.${B}`, admin));
   const recallBalance = sim.getAssetsMap().get('STX').get(`${admin}.${B}`);
   const recalled = ok(call('dao-recall-stx', [], admin));
   eq(recalled.value.payload.value.amount.value, recallBalance);
-  eq(recalled.value.payload.value.to.value, mining);
-  eq(sim.getAssetsMap().get('STX').get(mining), miningBefore + recallBalance);
+  eq(recalled.value.payload.value.to.value, rewards);
+  eq(sim.getAssetsMap().get('STX').get(rewards), rewardsBefore + recallBalance);
   eq(sim.getAssetsMap().get('STX').get(`${admin}.${B}`) ?? 0n, 0n);
   assert.deepEqual(read('get-offer-book'), recallBook);
   err(call('dao-recall-stx', [], admin), 15010);
-  // Remove just the recalled fixture budget before the existing zero-backing case.
-  ok(sim.transferSTX(recallBalance, admin, mining));
+  // The recall left the mining backing untouched, so the zero-backing case below still holds.
 
   // Exercise the empty-backing and zero-snapshot guards without changing the
   // production formula or its dependencies.

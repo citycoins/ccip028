@@ -42,7 +42,7 @@ run count (defaults 20261105, 1000).
 | Suite | Files | What it covers |
 | --- | --- | --- |
 | activation | [`activation/activation.test.ts`](activation/activation.test.ts) (12) | CCIP-028 (min-deposit 100k MIA, rungs 10k) through the real base-dao / ccd001-direct-execute / rewards treasury (mainnet requirements): who may execute, 3-of-5 signals, sunset, replay, atomic rollback, funding → swap → book → burn, DAO recalls, a non-extension contract relaying the vault's DAO-only calls (refused for any signer) |
-| book | [`book/book.test.ts`](book/book.test.ts) (2) | every book function and branch (coverage gate): 1008-burn-block cross delay, 2-block cross cooldown, 2-block offer age (`fillable?`), 40 regular slots with a seated rung still entering a full book; partly filled offers below the minimum |
+| book | [`book/book.test.ts`](book/book.test.ts) (2) | every book function and branch (coverage gate): 432-burn-block (3-day) cross delay, 2-block cross cooldown, 2-block offer age (`fillable?`), 40 regular slots with a seated rung still entering a full book; partly filled offers below the minimum |
 | rungs | [`rungs/`](rungs) (12) | simnet ports of the stxer rung sims (`simulations/stxer-mia-rung*.mjs`), same scenarios and checks: see below |
 | vault | [`vault/harness.test.ts`](vault/harness.test.ts) (27) | when funding restarts the window (bounty mw4761 H2, incl. the 72-sat dust line), rejecting updates with an elevated taker rebate, Zest split legs (v6-1 route), split fallback venue |
 | | [`vault/runtime.test.mjs`](vault/runtime.test.mjs) (1) | one long walk through every vault entry point and guard |
@@ -86,7 +86,7 @@ Generated projects (`harness`, `activation`, `vault-unit`, `fuzz-book`,
   (fresh state at their mainnet principals). sBTC stays local so it can be minted.
 - **rungs** — the activation world. CCIP-028 runs through the real base-dao
   and Direct Execute (bootstrapped with a far sunset, as on mainnet, since the
-  tests mine past the 1008-block delay and then execute more proposals). MIA
+  tests mine past the 432-block delay and then execute more proposals). MIA
   is the strict mock ledger; X, Y, Z and two more members are simnet wallets
   minted 20M MIA each, plus a 100B MIA idle supply that brings par near
   mainnet's order (~0.002 uSTX per micro-MIA). The 40 regular sellers that

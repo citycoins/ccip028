@@ -57,7 +57,7 @@ https://stxer.xyz/simulations/mainnet/150b569149b33698a4a3efbd816b08b8
 | Before execute | Dispatch deposits wait inside the rungs. Push before par places nothing. Dispatch rejects a clone (`u29104`) and a duplicate (`u29105`). A deposit over the 10M cap fails with `u7017`. |
 | Execute | Par is set, then the proposal pushes the rungs. Each offer equals par × (1 − discount). An empty rung is skipped. |
 | Minimums | A regular 50k MIA offer fails with `u15005`. |
-| Delay and cooldown | A cross before 1008 burn blocks fails with `u15014`. A second cross right after one fails with `u15013`. |
+| Delay and cooldown | A cross before 432 burn blocks (3 days) fails with `u15014`. A second cross right after one fails with `u15013`. |
 | Fill order | A bundler at par gets nothing. The cheapest rungs (15%, then 5%) fill first, and the 2.5% rung fills halfway. |
 | Claims | A's STX over 3 rungs equals its exact pro-rata share. |
 | Late joiner | C joins the half-filled rung: the offer grows and is repriced. C withdraws exactly its 1M back, with 0 STX from earlier fills. |

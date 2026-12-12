@@ -72,7 +72,7 @@ test('three distinct approvers activate without a vote; duplicates do not count;
   // CCIP-028 sets regular offers to 100,000 MIA (rungs keep 10,000 MIA)
   expect(w.read(BOOK, 'get-info').value['min-deposit']).toEqual(Cl.uint(100000000000n));
   expect(w.read(BOOK, 'min-deposit-for', [w.cp('mia-rung-250-v1')])).toEqual(Cl.uint(10000000000n));
-  // crossing opens 1008 burn blocks after this first update-par
+  // crossing opens 432 burn blocks (3 days) after this first update-par
   expect(cvToString(w.read(BOOK, 'get-info'))).toContain('(par-scaled u');
   expect(w.extension(VAULT)).toBe('true');
   expect(w.extension(BOOK)).toBe('false');
@@ -172,9 +172,9 @@ test('permissionless funding, maker placement, expired-window swap, book funding
   ok(w.call(VAULT, 'fuel-fair-book'));
   expect(w.stx(`${w.deployer}.${BOOK}`)).toBe(proceeds);
   const before = w.stx(w.stranger);
-  // crossing opens 1008 burn blocks after activation's update-par (289 already mined)
+  // crossing opens 432 burn blocks after activation's update-par (289 already mined)
   expect(result(w.call(BOOK, 'cross-book'))).toBe('(err u15014)');
-  w.sim.mineEmptyBurnBlocks(1008 - 289);
+  w.sim.mineEmptyBurnBlocks(432 - 289);
   ok(w.call(BOOK, 'cross-book'));
   expect(w.stx(w.stranger) - before).toBe(100000000n);
   expect(w.read('mock-mia', 'get-burned')).toEqual(Cl.uint(mia));
@@ -227,8 +227,8 @@ for (const disable of [false, true]) {
   });
 }
 
-test('mw4761 book STX recall requires DAO authority and sends the whole budget to mining backing', async function () {
-  // Arrange: the activation fixture rebinds the mining treasury to BACKING[0].
+test('mw4761 book STX recall requires DAO authority and sends the whole budget to the rewards treasury', async function () {
+  // Arrange: the activation fixture rebinds the mining treasury to BACKING[0]; rewards is the real ccd002-treasury-mia-rewards-v3.
   const w = await setup();
   w.activate();
   const book = `${w.deployer}.${BOOK}`;
@@ -252,16 +252,16 @@ test('mw4761 book STX recall requires DAO authority and sends the whole budget t
   // Act.
   expect(result(w.signal(w.approvers[2], 'recall-book-stx'))).toBe('(ok u3)');
 
-  // Assert: all STX goes to mining backing, none to rewards or an approver.
+  // Assert: all STX goes back to rewards, none to mining backing (par) or an approver.
   expect(w.stx(book)).toBe(0n);
-  expect(w.stx(BACKING[0])).toBe(miningBefore + 1234567n);
-  expect(w.stx(TREASURY)).toBe(rewardsBefore);
+  expect(w.stx(TREASURY)).toBe(rewardsBefore + 1234567n);
+  expect(w.stx(BACKING[0])).toBe(miningBefore);
   // A second, independently approved proposal reaches the empty-budget guard.
   expect(deployed(w.sim.deployContract('recall-empty-book', source, { clarityVersion: PROPOSAL_CLARITY }, w.deployer))).toBe(true);
   ok(w.signal(w.approvers[0], 'recall-empty-book'));
   ok(w.signal(w.approvers[1], 'recall-empty-book'));
   expect(result(w.signal(w.approvers[2], 'recall-empty-book'))).toBe('(err u15010)');
-  expect(w.stx(BACKING[0])).toBe(miningBefore + 1234567n);
+  expect(w.stx(TREASURY)).toBe(rewardsBefore + 1234567n);
 });
 
 test('a contract that is not a DAO extension cannot drive the vault, whoever signs', async function () {

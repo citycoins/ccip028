@@ -114,7 +114,7 @@ export async function world(extra: [string, string][] = []) {
 
   // The DAO: Direct Execute with the 5 approvers and threshold 3, as in the
   // activation suite, but with a far sunset (like mainnet's) instead of the
-  // suite's 1000 blocks: these tests mine past the 1008-block cross delay and
+  // suite's 1000 blocks: these tests mine past the 432-block cross delay and
   // then still execute proposals.
   const bootstrap = deploy('rung-bootstrap', `(impl-trait '${DAO}.proposal-trait.proposal-trait)
 (define-private (enable (who principal)) (contract-call? '${DIRECT} set-approver who true))
