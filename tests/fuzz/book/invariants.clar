@@ -51,10 +51,14 @@
 
 ;; an offer sized at or over the minimum, so placement reaches the par and
 ;; book gates instead of ERR_BELOW_MIN_DEPOSIT. The extra is taken below 2^64
-;; (far above any MIA supply), so this aid's own sum cannot overflow; a raw
-;; place-offer still gets the full uint range.
+;; (far above any MIA supply) and added only to a minimum below 2^64 (a fuzzed
+;; set-min-deposit can be any uint), so this aid's own sum cannot overflow; a
+;; raw place-offer still gets the full uint range.
 (define-public (rv-place (amount uint) (ask uint))
-  (place-offer (+ (var-get min-deposit) (mod amount u18446744073709551616)) ask))
+  (let ((least (var-get min-deposit)))
+    (place-offer
+      (if (< least u18446744073709551616) (+ least (mod amount u18446744073709551616)) least)
+      ask)))
 
 ;; ---------------------------------------------------------------------------
 ;; readers
@@ -103,8 +107,8 @@
 ;; ============================================================================
 
 (define-read-only (invariant-stx-conserved)
-  ;; dao-recall-stx moves the whole book balance to the mining treasury
-  (is-eq (+ (stx-get-balance current-contract) (stx-get-balance MINING_TREASURY))
+  ;; dao-recall-stx moves the whole book balance to the rewards treasury (bounty mxjgk5iw, mxkpr9z3)
+  (is-eq (+ (stx-get-balance current-contract) (stx-get-balance REWARDS_TREASURY))
          (- (var-get rv-funded) (var-get total-spent-ustx))))
 
 ;; ============================================================================
@@ -124,7 +128,8 @@
   (is-eq (len (var-get offer-book)) (len (filter rv-has-offer RV-ACCOUNTS))))
 
 (define-read-only (invariant-book-bounded)
-  (<= (len (var-get offer-book)) MAX_OFFERS))
+  ;; no rung is deployed here, so every offer is regular: at most 40
+  (<= (len (filter not-rung-offer (var-get offer-book))) MAX_OPEN_OFFERS))
 
 (define-read-only (invariant-entries-in-range)
   (is-eq (len (filter rv-entry-ok (var-get offer-book))) (len (var-get offer-book))))

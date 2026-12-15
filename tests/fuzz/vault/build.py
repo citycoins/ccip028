@@ -59,6 +59,8 @@ def main():
     files[VAULT] = replace_form(files[VAULT], '(define-public (is-dao-or-extension)',
                                 f"(define-public (is-dao-or-extension) (ok (asserts! (or (is-eq tx-sender '{DEPLOYER}) (var-get rv-dao)) ERR_UNAUTHORIZED)))")
     files[VAULT] += '\n' + (HERE / 'harness.clar').read_text()
+    # the vault reports each fuel to the book (note-fuel), which only extensions may call
+    files['mock-base-dao'] += f'\n(map-set extensions .{VAULT} true)\n'
     write_project(project('fuzz-vault'), files, hashes)
 
 

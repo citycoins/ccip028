@@ -9,6 +9,9 @@ the fixtures in tests/harness/fixtures:
 - mock-*         sBTC/wSTX ledger, MIA v1/v2, DIA, native RFQ price, Pyth
                  Lazer, DAO, rewards treasury
 - mock-book-*    an extension and 51 sellers that act on the book as contracts
+- mia-rung-<bps>-v1, mia-rung-dispatch
+                 the 10 seated rungs (one source) and their dispatcher,
+                 unchanged except MIA v2 -> mock-mia
 
 The mining treasury and PoX-5 staking are plain devnet accounts.
 """
@@ -16,7 +19,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'lib'))
-from sources import BOOK, VAULT, balanced, contract, project, write_project
+from sources import BOOK, DISPATCH, RUNG, RUNG_BPS, VAULT, balanced, contract, project, write_project
 
 HERE = Path(__file__).resolve().parent
 
@@ -35,6 +38,9 @@ REPLACEMENTS = [
     ("'SP8A9HZ3PKST0S42VM9523Z9NV42SZ026V4K39WH.ccd002-treasury-mia-mining-v3", "'ST3NBRSFKX28FQ2ZJ1MAKX58HKHSDGNV5N7R21XCP"),
     ("'SPN4Y5QPGQA8882ZXW90ADC2DHYXMSTN8VAR8C3X.ccd014-pox5-staking-mia", "'STNHKEPYEPJ8ET55ZZ0M5A34J0R3N5FM2CMMMAZ6"),
     ('"sbtc-token"', '"mock-ft"'),
+    # dev pay at test scale: a 2,000 uMIA cap and vesting at burn block 2,000 (simnet starts at 2)
+    ('(define-constant DEV_MIA_TOTAL u20000000000000)', '(define-constant DEV_MIA_TOTAL u2000)'),
+    ('(define-constant DEV_VESTS_AT u1006600)', '(define-constant DEV_VESTS_AT u2000)'),
 ]
 
 BOOK_EXTENSION = ''';; Test-only extension that forwards admin calls through contract-caller.
@@ -54,6 +60,8 @@ BOOK_SELLER = '''(define-public (place (amount uint) (ask uint))
     (try! (contract-call? .ccd015-redemption-book-mia-stx place-offer amount ask))))
 (define-public (cancel)
   (as-contract? () (try! (contract-call? .ccd015-redemption-book-mia-stx cancel-offer))))
+(define-public (change (ask uint))
+  (as-contract? () (try! (contract-call? .ccd015-redemption-book-mia-stx change-offer none ask))))
 '''
 
 
@@ -113,8 +121,11 @@ def harness_files():
     for index in range(51):
         files[f'mock-book-seller-{index}'] = BOOK_SELLER
     hashes = {}
-    for n in (VAULT, BOOK):
+    for n in (VAULT, BOOK, DISPATCH):
         files[n], hashes[n] = contract(n)
+    rung, hashes[RUNG] = contract(RUNG)
+    for bps in RUNG_BPS:
+        files[f'{RUNG}-{bps}-v1'] = rung
     for n, s in files.items():
         for old, new in REPLACEMENTS:
             s = s.replace(old, new)

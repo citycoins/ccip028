@@ -1,4 +1,4 @@
-# The three CCIP-028 contracts, checked against the live mainnet contracts
+# The CCIP-028 contracts (book, vault, 10 rungs, dispatch, proposal), checked against the live mainnet contracts
 # they call (fetched by Clarinet as requirements, cached in ./.cache).
 # Clarity 7 / Epoch 4.1: from mainnet burn block 979,500 a new contract can only
 # be Clarity 7. Before that block Clarinet refuses to plan a Clarity 7 deploy.
@@ -76,6 +76,61 @@ epoch = "4.1"
 
 [contracts.ccd016-swap-vault-mia-v2]
 path = "contracts/extensions/ccd016-swap-vault-mia-v2.clar"
+clarity_version = 7
+epoch = "4.1"
+
+[contracts.mia-rung-250-v1]
+path = "contracts/rungs/mia-rung.clar"
+clarity_version = 7
+epoch = "4.1"
+
+[contracts.mia-rung-500-v1]
+path = "contracts/rungs/mia-rung.clar"
+clarity_version = 7
+epoch = "4.1"
+
+[contracts.mia-rung-750-v1]
+path = "contracts/rungs/mia-rung.clar"
+clarity_version = 7
+epoch = "4.1"
+
+[contracts.mia-rung-1000-v1]
+path = "contracts/rungs/mia-rung.clar"
+clarity_version = 7
+epoch = "4.1"
+
+[contracts.mia-rung-1500-v1]
+path = "contracts/rungs/mia-rung.clar"
+clarity_version = 7
+epoch = "4.1"
+
+[contracts.mia-rung-2000-v1]
+path = "contracts/rungs/mia-rung.clar"
+clarity_version = 7
+epoch = "4.1"
+
+[contracts.mia-rung-2500-v1]
+path = "contracts/rungs/mia-rung.clar"
+clarity_version = 7
+epoch = "4.1"
+
+[contracts.mia-rung-3000-v1]
+path = "contracts/rungs/mia-rung.clar"
+clarity_version = 7
+epoch = "4.1"
+
+[contracts.mia-rung-3500-v1]
+path = "contracts/rungs/mia-rung.clar"
+clarity_version = 7
+epoch = "4.1"
+
+[contracts.mia-rung-3750-v1]
+path = "contracts/rungs/mia-rung.clar"
+clarity_version = 7
+epoch = "4.1"
+
+[contracts.mia-rung-dispatch]
+path = "contracts/rungs/mia-rung-dispatch.clar"
 clarity_version = 7
 epoch = "4.1"
 

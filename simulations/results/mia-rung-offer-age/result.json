@@ -1,0 +1,237 @@
+{
+  "status": "passed",
+  "checks": [
+    {
+      "label": "deploy #0",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "deploy #1",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "deploy #2",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "deploy #3",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "deploy #4",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "deploy #5",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "deploy #6",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "deploy #7",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "deploy #8",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "deploy #9",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "deploy #10",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "deploy #11",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "deploy #12",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "deploy #13",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "deploy #14",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "init 250",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "init 500",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "init 750",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "init 1000",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "init 1500",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "init 2000",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "init 2500",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "init 3000",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "init 3500",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "init 3750",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "Z deposits 1M in the 5% rung",
+      "actual": "(ok (tuple (amount u1000000000000) (epoch u0) (mia-paid u0) (shares u1000000000000) (stx-paid u0)))",
+      "pass": true
+    },
+    {
+      "label": "signal ccip028-activate-mia-fair-redemption by SP7DGE",
+      "actual": "(ok u1)",
+      "pass": true
+    },
+    {
+      "label": "signal ccip028-activate-mia-fair-redemption by SP3YYG",
+      "actual": "(ok u2)",
+      "pass": true
+    },
+    {
+      "label": "signal ccip028-activate-mia-fair-redemption by SPN4Y5",
+      "actual": "(ok u3)",
+      "pass": true
+    },
+    {
+      "label": "ccip028-activate-mia-fair-redemption executed",
+      "actual": "(some u265043)",
+      "pass": true
+    },
+    {
+      "label": "Y (honest) offers 1M at 99% par",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "X (attacker) places 1M at par, same block as the cross",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "X offer not fillable yet",
+      "actual": "false",
+      "pass": true
+    },
+    {
+      "label": "Y offer fillable",
+      "actual": "true",
+      "pass": true
+    },
+    {
+      "label": "rung always fillable",
+      "actual": "true",
+      "pass": true
+    },
+    {
+      "label": "cross with enough STX for everyone: STX lands in the book",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "cross with enough STX for everyone: cross",
+      "actual": "(ok (tuple (acquired u2000000000000) (spent u3962430600)))",
+      "pass": true
+    },
+    {
+      "label": "5% rung filled first",
+      "actual": "none",
+      "pass": true
+    },
+    {
+      "label": "honest Y filled",
+      "actual": "2022065100",
+      "pass": true
+    },
+    {
+      "label": "attacker X got nothing",
+      "actual": "0",
+      "pass": true
+    },
+    {
+      "label": "X offer still in the book",
+      "actual": "1000000000000",
+      "pass": true
+    },
+    {
+      "label": "X reprices with change-offer: clock restarts",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "X not fillable after change-offer",
+      "actual": "false",
+      "pass": true
+    },
+    {
+      "label": "X fillable 2 burn blocks later",
+      "actual": "true",
+      "pass": true
+    },
+    {
+      "label": "cross after 2 burn blocks",
+      "actual": "(ok (tuple (acquired u1000000000000) (spent u2042489999)))",
+      "pass": true
+    },
+    {
+      "label": "X filled once its offer aged",
+      "actual": "2042489999",
+      "pass": true
+    }
+  ],
+  "url": "https://stxer.xyz/simulations/mainnet/9ad20e806c02f82d904dceffd6ef5e9e",
+  "parentHeight": 9699487
+}

@@ -1,0 +1,397 @@
+{
+  "status": "passed",
+  "checks": [
+    {
+      "label": "deploy #0",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "deploy #1",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "deploy #2",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "deploy #3",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "deploy #4",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "deploy #5",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "deploy #6",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "deploy #7",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "deploy #8",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "deploy #9",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "deploy #10",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "deploy #11",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "deploy #12",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "deploy #13",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "deploy #14",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "init 250",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "init 500",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "init 750",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "init 1000",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "init 1500",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "init 2000",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "init 2500",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "init 3000",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "init 3500",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "init 3750",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "dispatch: empty list -> u29101",
+      "actual": "(err u29101)",
+      "pass": true
+    },
+    {
+      "label": "dispatch: sum < total -> u29102",
+      "actual": "(err u29102)",
+      "pass": true
+    },
+    {
+      "label": "dispatch: sum > total -> u29102",
+      "actual": "(err u29102)",
+      "pass": true
+    },
+    {
+      "label": "dispatch: zero allocation -> u29103",
+      "actual": "(err u29103)",
+      "pass": true
+    },
+    {
+      "label": "dispatch: non-rung -> u29104",
+      "actual": "(err u29104)",
+      "pass": true
+    },
+    {
+      "label": "dispatch: duplicate -> u29105",
+      "actual": "(err u29105)",
+      "pass": true
+    },
+    {
+      "label": "dispatch: withdraw with no position -> u7006",
+      "actual": "(err u7006)",
+      "pass": true
+    },
+    {
+      "label": "rung: deposit below MIN_DEPOSIT (1k MIA) -> u7005",
+      "actual": "(err u7005)",
+      "pass": true
+    },
+    {
+      "label": "signal SP7DGES13508FHRWS1FB0J3SZA326FP6QRMB6JDE",
+      "actual": "(ok u1)",
+      "pass": true
+    },
+    {
+      "label": "signal SP3YYGCGX1B62CYAH4QX7PQE63YXG7RDTXD8BQHJQ",
+      "actual": "(ok u2)",
+      "pass": true
+    },
+    {
+      "label": "signal SPN4Y5QPGQA8882ZXW90ADC2DHYXMSTN8VAR8C3X",
+      "actual": "(ok u3)",
+      "pass": true
+    },
+    {
+      "label": "CCIP-028 executed with empty rungs",
+      "actual": "(some u265043)",
+      "pass": true
+    },
+    {
+      "label": "X joins 10% rung with 1M",
+      "actual": "(ok (tuple (amount u1000000000000) (epoch u0) (mia-paid u0) (shares u1000000000000) (stx-paid u0)))",
+      "pass": true
+    },
+    {
+      "label": "10% rung placed 1M after par",
+      "actual": "1000000000000",
+      "pass": true
+    },
+    {
+      "label": "fill 1 (half of X): STX lands in the book",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "fill 1 (half of X): cross",
+      "actual": "(ok (tuple (acquired u500000000000) (spent u919120500)))",
+      "pass": true
+    },
+    {
+      "label": "10% rung half filled",
+      "actual": "500000000000",
+      "pass": true
+    },
+    {
+      "label": "Y joins with 1M after fill 1",
+      "actual": "(ok (tuple (amount u1000000000000) (epoch u0) (mia-paid u0) (shares u2000000000000) (stx-paid u0)))",
+      "pass": true
+    },
+    {
+      "label": "offer = X rest + Y",
+      "actual": "1500000000000",
+      "pass": true
+    },
+    {
+      "label": "fill 2 (half of X rest + Y): STX lands in the book",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "fill 2 (half of X rest + Y): cross",
+      "actual": "(ok (tuple (acquired u750000000000) (spent u1378680750)))",
+      "pass": true
+    },
+    {
+      "label": "Z joins with 1M after fill 2",
+      "actual": "(ok (tuple (amount u1000000000000) (epoch u0) (mia-paid u0) (shares u4000000000000) (stx-paid u0)))",
+      "pass": true
+    },
+    {
+      "label": "X withdraws all",
+      "actual": "(ok (tuple (mia u250000000000) (stx u1378680750)))",
+      "pass": true
+    },
+    {
+      "label": "Y withdraws all",
+      "actual": "(ok (tuple (mia u500000000000) (stx u919120500)))",
+      "pass": true
+    },
+    {
+      "label": "Z withdraws all",
+      "actual": "(ok (tuple (mia u1000000000000) (stx u0)))",
+      "pass": true
+    },
+    {
+      "label": "X gets 1/4 of its 1M back as MIA",
+      "actual": "250000000000",
+      "pass": true
+    },
+    {
+      "label": "Y gets 1/2 of its 1M back as MIA",
+      "actual": "500000000000",
+      "pass": true
+    },
+    {
+      "label": "Z gets its full 1M back",
+      "actual": "1000000000000",
+      "pass": true
+    },
+    {
+      "label": "X STX = fill 1 + 1/3 of fill 2",
+      "actual": "1378680750",
+      "pass": true
+    },
+    {
+      "label": "Y STX = 2/3 of fill 2",
+      "actual": "919120500",
+      "pass": true
+    },
+    {
+      "label": "Z STX = 0",
+      "actual": "0",
+      "pass": true
+    },
+    {
+      "label": "10% rung empty",
+      "actual": "0",
+      "pass": true
+    },
+    {
+      "label": "X joins 20% rung with 1M",
+      "actual": "(ok (tuple (amount u1000000000000) (epoch u0) (mia-paid u0) (shares u1000000000000) (stx-paid u0)))",
+      "pass": true
+    },
+    {
+      "label": "fill 20% rung completely: STX lands in the book",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "fill 20% rung completely: cross",
+      "actual": "(ok (tuple (acquired u1000000000000) (spent u1633992000)))",
+      "pass": true
+    },
+    {
+      "label": "20% rung sold out",
+      "actual": "none",
+      "pass": true
+    },
+    {
+      "label": "Y deposits into the sold-out rung: new round",
+      "actual": "(ok (tuple (amount u1000000000000) (epoch u1) (mia-paid u0) (shares u1000000000000) (stx-paid u0)))",
+      "pass": true
+    },
+    {
+      "label": "new round placed 1M",
+      "actual": "1000000000000",
+      "pass": true
+    },
+    {
+      "label": "X claims the old round",
+      "actual": "(ok (tuple (mia u0) (stx u1633992000)))",
+      "pass": true
+    },
+    {
+      "label": "X STX from the sold-out round",
+      "actual": "1633992000",
+      "pass": true
+    },
+    {
+      "label": "X has no position left -> u7006",
+      "actual": "(err u7006)",
+      "pass": true
+    },
+    {
+      "label": "Y withdraws its round",
+      "actual": "(ok (tuple (mia u1000000000000) (stx u0)))",
+      "pass": true
+    },
+    {
+      "label": "Y gets its full 1M, none of X old fills",
+      "actual": "1000000000000",
+      "pass": true
+    },
+    {
+      "label": "X joins 2.5% rung with 1M",
+      "actual": "(ok (tuple (amount u1000000000000) (epoch u0) (mia-paid u0) (shares u1000000000000) (stx-paid u0)))",
+      "pass": true
+    },
+    {
+      "label": "book full: rung + 40 regular offers at 50% par",
+      "actual": "41",
+      "pass": true
+    },
+    {
+      "label": "regular offer cheaper than the rung but not than the worst regular -> u15003",
+      "actual": "(err u15003)",
+      "pass": true
+    },
+    {
+      "label": "regular offer at 40% par evicts a regular, not the rung",
+      "actual": "(ok true)",
+      "pass": true
+    },
+    {
+      "label": "rung still in the full book",
+      "actual": "1000000000000",
+      "pass": true
+    },
+    {
+      "label": "book still rung + 40",
+      "actual": "41",
+      "pass": true
+    },
+    {
+      "label": "Y fills the 5% rung into the full book",
+      "actual": "(ok (tuple (amount u1000000000000) (epoch u0) (mia-paid u0) (shares u1000000000000) (stx-paid u0)))",
+      "pass": true
+    },
+    {
+      "label": "a rung priced worse than every regular still gets in",
+      "actual": "1000000000000",
+      "pass": true
+    },
+    {
+      "label": "book = 2 rungs + 40 regular",
+      "actual": "42",
+      "pass": true
+    },
+    {
+      "label": "newcomer in the book",
+      "actual": "100000000000",
+      "pass": true
+    }
+  ],
+  "url": "https://stxer.xyz/simulations/mainnet/17108125fac6e15a36d9b5cf2dca0b8d",
+  "parentHeight": 9699483
+}

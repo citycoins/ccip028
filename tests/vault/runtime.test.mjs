@@ -33,6 +33,8 @@ const flushTreasury=()=>{if(ft(p('mock-treasury'))>0n){ok(vault('fund-from-treas
 // Original DAO gate retained: strangers fail, the precise extension principal succeeds.
 err(vault('is-dao-or-extension'),16000);
 ok(call('mock-base-dao','set-extension',[Cl.principal(admin),Cl.bool(true)],admin));
+// the vault is a DAO extension on mainnet: fuel-fair-book calls the book's note-fuel
+ok(call('mock-base-dao','set-extension',[Cl.principal(p(V)),Cl.bool(true)],admin));
 eq(ok(gov('is-dao-or-extension')).type,'true');
 ok(vault('callback',[Cl.principal(alice),update]));
 for(const [f,max,value,positive] of [['set-window-blocks',1008,288,false],['set-leeway-bps',1000,500,false],['set-slippage-bps',1000,100,false],['set-dia-band-bps',5000,1000,false],['set-max-chunk-sats',100000000,1000000,true],['set-router-cooldown',144,1,false],['set-no-pyth-slippage-bps',5000,1000,false],['set-pyth-fee-budget',10000000,0,false],['set-maker-spread-bps',50,1,false]]){

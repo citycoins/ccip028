@@ -1,5 +1,7 @@
 {
-  "contracts/extensions/ccd015-redemption-book-mia-stx.clar": "06d81b882c6b07a73564978e07d6f65151e80300af38f49ae7b9090a55306a79",
-  "contracts/extensions/ccd016-swap-vault-mia-v2.clar": "c300ab4a58395cb9564aaaa7c4388314154684d7c00a1b353a7dd23534074601",
-  "contracts/proposals/ccip028-activate-mia-fair-redemption.clar": "bd21cc2ce734ac20ec010141d50d48b468ecde9184c029b86bb682f28da93f16"
+  "contracts/extensions/ccd015-redemption-book-mia-stx.clar": "8522dd046b0e5d29f302883c4bf88624b691c5297a44931538b20e3a61824f97",
+  "contracts/extensions/ccd016-swap-vault-mia-v2.clar": "163493a1197efd7adaa363491042380182580378a2c8011f95af4f55a328f547",
+  "contracts/proposals/ccip028-activate-mia-fair-redemption.clar": "342c714667c91cb87a85e8d7f582a753c4c78ed553bd29bbd22cf921d01f6392",
+  "contracts/rungs/mia-rung.clar": "64338689c32839ec58f34c4f30c36957e3c606207913781aee6dae7ac7b53f9b",
+  "contracts/rungs/mia-rung-dispatch.clar": "bdde659cae8346b1184e3ab8d05362c9859d33e931b488c2f77075d4882e9370"
 }
