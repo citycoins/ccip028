@@ -2,7 +2,7 @@
 // Mainnet-fork negative paths of the ccd015 book and the ccip028 proposal that
 // the earlier sims never took (see TRACE-COVERAGE-ccd015-redemption-book-mia-stx.md
 // and TRACE-COVERAGE-ccip028-activate-mia-fair-redemption.md). Every refused
-// step expects an EXACT error code and checks that no balance, escrow, offer
+// step expects an EXACT error code and checks that no balance, escrow, position
 // or DAO state moved.
 //
 // Exact repository bytes (sha256 pinned), deployed from the real deployer.
@@ -19,11 +19,11 @@
 // withdraw locked STX nor unlock it early (pox-5 unstake ends the lock at a
 // cycle boundary), and stxer cannot advance ~190k burn blocks.
 //
-// Ported 2026-11-18 to feat/ccd015-redemption-book. Arm labels (Lnnn) are the
-// PR branch 4688508 line numbers. New on this branch: change-offer checks
-// min-deposit only when MIA is added (H4), so repricing an offer under a raised
-// min now passes and adding to it stays refused (u15005); dao-recall-stx (H5)
-// refuses a non-DAO caller (u15000).
+// Pool book (ccd015 3.0.0): the book's own refusals (deposit, move, withdraw,
+// claim, clear, the DAO setters) are in stxer-ccd015-pool-book.mjs; here the
+// minimum deposit applies to a position's total, a move under a raised
+// minimum is allowed (it adds nothing), and dao-recall-stx refuses a non-DAO
+// caller (u15000).
 // Run from the repo root: node simulations/stxer-ccd015-ccip028-negatives.mjs
 import fs from 'node:fs';
 import { createHash } from 'node:crypto';
@@ -89,9 +89,9 @@ async function call(label, sender, contract, fn, args = [], expected = ok) {
 const uint = (v) => { const m = String(v).match(/u(\d+)/); if (!m) throw new Error(`Not uint: ${v}`); return BigInt(m[1]); };
 const P = Cl.principal, u = Cl.uint;
 const miaOf = (who) => `(unwrap-panic (contract-call? '${MIA} get-balance '${who}))`;
-// every balance, escrow, offer and DAO flag a refused call must leave untouched
+// every balance, escrow, position and DAO flag a refused call must leave untouched
 const snapshot = () => read('', BOOK, `{ f1: ${miaOf(F1)}, f2: ${miaOf(F2)}, escrow: ${miaOf(BOOK)}, book-stx: (stx-get-balance '${BOOK}),
-  offers: (get-offer-book), info: (get-info),
+  pools: (get-pools), p1: (get-position '${F1}), p2: (get-position '${F2}), info: (get-info),
   vault-ext: (contract-call? '${BASE} is-extension '${VAULT}), sbtc-allowed: (contract-call? '${TREASURY} is-allowed '${SBTC}),
   executed: (contract-call? '${BASE} executed-at '${PROPOSAL}) }`);
 async function refused(arm, label, run, code) {
@@ -145,25 +145,22 @@ async function main() {
   await refused('L16', 'ccip028 through base-dao after par was set', (l, c) => govern(PROPOSAL_NAME, c), '(err u28001)');
   await read('vault still not an extension (sBTC was already allowlisted on mainnet; the snapshot shows it unchanged)', BASE, `{ v: (is-extension '${VAULT}), a: (contract-call? '${TREASURY} is-allowed '${SBTC}) }`, '(tuple (a true) (v false))');
 
-  // ---- book: offers with real MIA ----
-  const AMT = M(100000), ask = (amount) => ((amount * par) / PAR_SCALE) * 90n / 100n;
+  // ---- book: deposits with real MIA ----
+  const AMT = M(100000);
   for (const f of [F1, F2]) await call(`real MIA holder funds a fresh seller with 100000 MIA`, MIA_HOLDER, MIA, 'transfer', [u(AMT), P(MIA_HOLDER), P(f), Cl.none()], '(ok true)');
-  await call('F1 offers 100000 MIA at 90% of par (only offer)', F1, BOOK, 'place-offer', [u(AMT), u(ask(AMT))], '(ok true)');
-  const ask2 = ask(AMT) * 95n / 100n;
-  await call('L226 F1 reprices the only offer: re-appended (not placed by insert-step)', F1, BOOK, 'change-offer', [Cl.none(), u(ask2)], '(ok true)');
-  await read('L226 book = the one repriced F1 record', BOOK, '(get-offer-book)', `(list (tuple (amount u${AMT}) (owner ${F1}) (ustx u${ask2})))`);
-  report.arms.push({ arm: 'L226', label: 'change-offer on the only offer (else arm: push-rec)', code: '(ok true)' });
-  await refused('L223', 'F1 adds 1 micro-MIA it does not hold', (l, c) => call(l, F1, BOOK, 'change-offer', [Cl.some(u(1)), u(ask2)], c), '(err u1)');
-  await refused('L179', 'F2 offers 150000 MIA holding 100000', (l, c) => call(l, F2, BOOK, 'place-offer', [u(M(150000)), u(ask(M(150000)))], c), '(err u1)');
+  await call('F1 deposits 100000 MIA into pool 10 (the 100000 MIA default minimum)', F1, BOOK, 'deposit', [u(10), u(AMT)]);
+  await read('F1 position', BOOK, `(get-position '${F1})`, `(some (tuple (mia u${AMT}) (pool u10) (ustx u0)))`);
+  await refused('transfer', 'F2 deposits 150000 MIA holding 100000', (l, c) => call(l, F2, BOOK, 'deposit', [u(10), u(M(150000))], c), '(err u1)');
+  await refused('min', 'F2 deposits 1 micro-MIA under the minimum', (l, c) => call(l, F2, BOOK, 'deposit', [u(10), u(AMT - 1n)], c), '(err u15005)');
   await govern('sim-neg-b-min-200k');
   await read('min-deposit raised to 200000 MIA', BOOK, '(get min-deposit (get-info))', `u${M(200000)}`);
-  await call('H4 F1 reprices its 100000 MIA offer under the raised min (adds nothing): allowed', F1, BOOK, 'change-offer', [Cl.none(), u(ask(AMT))], '(ok true)');
-  await read('H4 book = F1 at the new ask, amount unchanged', BOOK, '(get-offer-book)', `(list (tuple (amount u${AMT}) (owner ${F1}) (ustx u${ask(AMT)})))`);
-  await refused('L219', 'F1 adds 1 micro-MIA, total still under the raised min', (l, c) => call(l, F1, BOOK, 'change-offer', [Cl.some(u(1)), u(ask(AMT))], c), '(err u15005)');
+  await refused('min-total', 'F1 adds 1 micro-MIA, total still under the raised min', (l, c) => call(l, F1, BOOK, 'deposit', [u(10), u(1)], c), '(err u15005)');
+  await call('F1 moves its 100000 MIA to pool 12 under the raised min (adds nothing): allowed', F1, BOOK, 'move', [u(12)]);
+  await read('F1 is in pool 12, amount unchanged', BOOK, `(get-position '${F1})`, `(some (tuple (mia u${AMT}) (pool u12) (ustx u0)))`);
   for (const [who, label] of [[STRANGER, 'stranger'], [DEP, 'deployer'], [F1, 'seller']])
-    await refused('H5', `${label} calls dao-recall-stx directly`, (l, c) => call(l, who, BOOK, 'dao-recall-stx', [], c), '(err u15000)');
-  await call('F1 cancels and is refunded', F1, BOOK, 'cancel-offer', [], '(ok true)');
-  await read('F1 holds its 100000 MIA again, book escrow empty', BOOK, `{ f1: ${miaOf(F1)}, escrow: ${miaOf(BOOK)} }`, `(tuple (escrow u0) (f1 u${AMT}))`);
+    await refused('recall', `${label} calls dao-recall-stx directly`, (l, c) => call(l, who, BOOK, 'dao-recall-stx', [], c), '(err u15000)');
+  await call('F1 withdraws everything', F1, BOOK, 'withdraw', [u(AMT)]);
+  await read('F1 holds its 100000 MIA again, book escrow empty, position gone', BOOK, `{ f1: ${miaOf(F1)}, escrow: ${miaOf(BOOK)}, p1: (get-position '${F1}) }`, `(tuple (escrow u0) (f1 u${AMT}) (p1 none))`);
   report.status = 'passed'; save();
   console.log(`PASS ${report.passed}/${report.total}: ${report.url}`);
 }

@@ -26,6 +26,13 @@
     (try! (contract-call? 'SP8A9HZ3PKST0S42VM9523Z9NV42SZ026V4K39WH.base-dao
       set-extension .ccd016-swap-vault-mia-v2 true
     ))
+    ;; ccd013 pays first come, first served from the rewards treasury that
+    ;; dao-recall-stx and the vault's STX exit refill: turn it off so the book
+    ;; is the only redemption path and returned STX stays parked
+    (try! (contract-call? 'SP8A9HZ3PKST0S42VM9523Z9NV42SZ026V4K39WH.base-dao
+      set-extension
+      'SP2PABAF9FTAJYNFZH93XENAJ8FVY99RRM50D2JG9.ccd013-burn-to-exit-mia false
+    ))
     (try! (contract-call?
       'SP8A9HZ3PKST0S42VM9523Z9NV42SZ026V4K39WH.ccd002-treasury-mia-rewards-v3
       set-allowed 'SM3VDXK3WZZSA84XXFKAFAF15NNZX32CTSG82JFQ4.sbtc-token true
@@ -44,7 +51,7 @@
     (try! (contract-call? .ccd016-swap-vault-mia-v2 set-pyth-fee-budget u0))
 
     ;; 10,000 MIA, in the token's six-decimal units: about 44% of holder
-    ;; wallets can place an offer (100,000 MIA would admit 24%). Par is
+    ;; wallets can deposit (100,000 MIA would admit 24%). Par is
     ;; computed from the actual backing/supply by CCD015, never supplied by
     ;; the executor.
     (try! (contract-call? .ccd015-redemption-book-mia-stx set-min-deposit u10000000000))
@@ -56,7 +63,7 @@
       vault: .ccd016-swap-vault-mia-v2,
       approved-by: sender,
     })
-    ;; Funding, swaps and book crossing are separate permissionless calls.
+    ;; Funding, swaps and the book's weekly clear are separate permissionless calls.
     ;; No reward balance or fresh oracle update is required for activation.
     (ok true)
   )

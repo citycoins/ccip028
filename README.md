@@ -19,7 +19,7 @@ See [README-ccip028-activation.md](README-ccip028-activation.md) for the mainnet
 | `contracts/extensions/ccd015-*.clar`, `ccd016-*.clar`, `contracts/proposals/ccip028-*.clar` | The CCIP-028 contracts |
 | `tests` | Clarinet SDK suites and Rendezvous fuzzing, all on the current sources: see [tests/README.md](tests/README.md) |
 | `simulations` | stxer mainnet-fork simulations (`npm run sim`), saved reports, trace coverage |
-| `Clarinet.toml` | The three contracts against the live mainnet contracts they call (`clarinet check`) |
+| `Clarinet.toml` | The four contracts against the live mainnet contracts they call (`clarinet check`) |
 | `deploy/check.mjs` | Read-only mainnet checks before deploy, after deploy and after activation |
 | `settings/Mainnet.example.toml` | Template for the gitignored deployer settings |
 
@@ -49,11 +49,12 @@ citycoins/protocol `main` (`1f72c8d`).
 
 Ready for mainnet deployment (pending the deployer choice and the governance discussion):
 
-- `npm test`: the local suites on the pinned sources (vault `c300ab4a…`, book `06d81b88…`,
-  proposal `bd21cc2c…`), compiled as Clarity 7 in Epoch 4.1: from Bitcoin block 979,500
+- `npm test`: the local suites on the pinned sources (vault `c300ab4a…`, book `66bc78fe…` (pool book prototype),
+  developer pay `bf7bd7f6…`, proposal `a6adb9a7…`), compiled as Clarity 7 in Epoch 4.1: from Bitcoin block 979,500
   mainnet deploys every new contract as Clarity 7. The sources needed no change for it.
-- `clarinet check`: the three contracts compile as Clarity 7 against the live mainnet contracts.
-- `npm run sim`: 21 mainnet-fork runs, 1,566/1,566 checks against the live Jing market v6-5
+- `clarinet check`: the four contracts compile as Clarity 7 against the live mainnet contracts.
+- `npm run sim`: 23 mainnet-fork runs, 1,794/1,797 checks (22 runs pass; the Zest leg fails on live
+  pool u3 liquidity, not on the sources) against the live Jing market v6-5
   and router v6-1, with expression and branch coverage from their traces (vault: every
   function-body line). [simulations/README-ccip028-simulations.md](simulations/README-ccip028-simulations.md)
   also lists what today's mainnet state means for keepers (Zest pool 3 is still empty).

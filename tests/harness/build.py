@@ -16,7 +16,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'lib'))
-from sources import BOOK, VAULT, balanced, contract, project, write_project
+from sources import BOOK, DEV_PAY, VAULT, balanced, contract, project, write_project
 
 HERE = Path(__file__).resolve().parent
 
@@ -35,6 +35,11 @@ REPLACEMENTS = [
     ("'SP8A9HZ3PKST0S42VM9523Z9NV42SZ026V4K39WH.ccd002-treasury-mia-mining-v3", "'ST3NBRSFKX28FQ2ZJ1MAKX58HKHSDGNV5N7R21XCP"),
     ("'SPN4Y5QPGQA8882ZXW90ADC2DHYXMSTN8VAR8C3X.ccd014-pox5-staking-mia", "'STNHKEPYEPJ8ET55ZZ0M5A34J0R3N5FM2CMMMAZ6"),
     ('"sbtc-token"', '"mock-ft"'),
+    # dev pay at test scale: a 4,500 uMIA cap (book) and vesting at burn block 2,000 (dev pay)
+    ('(define-constant DEV_MIA_TOTAL u20000000000000)', '(define-constant DEV_MIA_TOTAL u4500)'),
+    ('(define-constant DEV_VESTS_AT u1006600)', '(define-constant DEV_VESTS_AT u2000)'),
+    # the tests trade micro-MIA: only a single leftover micro-MIA counts as dust
+    ('(define-constant MIN_POOL_MIA MICRO_CITYCOINS)', '(define-constant MIN_POOL_MIA u2)'),
 ]
 
 BOOK_EXTENSION = ''';; Test-only extension that forwards admin calls through contract-caller.
@@ -49,11 +54,15 @@ BOOK_EXTENSION = ''';; Test-only extension that forwards admin calls through con
 )
 '''
 
-BOOK_SELLER = '''(define-public (place (amount uint) (ask uint))
+BOOK_SELLER = '''(define-public (deposit (pool uint) (amount uint))
   (as-contract? ((with-ft .mock-mia "miamicoin" amount))
-    (try! (contract-call? .ccd015-redemption-book-mia-stx place-offer amount ask))))
-(define-public (cancel)
-  (as-contract? () (try! (contract-call? .ccd015-redemption-book-mia-stx cancel-offer))))
+    (try! (contract-call? .ccd015-redemption-book-mia-stx deposit pool amount))))
+(define-public (withdraw (amount uint))
+  (as-contract? () (try! (contract-call? .ccd015-redemption-book-mia-stx withdraw amount))))
+(define-public (move (pool uint))
+  (as-contract? () (try! (contract-call? .ccd015-redemption-book-mia-stx move pool))))
+(define-public (claim)
+  (as-contract? () (try! (contract-call? .ccd015-redemption-book-mia-stx claim))))
 '''
 
 
@@ -113,7 +122,7 @@ def harness_files():
     for index in range(51):
         files[f'mock-book-seller-{index}'] = BOOK_SELLER
     hashes = {}
-    for n in (VAULT, BOOK):
+    for n in (VAULT, DEV_PAY, BOOK):
         files[n], hashes[n] = contract(n)
     for n, s in files.items():
         for old, new in REPLACEMENTS:

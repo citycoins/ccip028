@@ -28,7 +28,7 @@ import fs from 'node:fs';
 import { Cl, cvToString, deserializeCV, makeUnsignedContractDeploy, PostConditionMode } from '@stacks/transactions';
 import { SimulationBuilder, getSimulationResult, getSimulationTip, submitSimulationSteps, callContract, getNonce, setSender } from 'stxer';
 import { exactSources, liveJingHashes, routerDeploy, routerV6Note, VAULT_SHA, BOOK_SHA, lazerFeedTimes, SBTC_HOLDER } from './_jing-live-v6-5.mjs';
-import { NODE, fetchLazerUpdateAny, pinnedSource } from './_env.mjs';
+import { NODE, PINS, fetchLazerUpdateAny, pinnedSource } from './_env.mjs';
 import { createHash } from 'node:crypto';
 
 const DEP = 'SPV9K21TBFAK4KNRJXF5DFP8N7W46G4V9RCJDC22';
@@ -39,7 +39,7 @@ const SBTC = 'SM3VDXK3WZZSA84XXFKAFAF15NNZX32CTSG82JFQ4.sbtc-token';
 const MARKET = `${DEP}.markets-sbtc-stx-jing-v6-5`;
 const BOOK_NAME = 'ccd015-redemption-book-mia-stx', VAULT_NAME = 'ccd016-swap-vault-mia-v2', PROPOSAL_NAME = 'ccip028-activate-mia-fair-redemption';
 const BOOK = `${DEP}.${BOOK_NAME}`, VAULT = `${DEP}.${VAULT_NAME}`, PROPOSAL = `${DEP}.${PROPOSAL_NAME}`;
-const PROPOSAL_SHA = 'bd21cc2ce734ac20ec010141d50d48b468ecde9184c029b86bb682f28da93f16';
+const PROPOSAL_SHA = PINS['contracts/proposals/ccip028-activate-mia-fair-redemption.clar'];
 const APPROVERS = ['SP7DGES13508FHRWS1FB0J3SZA326FP6QRMB6JDE', 'SP3YYGCGX1B62CYAH4QX7PQE63YXG7RDTXD8BQHJQ', 'SPN4Y5QPGQA8882ZXW90ADC2DHYXMSTN8VAR8C3X'];
 const STRANGER = 'SP102V8P0F7JX67ARQ77WEA3D3CFB5XW39REDT0AM';
 const OUT = process.env.SIM_RESULTS_DIR || 'simulations/results/coverage-negatives';

@@ -1,20 +1,20 @@
 {
-  "simulationId": "5fdca96567f2dbec6f483fbabb974315",
-  "url": "https://stxer.xyz/simulations/mainnet/5fdca96567f2dbec6f483fbabb974315",
+  "simulationId": "98435f05d5d2153d903b5ef16729c3a2",
+  "url": "https://stxer.xyz/simulations/mainnet/98435f05d5d2153d903b5ef16729c3a2",
   "fork": {
     "synthetic": false,
-    "stacks_height": 9687419,
-    "burn_height": 979517,
-    "coinbase_height": 264903,
-    "block_time": 1796883488,
-    "burn_block_time": 1796883488,
-    "index_block_hash": "47b9fc73894dae44a27ac061da18322cdb416123bcc446e2d4864ff77c4e82e4",
-    "consensus_hash": "b4b2f144475c2f6fe1b89af20a8884ef84e543dd",
-    "burn_header_hash": "000000000000000000006f22658f056a4a52ac8e2e8b04adb15e321af46c20a9",
-    "sortition_id": "e0dafb1383be69d85fc9112dda01aded25b350ad55a5bed5b38171d61395d902",
+    "stacks_height": 9771116,
+    "burn_height": 980992,
+    "coinbase_height": 265863,
+    "block_time": 1797810218,
+    "burn_block_time": 1797810218,
+    "index_block_hash": "67fa5703e231e07795473cc8019e8066a7fd5892d275bd1341fbd385a4a22484",
+    "consensus_hash": "1931107c59c3bf8a9d1740b69c614f0fd2f810c5",
+    "burn_header_hash": "0000000000000000000079e4ff313a004a5da863687301ad753292413b7ac635",
+    "sortition_id": "2a35bf2d4d476e59720f7f87469ca5f8151c5c856929ac4a8cb5f6ca4d6f5d37",
     "epoch": "4.1"
   },
-  "mid": "23198514960032",
+  "mid": "24249182766467",
   "vaultSourceSha256": "c300ab4a58395cb9564aaaa7c4388314154684d7c00a1b353a7dd23534074601",
   "checks": 59,
   "passed": 59,
@@ -102,14 +102,14 @@
       "label": "its order is a peg at spread (some u20)",
       "passed": true,
       "expected": "predicate",
-      "actual": "(tuple (limit u20878663464028) (set-at u1796884822) (spread-bps (some u20)))"
+      "actual": "(tuple (limit u21824264489820) (set-at u1797810322) (spread-bps (some u20)))"
     },
     {
       "id": "L3",
       "label": "its ask at the update mid = mid + 20 bp",
       "passed": true,
-      "expected": "u23244911989952",
-      "actual": "u23244911989952"
+      "expected": "u24297681131999",
+      "actual": "u24297681131999"
     },
     {
       "id": "L4",
@@ -200,21 +200,21 @@
       "label": "stranger fund-from-treasury: empty vault, window opens",
       "passed": true,
       "expected": "predicate",
-      "actual": "(ok (tuple (notification \"fund-from-treasury\") (payload (tuple (amount u100000) (batch-start (some u979517)) (opened true)))))"
+      "actual": "(ok (tuple (notification \"fund-from-treasury\") (payload (tuple (amount u100000) (batch-start (some u980992)) (opened true)))))"
     },
     {
       "id": "A3",
       "label": "stranger jing-place(update)",
       "passed": true,
       "expected": "predicate",
-      "actual": "(ok (tuple (notification \"jing-place\") (payload (tuple (amount u100000) (floor u22038589212030)))))"
+      "actual": "(ok (tuple (notification \"jing-place\") (payload (tuple (amount u100000) (floor u23036723628143)))))"
     },
     {
       "id": "A4",
       "label": "pending escrow carries spread-bps (some u1)",
       "passed": true,
       "expected": "predicate",
-      "actual": "(some (tuple (amount u100000) (limit u22038589212030) (spread-bps (some u1)) (submitted-at u1796884822)))"
+      "actual": "(some (tuple (amount u100000) (limit u23036723628143) (spread-bps (some u1)) (submitted-at u1797810322)))"
     },
     {
       "id": "A5",
@@ -228,28 +228,28 @@
       "label": "settle placed it: deposit-x event, no pending-refund",
       "passed": true,
       "expected": "deposit-x, no pending-refund-x",
-      "actual": "SPV9K21TBFAK4KNRJXF5DFP8N7W46G4V9RCJDC22.jing-core-v6: (tuple (amount u100000) (cycle u117) (delta u100000) (depositor SPV9K21TBFAK4KNRJXF5DFP8N7W46G4V9RCJDC22.ccd016-swap-vault-mia-v2) (equity-x u100000) (event \"deposit-x\") (limit u22038589212030) (market SPV9K21TBFAK4KNRJXF5DFP8N7W46G4V9RCJDC22.markets-sbtc-stx-jing-v6-5) (parked none) (parked-amount u0) (parked-equity-x none) (readmitted u0) (spread-bps (some u1)) (token-x SM3VDXK3WZZSA84XXFKAFAF15NNZX32CTSG82JFQ4.sbtc-token) (token-y SM1793C4R5PZ4NS4VQ4WMP7SKKYVH8JZEWSZ9HCCR.token-stx-v-1-2))"
+      "actual": "SPV9K21TBFAK4KNRJXF5DFP8N7W46G4V9RCJDC22.jing-core-v6: (tuple (amount u100000) (cycle u127) (delta u100000) (depositor SPV9K21TBFAK4KNRJXF5DFP8N7W46G4V9RCJDC22.ccd016-swap-vault-mia-v2) (equity-x u100000) (event \"deposit-x\") (limit u23036723628143) (market SPV9K21TBFAK4KNRJXF5DFP8N7W46G4V9RCJDC22.markets-sbtc-stx-jing-v6-5) (parked none) (parked-amount u0) (parked-equity-x none) (readmitted u0) (spread-bps (some u1)) (token-x SM3VDXK3WZZSA84XXFKAFAF15NNZX32CTSG82JFQ4.sbtc-token) (token-y SM1793C4R5PZ4NS4VQ4WMP7SKKYVH8JZEWSZ9HCCR.token-stx-v-1-2))"
     },
     {
       "id": "A7",
       "label": "vault rests on X at spread (some u1)",
       "passed": true,
       "expected": "predicate",
-      "actual": "(tuple (dep u100000) (order (tuple (limit u22038589212030) (set-at u1796884822) (spread-bps (some u1)))))"
+      "actual": "(tuple (dep u100000) (order (tuple (limit u23036723628143) (set-at u1797810322) (spread-bps (some u1)))))"
     },
     {
       "id": "A8",
       "label": "its ask at the mid = mid + 1 bp",
       "passed": true,
-      "expected": "u23200834811528",
-      "actual": "u23200834811528"
+      "expected": "u24251607684743",
+      "actual": "u24251607684743"
     },
     {
       "id": "A9",
       "label": "the 20 bp maker still at mid + 20 bp, behind it",
       "passed": true,
-      "expected": "u23244911989952",
-      "actual": "u23244911989952"
+      "expected": "u24297681131999",
+      "actual": "u24297681131999"
     },
     {
       "id": "A10",
@@ -267,7 +267,7 @@
     },
     {
       "id": "B1",
-      "label": "real STX holder swaps 46494475 uSTX for sBTC, limit mid + 1 bp (eats part of the vault)",
+      "label": "real STX holder swaps 48600224 uSTX for sBTC, limit mid + 1 bp (eats part of the vault)",
       "passed": true,
       "expected": "(ok ...)",
       "actual": "(ok (tuple (rebate-refunded u1) (token-x-received u19980) (token-x-rolled u0) (token-y-received u0) (token-y-rolled u2)))"
@@ -276,8 +276,8 @@
       "id": "B2",
       "label": "the walk matched the vault at mid + 1 bp",
       "passed": true,
-      "expected": "match with maker SPV9K21TBFAK4KNRJXF5DFP8N7W46G4V9RCJDC22.ccd016-swap-vault-mia-v2 at u23200834811528",
-      "actual": "SPV9K21TBFAK4KNRJXF5DFP8N7W46G4V9RCJDC22.jing-core-v6: (tuple (cycle u117) (event \"match\") (maker SPV9K21TBFAK4KNRJXF5DFP8N7W46G4V9RCJDC22.ccd016-swap-vault-mia-v2) (market SPV9K21TBFAK4KNRJXF5DFP8N7W46G4V9RCJDC22.markets-sbtc-stx-jing-v6-5) (mid u23198514960032) (price u23200834811528) (taker SP2XXSW2KPPTY7KJDYS9RQ868D7JH58QSZKK8KXAV) (token-x SM3VDXK3WZZSA84XXFKAFAF15NNZX32CTSG82JFQ4.sbtc-token) (token-y SM1793C4R5PZ4NS4VQ4WMP7SKKYVH8JZEWSZ9HCCR.token-stx-v-1-2) (x-traded u20000) (y-is-taker true) (y-traded u46401669))"
+      "expected": "match with maker SPV9K21TBFAK4KNRJXF5DFP8N7W46G4V9RCJDC22.ccd016-swap-vault-mia-v2 at u24251607684743",
+      "actual": "SPV9K21TBFAK4KNRJXF5DFP8N7W46G4V9RCJDC22.jing-core-v6: (tuple (cycle u127) (event \"match\") (maker SPV9K21TBFAK4KNRJXF5DFP8N7W46G4V9RCJDC22.ccd016-swap-vault-mia-v2) (market SPV9K21TBFAK4KNRJXF5DFP8N7W46G4V9RCJDC22.markets-sbtc-stx-jing-v6-5) (mid u24249182766467) (price u24251607684743) (taker SP2XXSW2KPPTY7KJDYS9RQ868D7JH58QSZKK8KXAV) (token-x SM3VDXK3WZZSA84XXFKAFAF15NNZX32CTSG82JFQ4.sbtc-token) (token-y SM1793C4R5PZ4NS4VQ4WMP7SKKYVH8JZEWSZ9HCCR.token-stx-v-1-2) (x-traded u20000) (y-is-taker true) (y-traded u48503215))"
     },
     {
       "id": "B3",
@@ -312,7 +312,7 @@
       "label": "the at-mid bid rested (vault ask at mid+1bp does not cross it)",
       "passed": true,
       "expected": "deposit-y, no pending-refund-y",
-      "actual": "SPV9K21TBFAK4KNRJXF5DFP8N7W46G4V9RCJDC22.jing-core-v6: (tuple (amount u300000000) (cycle u118) (delta u300000000) (depositor SP2XXSW2KPPTY7KJDYS9RQ868D7JH58QSZKK8KXAV) (equity-y u300000000) (event \"deposit-y\") (limit u999999999999999) (market SPV9K21TBFAK4KNRJXF5DFP8N7W46G4V9RCJDC22.markets-sbtc-stx-jing-v6-5) (parked none) (parked-amount u0) (parked-equity-y none) (readmitted u0) (spread-bps (some u0)) (token-x SM3VDXK3WZZSA84XXFKAFAF15NNZX32CTSG82JFQ4.sbtc-token) (token-y SM1793C4R5PZ4NS4VQ4WMP7SKKYVH8JZEWSZ9HCCR.token-stx-v-1-2))"
+      "actual": "SPV9K21TBFAK4KNRJXF5DFP8N7W46G4V9RCJDC22.jing-core-v6: (tuple (amount u300000000) (cycle u128) (delta u300000000) (depositor SP2XXSW2KPPTY7KJDYS9RQ868D7JH58QSZKK8KXAV) (equity-y u300000000) (event \"deposit-y\") (limit u999999999999999) (market SPV9K21TBFAK4KNRJXF5DFP8N7W46G4V9RCJDC22.markets-sbtc-stx-jing-v6-5) (parked none) (parked-amount u0) (parked-equity-y none) (readmitted u0) (spread-bps (some u0)) (token-x SM3VDXK3WZZSA84XXFKAFAF15NNZX32CTSG82JFQ4.sbtc-token) (token-y SM1793C4R5PZ4NS4VQ4WMP7SKKYVH8JZEWSZ9HCCR.token-stx-v-1-2))"
     },
     {
       "id": "B8",
@@ -333,7 +333,7 @@
       "label": "DAO refloor at the var (u1) -> goes pending",
       "passed": true,
       "expected": "predicate",
-      "actual": "(ok (tuple (notification \"jing-refloor\") (payload (tuple (floor u22038589212030) (resting u80000)))))"
+      "actual": "(ok (tuple (notification \"jing-refloor\") (payload (tuple (floor u23036723628143) (resting u80000)))))"
     },
     {
       "id": "B11",
@@ -354,14 +354,14 @@
       "label": "CONTROL DAO refloor at u0 -> goes pending",
       "passed": true,
       "expected": "(ok ...)",
-      "actual": "(ok (tuple (notification \"jing-refloor\") (payload (tuple (floor u22038589212030) (resting u80000)))))"
+      "actual": "(ok (tuple (notification \"jing-refloor\") (payload (tuple (floor u23036723628143) (resting u80000)))))"
     },
     {
       "id": "B14",
       "label": "CONTROL pending limit carries spread (some u0): the refloor reads the var",
       "passed": true,
       "expected": "predicate",
-      "actual": "(some (tuple (limit u22038589212030) (spread-bps (some u0)) (submitted-at u1796884822)))"
+      "actual": "(some (tuple (limit u23036723628143) (spread-bps (some u0)) (submitted-at u1797810322)))"
     },
     {
       "id": "B15",
@@ -375,14 +375,14 @@
       "label": "CONTROL u0 refloor is refused \"crossing\"",
       "passed": true,
       "expected": "reason \"crossing\"",
-      "actual": "SPV9K21TBFAK4KNRJXF5DFP8N7W46G4V9RCJDC22.jing-core-v6: (tuple (action \"limit\") (amount u0) (depositor SPV9K21TBFAK4KNRJXF5DFP8N7W46G4V9RCJDC22.ccd016-swap-vault-mia-v2) (event \"settle-refused-x\") (market SPV9K21TBFAK4KNRJXF5DFP8N7W46G4V9RCJDC22.markets-sbtc-stx-jing-v6-5) (price u23198514960032) (reason \"crossing\") (token-x SM3VDXK3WZZSA84XXFKAFAF15NNZX32CTSG82JFQ4.sbtc-token) (token-y SM1793C4R5PZ4NS4VQ4WMP7SKKYVH8JZEWSZ9HCCR.token-stx-v-1-2))"
+      "actual": "SPV9K21TBFAK4KNRJXF5DFP8N7W46G4V9RCJDC22.jing-core-v6: (tuple (action \"limit\") (amount u0) (depositor SPV9K21TBFAK4KNRJXF5DFP8N7W46G4V9RCJDC22.ccd016-swap-vault-mia-v2) (event \"settle-refused-x\") (market SPV9K21TBFAK4KNRJXF5DFP8N7W46G4V9RCJDC22.markets-sbtc-stx-jing-v6-5) (price u24249182766467) (reason \"crossing\") (token-x SM3VDXK3WZZSA84XXFKAFAF15NNZX32CTSG82JFQ4.sbtc-token) (token-y SM1793C4R5PZ4NS4VQ4WMP7SKKYVH8JZEWSZ9HCCR.token-stx-v-1-2))"
     },
     {
       "id": "B17",
       "label": "CONTROL vault order unchanged at (some u1), still resting",
       "passed": true,
       "expected": "predicate",
-      "actual": "(tuple (dep u80000) (order (tuple (limit u22038589212030) (set-at u1796884822) (spread-bps (some u1)))))"
+      "actual": "(tuple (dep u80000) (order (tuple (limit u23036723628143) (set-at u1797810322) (spread-bps (some u1)))))"
     },
     {
       "id": "B18",
@@ -403,14 +403,14 @@
       "label": "fund-from-treasury while resting: joins, opens nothing",
       "passed": true,
       "expected": "predicate",
-      "actual": "(ok (tuple (notification \"fund-from-treasury\") (payload (tuple (amount u10000) (batch-start (some u979517)) (opened false)))))"
+      "actual": "(ok (tuple (notification \"fund-from-treasury\") (payload (tuple (amount u10000) (batch-start (some u980992)) (opened false)))))"
     },
     {
       "id": "B21",
       "label": "stranger jing-place the top-up under the at-mid bid",
       "passed": true,
       "expected": "predicate",
-      "actual": "(ok (tuple (notification \"jing-place\") (payload (tuple (amount u10000) (floor u22038589212030)))))"
+      "actual": "(ok (tuple (notification \"jing-place\") (payload (tuple (amount u10000) (floor u23036723628143)))))"
     },
     {
       "id": "B22",
@@ -424,14 +424,14 @@
       "label": "top-up rested: deposit-x, not refunded \"crossing\"",
       "passed": true,
       "expected": "deposit-x, no pending-refund-x",
-      "actual": "SPV9K21TBFAK4KNRJXF5DFP8N7W46G4V9RCJDC22.jing-core-v6: (tuple (amount u90000) (cycle u118) (delta u10000) (depositor SPV9K21TBFAK4KNRJXF5DFP8N7W46G4V9RCJDC22.ccd016-swap-vault-mia-v2) (equity-x u90000) (event \"deposit-x\") (limit u22038589212030) (market SPV9K21TBFAK4KNRJXF5DFP8N7W46G4V9RCJDC22.markets-sbtc-stx-jing-v6-5) (parked none) (parked-amount u0) (parked-equity-x none) (readmitted u0) (spread-bps (some u1)) (token-x SM3VDXK3WZZSA84XXFKAFAF15NNZX32CTSG82JFQ4.sbtc-token) (token-y SM1793C4R5PZ4NS4VQ4WMP7SKKYVH8JZEWSZ9HCCR.token-stx-v-1-2))"
+      "actual": "SPV9K21TBFAK4KNRJXF5DFP8N7W46G4V9RCJDC22.jing-core-v6: (tuple (amount u90000) (cycle u128) (delta u10000) (depositor SPV9K21TBFAK4KNRJXF5DFP8N7W46G4V9RCJDC22.ccd016-swap-vault-mia-v2) (equity-x u90000) (event \"deposit-x\") (limit u23036723628143) (market SPV9K21TBFAK4KNRJXF5DFP8N7W46G4V9RCJDC22.markets-sbtc-stx-jing-v6-5) (parked none) (parked-amount u0) (parked-equity-x none) (readmitted u0) (spread-bps (some u1)) (token-x SM3VDXK3WZZSA84XXFKAFAF15NNZX32CTSG82JFQ4.sbtc-token) (token-y SM1793C4R5PZ4NS4VQ4WMP7SKKYVH8JZEWSZ9HCCR.token-stx-v-1-2))"
     },
     {
       "id": "B24",
       "label": "vault rests rest + top-up at mid + 1 bp",
       "passed": true,
       "expected": "predicate",
-      "actual": "(tuple (dep u90000) (px u23200834811528))"
+      "actual": "(tuple (dep u90000) (px u24251607684743))"
     }
   ]
 }

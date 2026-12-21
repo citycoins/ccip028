@@ -15,6 +15,7 @@ BUILD = TESTS / '.build'
 PINS = json.loads((TESTS / 'source-hashes.json').read_text())
 
 BOOK = 'ccd015-redemption-book-mia-stx'
+DEV_PAY = 'ccd015-dev-pay-mia'
 VAULT = 'ccd016-swap-vault-mia-v2'
 PROPOSAL = 'ccip028-activate-mia-fair-redemption'
 

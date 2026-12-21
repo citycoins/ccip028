@@ -1,6 +1,6 @@
 {
-  "simulationId": "86cdcbc55e54581beb25275964f341d0",
-  "url": "https://stxer.xyz/simulations/mainnet/86cdcbc55e54581beb25275964f341d0",
+  "simulationId": "9aacd8845a92fa709c28f56fbd032955",
+  "url": "https://stxer.xyz/simulations/mainnet/9aacd8845a92fa709c28f56fbd032955",
   "checks": 55,
   "failures": 0,
   "failed": [],
@@ -11,20 +11,20 @@
   },
   "fork": {
     "synthetic": false,
-    "stacks_height": 9687413,
-    "burn_height": 979517,
-    "coinbase_height": 264903,
-    "block_time": 1796883488,
-    "burn_block_time": 1796883488,
-    "index_block_hash": "2e7b511da02f73210be70e4ff2d48c20a5b33b72f1966f4d92d6764504909b50",
-    "consensus_hash": "b4b2f144475c2f6fe1b89af20a8884ef84e543dd",
-    "burn_header_hash": "000000000000000000006f22658f056a4a52ac8e2e8b04adb15e321af46c20a9",
-    "sortition_id": "e0dafb1383be69d85fc9112dda01aded25b350ad55a5bed5b38171d61395d902",
+    "stacks_height": 9771099,
+    "burn_height": 980991,
+    "coinbase_height": 265862,
+    "block_time": 1797809608,
+    "burn_block_time": 1797809608,
+    "index_block_hash": "8e068d06afb0bdcd55af15076771e51fe962d3a5d4b1680ba80769629edb75ab",
+    "consensus_hash": "c412de0e7c2893e2faa0888f9e2fcf1c97eecf7b",
+    "burn_header_hash": "00000000000000000001f8dbeccca6da06e55ce25d061e5807731c3aa692464e",
+    "sortition_id": "3d0b28bb2e8b1c7b8eadd4770ecd37938148353de70dabcb3a3a92624704459b",
     "epoch": "4.1"
   },
   "vaultSha256": "c300ab4a58395cb9564aaaa7c4388314154684d7c00a1b353a7dd23534074601",
-  "bookSha256": "06d81b882c6b07a73564978e07d6f65151e80300af38f49ae7b9090a55306a79",
-  "mid": "23204528889750",
+  "bookSha256": "66bc78fe4d067b7f8535a57dd02a3c4283853880e55a13663315b7eb0074b1ec",
+  "mid": "24243440059102",
   "steps": [
     {
       "label": "DIA: push the Lazer prices, fresh",
@@ -36,7 +36,7 @@
     },
     {
       "label": "S0 empty, no clock",
-      "raw": "(tuple (batch-start none) (burn-height u979517) (window-elapsed false) (window-ends none) (window-open false))"
+      "raw": "(tuple (batch-start none) (burn-height u980991) (window-elapsed false) (window-ends none) (window-open false))"
     },
     {
       "label": "S0 treasury sats (live)",
@@ -48,15 +48,15 @@
     },
     {
       "label": "B1 fund-from-treasury: empty vault -> window opens",
-      "raw": "(ok (tuple (notification \"fund-from-treasury\") (payload (tuple (amount u100000) (batch-start (some u979517)) (opened true)))))"
+      "raw": "(ok (tuple (notification \"fund-from-treasury\") (payload (tuple (amount u100000) (batch-start (some u980991)) (opened true)))))"
     },
     {
       "label": "B1 clock open",
-      "raw": "(tuple (batch-start (some u979517)) (burn-height u979517) (window-elapsed false) (window-ends (some u979805)) (window-open true))"
+      "raw": "(tuple (batch-start (some u980991)) (burn-height u980991) (window-elapsed false) (window-ends (some u981279)) (window-open true))"
     },
     {
       "label": "B1 stranger jing-place: the whole batch",
-      "raw": "(ok (tuple (notification \"jing-place\") (payload (tuple (amount u100000) (floor u22044302445262)))))"
+      "raw": "(ok (tuple (notification \"jing-place\") (payload (tuple (amount u100000) (floor u23031268056146)))))"
     },
     {
       "label": "B1: vault deposit pending?",
@@ -64,7 +64,7 @@
     },
     {
       "label": "fork clock (stacks-block-time)",
-      "raw": "u1796884732"
+      "raw": "u1797810139"
     },
     {
       "label": "B1: keeper settle-token-x-deposit",
@@ -76,27 +76,27 @@
     },
     {
       "label": "B1 live depth behind the vault: other asks rest on X",
-      "raw": "u3"
+      "raw": "u2"
     },
     {
-      "label": "B1 a taker sends 232532631 uSTX with limit mid + 1 bp: buys exactly the vault's 100000 sats (best ask)",
+      "label": "B1 a taker sends 242943563 uSTX with limit mid + 1 bp: buys exactly the vault's 100000 sats (best ask)",
       "raw": "(ok (tuple (rebate-refunded u1) (token-x-received u99900) (token-x-rolled u0) (token-y-received u0) (token-y-rolled u1)))"
     },
     {
       "label": "B1 sold out: nothing resting, no sats home, STX home, EMPTY",
-      "raw": "(tuple (empty true) (jing-escrowed u0) (jing-parked u0) (jing-resting u0) (pending-treasury-sats u0) (sbtc-balance u0) (stx-balance u232300561))"
+      "raw": "(tuple (empty true) (jing-escrowed u0) (jing-parked u0) (jing-resting u0) (pending-treasury-sats u0) (sbtc-balance u0) (stx-balance u242701103))"
     },
     {
       "label": "B1 the clock still shows (no exit call ran here)",
-      "raw": "(tuple (batch-start (some u979517)) (burn-height u979517) (window-elapsed false) (window-ends (some u979805)) (window-open true))"
+      "raw": "(tuple (batch-start (some u980991)) (burn-height u980991) (window-elapsed false) (window-ends (some u981279)) (window-open true))"
     },
     {
       "label": "B1 stranger close-batch: the vault is empty, the stale clock clears",
-      "raw": "(ok (tuple (notification \"close-batch\") (payload (tuple (burn-height u979517)))))"
+      "raw": "(ok (tuple (notification \"close-batch\") (payload (tuple (burn-height u980991)))))"
     },
     {
       "label": "B1 clock cleared by close-batch",
-      "raw": "(tuple (batch-start none) (burn-height u979517) (window-elapsed false) (window-ends none) (window-open false))"
+      "raw": "(tuple (batch-start none) (burn-height u980991) (window-elapsed false) (window-ends none) (window-open false))"
     },
     {
       "label": "B1 close-batch again -> u16032 (no clock)",
@@ -104,11 +104,11 @@
     },
     {
       "label": "B1 stranger fuel-fair-book: the STX goes to the book",
-      "raw": "(ok (tuple (notification \"fuel-fair-book\") (payload (tuple (amount u232300561) (book SPV9K21TBFAK4KNRJXF5DFP8N7W46G4V9RCJDC22.ccd015-redemption-book-mia-stx)))))"
+      "raw": "(ok (tuple (notification \"fuel-fair-book\") (payload (tuple (amount u242701103) (book SPV9K21TBFAK4KNRJXF5DFP8N7W46G4V9RCJDC22.ccd015-redemption-book-mia-stx)))))"
     },
     {
       "label": "B1 clock still clear after the flush",
-      "raw": "(tuple (batch-start none) (burn-height u979517) (window-elapsed false) (window-ends none) (window-open false))"
+      "raw": "(tuple (batch-start none) (burn-height u980991) (window-elapsed false) (window-ends none) (window-open false))"
     },
     {
       "label": "B2 whale sends 100k sats to the treasury",
@@ -116,15 +116,15 @@
     },
     {
       "label": "B2 fund-from-treasury: empty vault -> a SECOND window opens",
-      "raw": "(ok (tuple (notification \"fund-from-treasury\") (payload (tuple (amount u100000) (batch-start (some u979520)) (opened true)))))"
+      "raw": "(ok (tuple (notification \"fund-from-treasury\") (payload (tuple (amount u100000) (batch-start (some u980994)) (opened true)))))"
     },
     {
       "label": "B2 clock open, fresh batch-start",
-      "raw": "(tuple (batch-start (some u979520)) (burn-height u979520) (window-elapsed false) (window-ends (some u979808)) (window-open true))"
+      "raw": "(tuple (batch-start (some u980994)) (burn-height u980994) (window-elapsed false) (window-ends (some u981282)) (window-open true))"
     },
     {
       "label": "B2 stranger jing-place",
-      "raw": "(ok (tuple (notification \"jing-place\") (payload (tuple (amount u100000) (floor u22044302445262)))))"
+      "raw": "(ok (tuple (notification \"jing-place\") (payload (tuple (amount u100000) (floor u23031268056146)))))"
     },
     {
       "label": "B2: vault deposit pending?",
@@ -132,7 +132,7 @@
     },
     {
       "label": "fork clock (stacks-block-time)",
-      "raw": "u1796883491"
+      "raw": "u1797809611"
     },
     {
       "label": "B2: keeper settle-token-x-deposit",
@@ -148,7 +148,7 @@
     },
     {
       "label": "B2 fund-from-treasury while the batch rests -> joins, opens nothing (1 sat < MIN_RESTART_SATS)",
-      "raw": "(ok (tuple (notification \"fund-from-treasury\") (payload (tuple (amount u1) (batch-start (some u979520)) (opened false)))))"
+      "raw": "(ok (tuple (notification \"fund-from-treasury\") (payload (tuple (amount u1) (batch-start (some u980994)) (opened false)))))"
     },
     {
       "label": "B2 proxy set-window-blocks 1",
@@ -156,7 +156,7 @@
     },
     {
       "label": "B2 window elapsed: nobody took",
-      "raw": "(tuple (batch-start (some u979520)) (burn-height u979522) (window-elapsed true) (window-ends (some u979521)) (window-open false))"
+      "raw": "(tuple (batch-start (some u980994)) (burn-height u980996) (window-elapsed true) (window-ends (some u980995)) (window-open false))"
     },
     {
       "label": "B2 stranger jing-reclaim: the batch comes home",
@@ -168,11 +168,11 @@
     },
     {
       "label": "B2 stranger router-swap the whole 100,001 sats at the floor (fresh update): sells what fits inside it",
-      "raw": "(ok (tuple (notification \"router-swap\") (payload (tuple (amount u100001) (limit-price u22972483600852) (mid u23204528889750) (out u231261542) (unsold u0)))))"
+      "raw": "(ok (tuple (notification \"router-swap\") (payload (tuple (amount u100001) (limit-price u24001005658510) (mid u24243440059102) (out u241077333) (unsold u0)))))"
     },
     {
       "label": "B2 exactly the unsold rest stays home",
-      "raw": "(tuple (empty true) (jing-escrowed u0) (jing-parked u0) (jing-resting u0) (pending-treasury-sats u0) (sbtc-balance u0) (stx-balance u231261542))"
+      "raw": "(tuple (empty true) (jing-escrowed u0) (jing-parked u0) (jing-resting u0) (pending-treasury-sats u0) (sbtc-balance u0) (stx-balance u241077333))"
     },
     {
       "label": "B2 STX whale rests a 300 STX bid pegged at the mid",
@@ -184,7 +184,7 @@
     },
     {
       "label": "fork clock (stacks-block-time)",
-      "raw": "u1796883493"
+      "raw": "u1797809613"
     },
     {
       "label": "B2: keeper settle-token-y-deposit",
@@ -196,15 +196,15 @@
     },
     {
       "label": "B2 sold: at most 72 dust sats home, nothing on the market, EMPTY",
-      "raw": "(tuple (empty true) (jing-escrowed u0) (jing-parked u0) (jing-resting u0) (pending-treasury-sats u0) (sbtc-balance u0) (stx-balance u231261542))"
+      "raw": "(tuple (empty true) (jing-escrowed u0) (jing-parked u0) (jing-resting u0) (pending-treasury-sats u0) (sbtc-balance u0) (stx-balance u241077333))"
     },
     {
       "label": "B2 the exit cleared the clock",
-      "raw": "(tuple (batch-start none) (burn-height u979523) (window-elapsed false) (window-ends none) (window-open false))"
+      "raw": "(tuple (batch-start none) (burn-height u980997) (window-elapsed false) (window-ends none) (window-open false))"
     },
     {
       "label": "B2 stranger fuel-fair-book",
-      "raw": "(ok (tuple (notification \"fuel-fair-book\") (payload (tuple (amount u231261542) (book SPV9K21TBFAK4KNRJXF5DFP8N7W46G4V9RCJDC22.ccd015-redemption-book-mia-stx)))))"
+      "raw": "(ok (tuple (notification \"fuel-fair-book\") (payload (tuple (amount u241077333) (book SPV9K21TBFAK4KNRJXF5DFP8N7W46G4V9RCJDC22.ccd015-redemption-book-mia-stx)))))"
     },
     {
       "label": "B2 the bidder cancels what is left of its bid",
@@ -216,15 +216,15 @@
     },
     {
       "label": "B3 fund-from-treasury: empty vault -> a THIRD window opens",
-      "raw": "(ok (tuple (notification \"fund-from-treasury\") (payload (tuple (amount u100000) (batch-start (some u979523)) (opened true)))))"
+      "raw": "(ok (tuple (notification \"fund-from-treasury\") (payload (tuple (amount u100000) (batch-start (some u980997)) (opened true)))))"
     },
     {
       "label": "B3 clock open",
-      "raw": "(tuple (batch-start (some u979523)) (burn-height u979523) (window-elapsed false) (window-ends (some u979524)) (window-open true))"
+      "raw": "(tuple (batch-start (some u980997)) (burn-height u980997) (window-elapsed false) (window-ends (some u980998)) (window-open true))"
     },
     {
       "label": "B3 stranger jing-place",
-      "raw": "(ok (tuple (notification \"jing-place\") (payload (tuple (amount u100000) (floor u22044302445262)))))"
+      "raw": "(ok (tuple (notification \"jing-place\") (payload (tuple (amount u100000) (floor u23031268056146)))))"
     },
     {
       "label": "B3: vault deposit pending?",
@@ -232,7 +232,7 @@
     },
     {
       "label": "fork clock (stacks-block-time)",
-      "raw": "u1796883494"
+      "raw": "u1797809614"
     },
     {
       "label": "B3: keeper settle-token-x-deposit",

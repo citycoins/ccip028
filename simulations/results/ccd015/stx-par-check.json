@@ -4,8 +4,8 @@
   "checks": [
     {
       "label": "book source pinned (tests/source-hashes.json)",
-      "actual": "06d81b882c6b07a73564978e07d6f65151e80300af38f49ae7b9090a55306a79",
-      "expected": "06d81b882c6b07a73564978e07d6f65151e80300af38f49ae7b9090a55306a79",
+      "actual": "66bc78fe4d067b7f8535a57dd02a3c4283853880e55a13663315b7eb0074b1ec",
+      "expected": "66bc78fe4d067b7f8535a57dd02a3c4283853880e55a13663315b7eb0074b1ec",
       "pass": true
     },
     {
@@ -112,7 +112,7 @@
     },
     {
       "label": "proposal executed by base-dao",
-      "actual": "(some u264903)",
+      "actual": "(some u265862)",
       "expected": "(v) => v.startsWith('(some u')",
       "pass": true
     },
@@ -129,15 +129,21 @@
       "pass": true
     },
     {
-      "label": "1M MIA asked at floor(par) is at-or-below par",
-      "actual": "true",
-      "expected": "true",
+      "label": "pool 0 is priced at par",
+      "actual": "u204249",
+      "expected": "u204249",
       "pass": true
     },
     {
-      "label": "1M MIA asked at par + 1 uSTX is above par",
-      "actual": "false",
-      "expected": "false",
+      "label": "pool 49 is priced at 51% of par",
+      "actual": "u104166",
+      "expected": "u104166",
+      "pass": true
+    },
+    {
+      "label": "there is no pool 50",
+      "actual": "u0",
+      "expected": "u0",
       "pass": true
     },
     {
@@ -148,34 +154,34 @@
     },
     {
       "label": "get-info",
-      "actual": "(tuple (budget-ustx u0) (calculated-par (some u204249)) (min-deposit u100000000000) (offer-count u0) (par-scaled u204249) (paused false) (total-burned-mia u0) (total-spent-ustx u0))",
+      "actual": "(tuple (budget-ustx u0) (calculated-par (some u204249)) (closes-at u981999) (epoch u1) (frozen false) (min-deposit u100000000000) (owed-ustx u0) (par-scaled u204249) (paused false) (total-bought-mia u0) (total-burned-mia u0) (total-spent-ustx u0) (total-to-dev-mia u0))",
       "expected": "(v) => v.includes(`(par-scaled u${par})`) && v.includes(`(calculated-par (some u${par}))`)",
       "pass": true
     }
   ],
   "fixtures": [],
   "sourceHashes": {
-    "contracts/extensions/ccd015-redemption-book-mia-stx.clar": "06d81b882c6b07a73564978e07d6f65151e80300af38f49ae7b9090a55306a79"
+    "contracts/extensions/ccd015-redemption-book-mia-stx.clar": "66bc78fe4d067b7f8535a57dd02a3c4283853880e55a13663315b7eb0074b1ec"
   },
   "dropped": [
     "get-native-price (miner-commit price): the STX book has no oracle; asks are uSTX and compare directly with par.",
-    "below-par? with a sats ask and a native price: replaced by at-or-below-par? (amount, uSTX ask), checked at the committed par boundary.",
+    "below-par? with a sats ask and a native price: replaced by price pools relative to the committed par (pool-price).",
     "get-par-ustx-per-1m-mia round-trip of a hardcoded PAR_SCALED constant: par is no longer a constant; it is committed by update-par from calculate-par, checked in step 4."
   ],
-  "forkHeight": 9687404,
-  "simulationId": "eb0dc9f4af8215e2aa6f1f9108c42ba8",
-  "url": "https://stxer.xyz/simulations/mainnet/eb0dc9f4af8215e2aa6f1f9108c42ba8",
+  "forkHeight": 9771073,
+  "simulationId": "00d661fb80dd28e1ad7b0e7b43d5ff3e",
+  "url": "https://stxer.xyz/simulations/mainnet/00d661fb80dd28e1ad7b0e7b43d5ff3e",
   "forkTip": {
     "synthetic": false,
-    "stacks_height": 9687404,
-    "burn_height": 979517,
-    "coinbase_height": 264903,
-    "block_time": 1796883488,
-    "burn_block_time": 1796883488,
-    "index_block_hash": "c0030b9857223f4cd421edfdfbfc0632b5f0f38b31ff4f3f17557e3c3e1095db",
-    "consensus_hash": "b4b2f144475c2f6fe1b89af20a8884ef84e543dd",
-    "burn_header_hash": "000000000000000000006f22658f056a4a52ac8e2e8b04adb15e321af46c20a9",
-    "sortition_id": "e0dafb1383be69d85fc9112dda01aded25b350ad55a5bed5b38171d61395d902",
+    "stacks_height": 9771073,
+    "burn_height": 980991,
+    "coinbase_height": 265862,
+    "block_time": 1797809608,
+    "burn_block_time": 1797809608,
+    "index_block_hash": "b63a4065b8e761b227b24175738f21a4e8b558386e894daf4b42c13e6b5307df",
+    "consensus_hash": "c412de0e7c2893e2faa0888f9e2fcf1c97eecf7b",
+    "burn_header_hash": "00000000000000000001f8dbeccca6da06e55ce25d061e5807731c3aa692464e",
+    "sortition_id": "3d0b28bb2e8b1c7b8eadd4770ecd37938148353de70dabcb3a3a92624704459b",
     "epoch": "4.1"
   },
   "nodeReads": {
@@ -199,6 +205,6 @@
     "parScaled": "204249",
     "parUstxPer1mMia": "2042490000"
   },
-  "passed": 25,
-  "total": 25
+  "passed": 26,
+  "total": 26
 }

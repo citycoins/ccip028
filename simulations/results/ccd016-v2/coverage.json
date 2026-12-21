@@ -1,6 +1,6 @@
 {
-  "simulationId": "f8bc55bc28c32ef3a0354dd7e8931d07",
-  "url": "https://stxer.xyz/simulations/mainnet/f8bc55bc28c32ef3a0354dd7e8931d07",
+  "simulationId": "af5b69e9fc970f65c60f12b950a16659",
+  "url": "https://stxer.xyz/simulations/mainnet/af5b69e9fc970f65c60f12b950a16659",
   "checks": 113,
   "failures": 0,
   "failed": [],
@@ -10,18 +10,18 @@
   },
   "fork": {
     "synthetic": false,
-    "stacks_height": 9687413,
-    "burn_height": 979517,
-    "coinbase_height": 264903,
-    "block_time": 1796883488,
-    "burn_block_time": 1796883488,
-    "index_block_hash": "2e7b511da02f73210be70e4ff2d48c20a5b33b72f1966f4d92d6764504909b50",
-    "consensus_hash": "b4b2f144475c2f6fe1b89af20a8884ef84e543dd",
-    "burn_header_hash": "000000000000000000006f22658f056a4a52ac8e2e8b04adb15e321af46c20a9",
-    "sortition_id": "e0dafb1383be69d85fc9112dda01aded25b350ad55a5bed5b38171d61395d902",
+    "stacks_height": 9771099,
+    "burn_height": 980991,
+    "coinbase_height": 265862,
+    "block_time": 1797809608,
+    "burn_block_time": 1797809608,
+    "index_block_hash": "8e068d06afb0bdcd55af15076771e51fe962d3a5d4b1680ba80769629edb75ab",
+    "consensus_hash": "c412de0e7c2893e2faa0888f9e2fcf1c97eecf7b",
+    "burn_header_hash": "00000000000000000001f8dbeccca6da06e55ce25d061e5807731c3aa692464e",
+    "sortition_id": "3d0b28bb2e8b1c7b8eadd4770ecd37938148353de70dabcb3a3a92624704459b",
     "epoch": "4.1"
   },
-  "mid": "23204812039407",
+  "mid": "24243440059102",
   "sourceHash": "c300ab4a58395cb9564aaaa7c4388314154684d7c00a1b353a7dd23534074601",
   "steps": [
     {
@@ -38,7 +38,7 @@
     },
     {
       "label": "S0 probe (traced): no clock -> batch-start none, window-ends none",
-      "raw": "(ok (tuple (clock (tuple (batch-start none) (burn-height u979517) (window-elapsed false) (window-ends none) (window-open false))) (config (tuple (dia-band-bps u1000) (jing-market SPV9K21TBFAK4KNRJXF5DFP8N7W46G4V9RCJDC22.markets-sbtc-stx-jing-v6-5) (jing-router SPV9K21TBFAK4KNRJXF5DFP8N7W46G4V9RCJDC22.swap-router-sbtc-stx-jing-v6-1) (last-router-swap u0) (leeway-bps u500) (maker-spread-bps u1) (max-chunk-sats u1000000) (no-pyth-slippage-bps u1000) (pyth-fee-budget u0) (router-cooldown-blocks u1) (slippage-bps u100) (stx-destination SPV9K21TBFAK4KNRJXF5DFP8N7W46G4V9RCJDC22.ccd015-redemption-book-mia-stx) (window-blocks u288))) (status (tuple (empty true) (jing-escrowed u0) (jing-parked u0) (jing-resting u0) (pending-treasury-sats u0) (sbtc-balance u0) (stx-balance u0)))))"
+      "raw": "(ok (tuple (clock (tuple (batch-start none) (burn-height u980991) (window-elapsed false) (window-ends none) (window-open false))) (config (tuple (dia-band-bps u1000) (jing-market SPV9K21TBFAK4KNRJXF5DFP8N7W46G4V9RCJDC22.markets-sbtc-stx-jing-v6-5) (jing-router SPV9K21TBFAK4KNRJXF5DFP8N7W46G4V9RCJDC22.swap-router-sbtc-stx-jing-v6-1) (last-router-swap u0) (leeway-bps u500) (maker-spread-bps u1) (max-chunk-sats u1000000) (no-pyth-slippage-bps u1000) (pyth-fee-budget u0) (router-cooldown-blocks u1) (slippage-bps u100) (stx-destination SPV9K21TBFAK4KNRJXF5DFP8N7W46G4V9RCJDC22.ccd015-redemption-book-mia-stx) (window-blocks u288))) (status (tuple (empty true) (jing-escrowed u0) (jing-parked u0) (jing-resting u0) (pending-treasury-sats u0) (sbtc-balance u0) (stx-balance u0)))))"
     },
     {
       "label": "S0 jing-place with no clock -> u16030",
@@ -66,7 +66,7 @@
     },
     {
       "label": "S1 stranger fund-from-treasury -> 1000000 sats into the vault, window opens",
-      "raw": "(ok (tuple (notification \"fund-from-treasury\") (payload (tuple (amount u1000000) (batch-start (some u979517)) (opened true)))))"
+      "raw": "(ok (tuple (notification \"fund-from-treasury\") (payload (tuple (amount u1000000) (batch-start (some u980991)) (opened true)))))"
     },
     {
       "label": "S1 window open",
@@ -74,7 +74,7 @@
     },
     {
       "label": "S1 probe (traced): the clock shows, window-ends some",
-      "raw": "(ok (tuple (clock (tuple (batch-start (some u979517)) (burn-height u979517) (window-elapsed false) (window-ends (some u979805)) (window-open true))) (config (tuple (dia-band-bps u1000) (jing-market SPV9K21TBFAK4KNRJXF5DFP8N7W46G4V9RCJDC22.markets-sbtc-stx-jing-v6-5) (jing-router SPV9K21TBFAK4KNRJXF5DFP8N7W46G4V9RCJDC22.swap-router-sbtc-stx-jing-v6-1) (last-router-swap u0) (leeway-bps u500) (maker-spread-bps u1) (max-chunk-sats u1000000) (no-pyth-slippage-bps u1000) (pyth-fee-budget u0) (router-cooldown-blocks u1) (slippage-bps u100) (stx-destination SPV9K21TBFAK4KNRJXF5DFP8N7W46G4V9RCJDC22.ccd015-redemption-book-mia-stx) (window-blocks u288))) (status (tuple (empty false) (jing-escrowed u0) (jing-parked u0) (jing-resting u0) (pending-treasury-sats u0) (sbtc-balance u1000000) (stx-balance u0)))))"
+      "raw": "(ok (tuple (clock (tuple (batch-start (some u980991)) (burn-height u980991) (window-elapsed false) (window-ends (some u981279)) (window-open true))) (config (tuple (dia-band-bps u1000) (jing-market SPV9K21TBFAK4KNRJXF5DFP8N7W46G4V9RCJDC22.markets-sbtc-stx-jing-v6-5) (jing-router SPV9K21TBFAK4KNRJXF5DFP8N7W46G4V9RCJDC22.swap-router-sbtc-stx-jing-v6-1) (last-router-swap u0) (leeway-bps u500) (maker-spread-bps u1) (max-chunk-sats u1000000) (no-pyth-slippage-bps u1000) (pyth-fee-budget u0) (router-cooldown-blocks u1) (slippage-bps u100) (stx-destination SPV9K21TBFAK4KNRJXF5DFP8N7W46G4V9RCJDC22.ccd015-redemption-book-mia-stx) (window-blocks u288))) (status (tuple (empty false) (jing-escrowed u0) (jing-parked u0) (jing-resting u0) (pending-treasury-sats u0) (sbtc-balance u1000000) (stx-balance u0)))))"
     },
     {
       "label": "S1 close-batch while funded -> u16043",
@@ -86,7 +86,7 @@
     },
     {
       "label": "S2 stranger jing-place: the whole balance",
-      "raw": "(ok (tuple (notification \"jing-place\") (payload (tuple (amount u1000000) (floor u22044571437436)))))"
+      "raw": "(ok (tuple (notification \"jing-place\") (payload (tuple (amount u1000000) (floor u23031268056146)))))"
     },
     {
       "label": "S2 jing-place again with 0 home -> u16006",
@@ -98,7 +98,7 @@
     },
     {
       "label": "fork clock (stacks-block-time)",
-      "raw": "u1796884732"
+      "raw": "u1797810139"
     },
     {
       "label": "S2: keeper settle-token-x-deposit",
@@ -106,11 +106,11 @@
     },
     {
       "label": "S2 market order: peg at spread (some u1), floor = mid - 5%",
-      "raw": "(tuple (limit u22044571437436) (set-at u1796884732) (spread-bps (some u1)))"
+      "raw": "(tuple (limit u23031268056146) (set-at u1797810139) (spread-bps (some u1)))"
     },
     {
       "label": "S2 the vault's price is mid + 1 bp",
-      "raw": "u23207132520610"
+      "raw": "u24245864403107"
     },
     {
       "label": "S2 status: all resting, 0 home",
@@ -138,7 +138,7 @@
     },
     {
       "label": "S3 proxy jing-refloor -> ok (floor re-read from the mid)",
-      "raw": "(ok (tuple (notification \"jing-refloor\") (payload (tuple (floor u22044571437436) (resting u1000000)))))"
+      "raw": "(ok (tuple (notification \"jing-refloor\") (payload (tuple (floor u23031268056146) (resting u1000000)))))"
     },
     {
       "label": "S3: limit pending?",
@@ -146,7 +146,7 @@
     },
     {
       "label": "fork clock (stacks-block-time)",
-      "raw": "u1796884732"
+      "raw": "u1797810139"
     },
     {
       "label": "S3: keeper settle-token-x-limit",
@@ -154,7 +154,7 @@
     },
     {
       "label": "S3 order still a peg at (some u1)",
-      "raw": "(tuple (limit u22044571437436) (set-at u1796884732) (spread-bps (some u1)))"
+      "raw": "(tuple (limit u23031268056146) (set-at u1797810139) (spread-bps (some u1)))"
     },
     {
       "label": "S3 stranger set-window-blocks -> u16000",
@@ -210,15 +210,15 @@
     },
     {
       "label": "S4 STX whale sells 100 STX (taker), limit mid + 1 bp: the vault fills",
-      "raw": "(ok (tuple (rebate-refunded u2) (token-x-received u42961) (token-x-rolled u0) (token-y-received u0) (token-y-rolled u447)))"
+      "raw": "(ok (tuple (rebate-refunded u5) (token-x-received u41120) (token-x-rolled u0) (token-y-received u0) (token-y-rolled u1997)))"
     },
     {
       "label": "S4 vault after the taker: less resting, STX home",
-      "raw": "(tuple (empty false) (jing-escrowed u0) (jing-parked u0) (jing-resting u956996) (pending-treasury-sats u0) (sbtc-balance u0) (stx-balance u99899752))"
+      "raw": "(tuple (empty false) (jing-escrowed u0) (jing-parked u0) (jing-resting u958839) (pending-treasury-sats u0) (sbtc-balance u0) (stx-balance u99898200))"
     },
     {
       "label": "S4 the peg keeps its rule",
-      "raw": "(tuple (limit u22044571437436) (set-at u1796884732) (spread-bps (some u1)))"
+      "raw": "(tuple (limit u23031268056146) (set-at u1797810139) (spread-bps (some u1)))"
     },
     {
       "label": "S5 book STX before",
@@ -226,15 +226,15 @@
     },
     {
       "label": "S5 stranger fuel-fair-book",
-      "raw": "(ok (tuple (notification \"fuel-fair-book\") (payload (tuple (amount u99899752) (book SPV9K21TBFAK4KNRJXF5DFP8N7W46G4V9RCJDC22.ccd015-redemption-book-mia-stx)))))"
+      "raw": "(ok (tuple (notification \"fuel-fair-book\") (payload (tuple (amount u99898200) (book SPV9K21TBFAK4KNRJXF5DFP8N7W46G4V9RCJDC22.ccd015-redemption-book-mia-stx)))))"
     },
     {
       "label": "S5 book STX after",
-      "raw": "u99899752"
+      "raw": "u99898200"
     },
     {
       "label": "S5 vault STX 0",
-      "raw": "(tuple (empty false) (jing-escrowed u0) (jing-parked u0) (jing-resting u956996) (pending-treasury-sats u0) (sbtc-balance u0) (stx-balance u0))"
+      "raw": "(tuple (empty false) (jing-escrowed u0) (jing-parked u0) (jing-resting u958839) (pending-treasury-sats u0) (sbtc-balance u0) (stx-balance u0))"
     },
     {
       "label": "S5 fuel-fair-book with nothing -> u16006",
@@ -254,7 +254,7 @@
     },
     {
       "label": "S6 proxy jing-refloor after the window -> floor = mid - 1% (slippage)",
-      "raw": "(ok (tuple (notification \"jing-refloor\") (payload (tuple (floor u22972763919012) (resting u956996)))))"
+      "raw": "(ok (tuple (notification \"jing-refloor\") (payload (tuple (floor u24001005658510) (resting u958839)))))"
     },
     {
       "label": "S6: limit pending?",
@@ -262,7 +262,7 @@
     },
     {
       "label": "fork clock (stacks-block-time)",
-      "raw": "u1796883490"
+      "raw": "u1797809610"
     },
     {
       "label": "S6: keeper settle-token-x-limit",
@@ -270,15 +270,15 @@
     },
     {
       "label": "S7 resting before reclaim",
-      "raw": "(tuple (empty false) (jing-escrowed u0) (jing-parked u0) (jing-resting u956996) (pending-treasury-sats u0) (sbtc-balance u0) (stx-balance u0))"
+      "raw": "(tuple (empty false) (jing-escrowed u0) (jing-parked u0) (jing-resting u958839) (pending-treasury-sats u0) (sbtc-balance u0) (stx-balance u0))"
     },
     {
-      "label": "S7 stranger jing-reclaim -> 956996 sats home",
-      "raw": "(ok (tuple (notification \"jing-reclaim\") (payload (tuple (amount u956996)))))"
+      "label": "S7 stranger jing-reclaim -> 958839 sats home",
+      "raw": "(ok (tuple (notification \"jing-reclaim\") (payload (tuple (amount u958839)))))"
     },
     {
       "label": "S7 status: nothing resting, sats home",
-      "raw": "(tuple (empty false) (jing-escrowed u0) (jing-parked u0) (jing-resting u0) (pending-treasury-sats u0) (sbtc-balance u956996) (stx-balance u0))"
+      "raw": "(tuple (empty false) (jing-escrowed u0) (jing-parked u0) (jing-resting u0) (pending-treasury-sats u0) (sbtc-balance u958839) (stx-balance u0))"
     },
     {
       "label": "S7 set 300k cap to preserve partial-swap coverage",
@@ -290,15 +290,15 @@
     },
     {
       "label": "S7 stranger router-swap (fresh update): balance > cap -> the 300k cap; sells what fits inside the floor",
-      "raw": "(ok (tuple (notification \"router-swap\") (payload (tuple (amount u300000) (limit-price u22972763919012) (mid u23204812039407) (out u692541850) (unsold u0)))))"
+      "raw": "(ok (tuple (notification \"router-swap\") (payload (tuple (amount u300000) (limit-price u24001005658510) (mid u24243440059102) (out u722883083) (unsold u0)))))"
     },
     {
       "label": "S7 exactly the sold sats left the vault; the unsold rest stays home",
-      "raw": "(tuple (empty false) (jing-escrowed u0) (jing-parked u0) (jing-resting u0) (pending-treasury-sats u0) (sbtc-balance u656996) (stx-balance u692541850))"
+      "raw": "(tuple (empty false) (jing-escrowed u0) (jing-parked u0) (jing-resting u0) (pending-treasury-sats u0) (sbtc-balance u658839) (stx-balance u722883083))"
     },
     {
       "label": "S7 vault got STX from the router",
-      "raw": "(tuple (empty false) (jing-escrowed u0) (jing-parked u0) (jing-resting u0) (pending-treasury-sats u0) (sbtc-balance u656996) (stx-balance u692541850))"
+      "raw": "(tuple (empty false) (jing-escrowed u0) (jing-parked u0) (jing-resting u0) (pending-treasury-sats u0) (sbtc-balance u658839) (stx-balance u722883083))"
     },
     {
       "label": "S7 router-swap again in the same burn block -> u16044 (cooldown)",
@@ -306,11 +306,11 @@
     },
     {
       "label": "S7 the refused call moved nothing",
-      "raw": "(tuple (empty false) (jing-escrowed u0) (jing-parked u0) (jing-resting u0) (pending-treasury-sats u0) (sbtc-balance u656996) (stx-balance u692541850))"
+      "raw": "(tuple (empty false) (jing-escrowed u0) (jing-parked u0) (jing-resting u0) (pending-treasury-sats u0) (sbtc-balance u658839) (stx-balance u722883083))"
     },
     {
       "label": "S7 config: cooldown 1 block, last sale stamped",
-      "raw": "(tuple (dia-band-bps u1000) (jing-market SPV9K21TBFAK4KNRJXF5DFP8N7W46G4V9RCJDC22.markets-sbtc-stx-jing-v6-5) (jing-router SPV9K21TBFAK4KNRJXF5DFP8N7W46G4V9RCJDC22.swap-router-sbtc-stx-jing-v6-1) (last-router-swap u979519) (leeway-bps u500) (maker-spread-bps u1) (max-chunk-sats u300000) (no-pyth-slippage-bps u1000) (pyth-fee-budget u0) (router-cooldown-blocks u1) (slippage-bps u100) (stx-destination SPV9K21TBFAK4KNRJXF5DFP8N7W46G4V9RCJDC22.ccd015-redemption-book-mia-stx) (window-blocks u1))"
+      "raw": "(tuple (dia-band-bps u1000) (jing-market SPV9K21TBFAK4KNRJXF5DFP8N7W46G4V9RCJDC22.markets-sbtc-stx-jing-v6-5) (jing-router SPV9K21TBFAK4KNRJXF5DFP8N7W46G4V9RCJDC22.swap-router-sbtc-stx-jing-v6-1) (last-router-swap u980993) (leeway-bps u500) (maker-spread-bps u1) (max-chunk-sats u300000) (no-pyth-slippage-bps u1000) (pyth-fee-budget u0) (router-cooldown-blocks u1) (slippage-bps u100) (stx-destination SPV9K21TBFAK4KNRJXF5DFP8N7W46G4V9RCJDC22.ccd015-redemption-book-mia-stx) (window-blocks u1))"
     },
     {
       "label": "S7 stranger set-router-cooldown -> u16000",
@@ -326,15 +326,15 @@
     },
     {
       "label": "S7 next burn block: router-swap one 1000-sat chunk (checked against the probe below)",
-      "raw": "(ok (tuple (notification \"router-swap\") (payload (tuple (amount u1000) (limit-price u22972763919012) (mid u23204812039407) (out u2333155) (unsold u0)))))"
+      "raw": "(ok (tuple (notification \"router-swap\") (payload (tuple (amount u1000) (limit-price u24001005658510) (mid u24243440059102) (out u2405705) (unsold u0)))))"
     },
     {
       "label": "S7 probe: an sBTC holder routes 1000 sats at the vault's floor, min-out 0",
-      "raw": "(ok (tuple (dlmm-in u0) (dlmm-out u0) (jing-in u0) (jing-ok false) (jing-out u0) (out u2333120) (unsold u0) (velar-in u613) (velar-out u1428788) (xyk-in u387) (xyk-out u904332) (zest-in u0) (zest-out u0)))"
+      "raw": "(ok (tuple (dlmm-in u1000) (dlmm-out u2405705) (jing-in u0) (jing-ok false) (jing-out u0) (out u2405705) (unsold u0) (velar-in u0) (velar-out u0) (xyk-in u0) (xyk-out u0) (zest-in u0) (zest-out u0)))"
     },
     {
       "label": "S7 stranger fuel-fair-book again",
-      "raw": "(ok (tuple (notification \"fuel-fair-book\") (payload (tuple (amount u694875005) (book SPV9K21TBFAK4KNRJXF5DFP8N7W46G4V9RCJDC22.ccd015-redemption-book-mia-stx)))))"
+      "raw": "(ok (tuple (notification \"fuel-fair-book\") (payload (tuple (amount u725288788) (book SPV9K21TBFAK4KNRJXF5DFP8N7W46G4V9RCJDC22.ccd015-redemption-book-mia-stx)))))"
     },
     {
       "label": "S7s that update's rebate is now above the base 20 bps",
@@ -342,7 +342,7 @@
     },
     {
       "label": "S7s vault sats before",
-      "raw": "(tuple (empty false) (jing-escrowed u0) (jing-parked u0) (jing-resting u0) (pending-treasury-sats u0) (sbtc-balance u655996) (stx-balance u0))"
+      "raw": "(tuple (empty false) (jing-escrowed u0) (jing-parked u0) (jing-resting u0) (pending-treasury-sats u0) (sbtc-balance u657839) (stx-balance u0))"
     },
     {
       "label": "S7s stranger router-swap with the stale update -> u16048",
@@ -350,7 +350,7 @@
     },
     {
       "label": "S7s the refused call moved nothing",
-      "raw": "(tuple (empty false) (jing-escrowed u0) (jing-parked u0) (jing-resting u0) (pending-treasury-sats u0) (sbtc-balance u655996) (stx-balance u0))"
+      "raw": "(tuple (empty false) (jing-escrowed u0) (jing-parked u0) (jing-resting u0) (pending-treasury-sats u0) (sbtc-balance u657839) (stx-balance u0))"
     },
     {
       "label": "S7s a fresh update is back at 20 bps",
@@ -362,11 +362,11 @@
     },
     {
       "label": "S7b market cycle before",
-      "raw": "u118"
+      "raw": "u129"
     },
     {
       "label": "S7b the bidder's sats before",
-      "raw": "(ok u42961)"
+      "raw": "(ok u41120)"
     },
     {
       "label": "S7b STX whale rests a 200 STX bid pegged at the mid",
@@ -378,7 +378,7 @@
     },
     {
       "label": "fork clock (stacks-block-time)",
-      "raw": "u1796884805"
+      "raw": "u1797810205"
     },
     {
       "label": "S7b: keeper settle-token-y-deposit",
@@ -394,23 +394,23 @@
     },
     {
       "label": "S7b stranger router-swap 100k sats (fresh update): book leg + pools inside the floor, the rest stays",
-      "raw": "(ok (tuple (notification \"router-swap\") (payload (tuple (amount u100000) (limit-price u22961936034678) (mid u23193874782504) (out u231027692) (unsold u0)))))"
+      "raw": "(ok (tuple (notification \"router-swap\") (payload (tuple (amount u100000) (limit-price u23991743380681) (mid u24234084222911) (out u241433480) (unsold u0)))))"
     },
     {
       "label": "S7b market cycle after: the book settled",
-      "raw": "u119"
+      "raw": "u130"
     },
     {
       "label": "S7b the bidder's sats after",
-      "raw": "(ok u129277)"
+      "raw": "(ok u123732)"
     },
     {
       "label": "S7b vault STX after",
-      "raw": "u231027692"
+      "raw": "u241433480"
     },
     {
       "label": "S7b stranger fuel-fair-book",
-      "raw": "(ok (tuple (notification \"fuel-fair-book\") (payload (tuple (amount u231027692) (book SPV9K21TBFAK4KNRJXF5DFP8N7W46G4V9RCJDC22.ccd015-redemption-book-mia-stx)))))"
+      "raw": "(ok (tuple (notification \"fuel-fair-book\") (payload (tuple (amount u241433480) (book SPV9K21TBFAK4KNRJXF5DFP8N7W46G4V9RCJDC22.ccd015-redemption-book-mia-stx)))))"
     },
     {
       "label": "S8 STX whale rests a 200 STX bid pegged at the mid",
@@ -422,7 +422,7 @@
     },
     {
       "label": "fork clock (stacks-block-time)",
-      "raw": "u1796884806"
+      "raw": "u1797810206"
     },
     {
       "label": "S8: keeper settle-token-y-deposit",
@@ -438,11 +438,11 @@
     },
     {
       "label": "S8 proxy jing-take 50k sats -> fills (FOK)",
-      "raw": "(ok (tuple (notification \"jing-take\") (payload (tuple (amount u50000) (limit-price u22961936034678) (out u115621698)))))"
+      "raw": "(ok (tuple (notification \"jing-take\") (payload (tuple (amount u50000) (limit-price u23991743380681) (out u120807152)))))"
     },
     {
       "label": "S8 vault STX from the take",
-      "raw": "(tuple (empty false) (jing-escrowed u0) (jing-parked u0) (jing-resting u0) (pending-treasury-sats u0) (sbtc-balance u505996) (stx-balance u115621698))"
+      "raw": "(tuple (empty false) (jing-escrowed u0) (jing-parked u0) (jing-resting u0) (pending-treasury-sats u0) (sbtc-balance u507839) (stx-balance u120807152))"
     },
     {
       "label": "S8b stranger router-swap-split -> u16000",
@@ -462,7 +462,7 @@
     },
     {
       "label": "S8b proxy split 2000 = zest 1000 (ticks) + dlmm 1000, no Zest pool u3 on mainnet, fallback DLMM -> Zest fills 0, DLMM re-sells it: ok, unsold 0 (bounty mwofjt42)",
-      "raw": "(ok (tuple (notification \"router-swap-split\") (payload (tuple (amount u2000) (dlmm u1000) (jing u0) (limit-price u22034181043378) (mid u23193874782504) (out u4592872) (unsold u0) (velar u0) (velar-limit u23054711533808) (xyk u0) (zest u1000)))))"
+      "raw": "(ok (tuple (notification \"router-swap-split\") (payload (tuple (amount u2000) (dlmm u1000) (jing u0) (limit-price u23022380011765) (mid u24234084222911) (out u4811411) (unsold u0) (velar u0) (velar-limit u24088679717573) (xyk u0) (zest u1000)))))"
     },
     {
       "label": "S8b proxy split again in the same burn block -> u16044 (shared cooldown)",
@@ -482,19 +482,19 @@
     },
     {
       "label": "S9 proxy recall -> ok",
-      "raw": "(ok (tuple (notification \"dao-recall-sbtc\") (payload (tuple (amount u503996)))))"
+      "raw": "(ok (tuple (notification \"dao-recall-sbtc\") (payload (tuple (amount u505839)))))"
     },
     {
       "label": "S9 treasury sats after recall",
-      "raw": "(ok u503996)"
+      "raw": "(ok u505839)"
     },
     {
       "label": "S9 vault sats 0",
-      "raw": "(tuple (empty true) (jing-escrowed u0) (jing-parked u0) (jing-resting u0) (pending-treasury-sats u503996) (sbtc-balance u0) (stx-balance u120214570))"
+      "raw": "(tuple (empty true) (jing-escrowed u0) (jing-parked u0) (jing-resting u0) (pending-treasury-sats u505839) (sbtc-balance u0) (stx-balance u125618563))"
     },
     {
       "label": "S9 stranger fuel-fair-book (the take's STX)",
-      "raw": "(ok (tuple (notification \"fuel-fair-book\") (payload (tuple (amount u120214570) (book SPV9K21TBFAK4KNRJXF5DFP8N7W46G4V9RCJDC22.ccd015-redemption-book-mia-stx)))))"
+      "raw": "(ok (tuple (notification \"fuel-fair-book\") (payload (tuple (amount u125618563) (book SPV9K21TBFAK4KNRJXF5DFP8N7W46G4V9RCJDC22.ccd015-redemption-book-mia-stx)))))"
     },
     {
       "label": "S9 empty again",
