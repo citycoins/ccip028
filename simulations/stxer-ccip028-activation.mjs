@@ -12,7 +12,7 @@ import { clearSplit } from './_ccip028-fork.mjs';
 
 // Jing's deployer: the market, the router and the market keeper
 const JING = 'SPV9K21TBFAK4KNRJXF5DFP8N7W46G4V9RCJDC22';
-// the CCIP-028 deployer (book, vault, proposal); DEPLOYER rehearses the real one
+// the CCIP-028 deployer (dev pay, vault, book, proposal); DEPLOYER rehearses the real one
 const DEP = process.env.DEPLOYER || JING;
 const DAO = 'SP8A9HZ3PKST0S42VM9523Z9NV42SZ026V4K39WH';
 const BASE = `${DAO}.base-dao`, DIRECT = `${DAO}.ccd001-direct-execute`;
@@ -82,7 +82,7 @@ async function main() {
   report.parentBlock = block;
   report.fixtures.push('Unsigned simulated senders; no real approvals or asset transfers.',
     '289 synthetic burn blocks at one second each; tests the full 288-block window, not two days of market evolution.');
-  const files = [`contracts/extensions/${DEV_PAY_NAME}.clar`, `contracts/extensions/${BOOK_NAME}.clar`, `contracts/extensions/${VAULT_NAME}.clar`, `contracts/proposals/${PROPOSAL_NAME}.clar`];
+  const files = [`contracts/extensions/${DEV_PAY_NAME}.clar`, `contracts/extensions/${VAULT_NAME}.clar`, `contracts/extensions/${BOOK_NAME}.clar`, `contracts/proposals/${PROPOSAL_NAME}.clar`];
   let builder = SimulationBuilder.new({ stacksNodeAPI: NODE }).useBlockHeight(height).withSender(DEP);
   report.fixtures.push(routerV6Note(height));
   report.sourceHashes[`${ROUTER_V6_ID} (live)`] = ROUTER_V6_SHA;
@@ -90,16 +90,16 @@ async function main() {
     const source = fs.readFileSync(file, 'utf8');
     const hash = sha256(source); report.sourceHashes[file] = hash;
     check(`pinned ${file} (tests/source-hashes.json)`, hash, PINS[file]);
-    if (i === 2) check(`vault binds ${ROUTER_V6}`, source.includes(`'${ROUTER_V6_ID})`), true);
+    if (i === 1) check(`vault binds ${ROUTER_V6}`, source.includes(`'${ROUTER_V6_ID})`), true);
     if (i === 3) check('proposal leeway is 10%', source.includes('set-leeway-bps u1000)'), true);
-    builder = builder.addContractDeploy({ contract_name: [DEV_PAY_NAME, BOOK_NAME, VAULT_NAME, PROPOSAL_NAME][i], source_code: source });
+    builder = builder.addContractDeploy({ contract_name: [DEV_PAY_NAME, VAULT_NAME, BOOK_NAME, PROPOSAL_NAME][i], source_code: source });
   }
   sid = await builder.run(); report.simulationId = sid; report.url = `https://stxer.xyz/simulations/mainnet/${sid}`;
   console.log(report.url); save();
   const setup = await getSimulationResult(sid); report.setup = setup;
   let i = 0;
   for (const step of setup.steps) if (step.Result?.Transaction) check(`deploy ${files[i++]}`, decode(step), (v) => v === 'true' || v === '(ok true)');
-  check('4 deploy receipts (dev pay + book + vault + proposal)', i, 4);
+  check('4 deploy receipts (dev pay + vault + book + proposal)', i, 4);
   report.initialTip = await getSimulationTip(sid);
   await read('Direct Execute enabled', BASE, `(is-extension '${DIRECT})`, 'true');
   await read('ccd013 enabled before activation', BASE, `(is-extension 'SP2PABAF9FTAJYNFZH93XENAJ8FVY99RRM50D2JG9.ccd013-burn-to-exit-mia)`, 'true');

@@ -122,12 +122,12 @@ async function main() {
     'sim-neg-b-min-200k': `(try! (contract-call? '${BOOK} set-min-deposit u${M(200000)}))`,
   };
   let b = SimulationBuilder.new({ stacksNodeAPI: NODE }).useBlockHeight(height).withSender(DEP);
-  for (const n of [BOOK_NAME, VAULT_NAME, PROPOSAL_NAME]) b = b.addContractDeploy({ contract_name: n, source_code: sources[n] });
+  for (const n of [VAULT_NAME, BOOK_NAME, PROPOSAL_NAME]) b = b.addContractDeploy({ contract_name: n, source_code: sources[n] });
   for (const [n, body] of Object.entries(statics)) b = b.addContractDeploy({ contract_name: n, source_code: proposalSource(body) });
   sid = await b.run();
   report.simulationId = sid; report.url = `https://stxer.xyz/simulations/mainnet/${sid}`; report.forkHeight = height;
   console.log(report.url); save();
-  const names = [BOOK_NAME, VAULT_NAME, PROPOSAL_NAME, ...Object.keys(statics)];
+  const names = [VAULT_NAME, BOOK_NAME, PROPOSAL_NAME, ...Object.keys(statics)];
   const steps = (await getSimulationResult(sid)).steps.filter((s) => s.Result?.Transaction);
   names.forEach((n, i) => check(`deploy ${n}`, decode(steps[i]), (v) => v === 'true' || ok(v)));
   await read('Direct Execute enabled, not sunset', DIRECT, '(< block-height (var-get sunsetBlock))', 'true');

@@ -1,5 +1,6 @@
 ;; CCIP-028: activate the STX redemption book and sBTC -> STX vault.
-;; Deploy book, vault and this proposal from the SAME address, in that order.
+;; Deploy dev pay, vault, book and this proposal from the SAME address, in that
+;; order (the book's clear calls the vault, so the vault comes first).
 ;; Execution is only through the existing mainnet base-dao. No tokenholder vote.
 ;; CCD001 retains its own approver threshold and sunset; this proposal changes neither.
 (impl-trait 'SP8A9HZ3PKST0S42VM9523Z9NV42SZ026V4K39WH.proposal-trait.proposal-trait)

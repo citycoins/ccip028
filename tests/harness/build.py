@@ -38,8 +38,15 @@ REPLACEMENTS = [
     # dev pay at test scale: a 4,500 uMIA cap (book) and vesting at burn block 2,000 (dev pay)
     ('(define-constant DEV_MIA_TOTAL u20000000000000)', '(define-constant DEV_MIA_TOTAL u4500)'),
     ('(define-constant DEV_VESTS_AT u1006600)', '(define-constant DEV_VESTS_AT u2000)'),
+]
+
+# Test scale for the book's two dust limits. tests/book/build.py leaves them
+# at their production values.
+DUST_LIMITS = [
     # the tests trade micro-MIA: only a single leftover micro-MIA counts as dust
     ('(define-constant MIN_POOL_MIA MICRO_CITYCOINS)', '(define-constant MIN_POOL_MIA u2)'),
+    # and budgets are a few uSTX: only an empty budget buys nothing
+    ('(define-constant MIN_CLEAR_USTX u1000000)', '(define-constant MIN_CLEAR_USTX u1)'),
 ]
 
 BOOK_EXTENSION = ''';; Test-only extension that forwards admin calls through contract-caller.
@@ -116,7 +123,7 @@ def market(s):
     return s
 
 
-def harness_files():
+def harness_files(dust_limits=DUST_LIMITS):
     """Return ({name: source}, {production name: sha256}) of the harness project."""
     files = {p.stem: p.read_text() for p in sorted((HERE / 'fixtures').glob('*.clar'))}
     files['mock-book-extension'] = BOOK_EXTENSION
@@ -126,7 +133,7 @@ def harness_files():
     for n in (VAULT, DEV_PAY, BOOK):
         files[n], hashes[n] = contract(n)
     for n, s in files.items():
-        for old, new in REPLACEMENTS:
+        for old, new in REPLACEMENTS + dust_limits:
             s = s.replace(old, new)
         if n == 'v6-market':
             s = market(s)

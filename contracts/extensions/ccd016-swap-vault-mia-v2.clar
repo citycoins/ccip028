@@ -28,7 +28,8 @@
 ;;
 ;; Exits: STX only to the ccd015 book (fuel-fair-book, anyone); sBTC only to
 ;; the rewards treasury (dao-recall-sbtc, sweep). The book binds relatively:
-;; vault and book ship from the same deployer, book first.
+;; vault and book ship from the same deployer, vault first (the book's clear
+;; calls fuel-fair-book; the vault names the book only as a principal).
 
 ;; TRAITS
 
@@ -85,7 +86,7 @@
 
 ;; The only account STX can ever be sent to: the ccd015 redemption book.
 ;; Relative on purpose - it binds at deploy time to the book at THIS deployer,
-;; so vault and book must ship from the same address, book first.
+;; so vault and book must ship from the same address, vault first.
 (define-constant STX_FAIR_BOOK .ccd015-redemption-book-mia-stx) ;; in prod change this to the literal
 
 ;; The Jing market (pegged orders, Pyth Lazer): maker venue and price oracle.

@@ -2,5 +2,5 @@
 import { execFileSync } from 'node:child_process';
 
 export default function setup() {
-  execFileSync('python3', ['tests/build.py', 'harness', 'activation', 'vault-unit'], { stdio: 'inherit' });
+  execFileSync('python3', ['tests/build.py', 'harness', 'book-real', 'activation', 'vault-unit'], { stdio: 'inherit' });
 }

@@ -115,6 +115,8 @@ test('ccd015 pool book: epochs, freeze, uniform-price clearing, claims and the c
   err(call('withdraw', [u(1)], dave), 15002);
   err(call('withdraw', [u(99999)], alice), 15001);
   eq(cvToString(ok(call('withdraw', [u(100)], alice))), 'u2000');
+  // a withdrawal leaves nothing or at least min-deposit: no stub position
+  err(call('withdraw', [u(1995)], alice), 15005);
   // moves while open go anywhere
   err(call('move', [u(50)], alice), 15030);
   err(call('move', [u(10)], dave), 15002);
@@ -307,8 +309,9 @@ test('ccd015 pool book: epochs, freeze, uniform-price clearing, claims and the c
     rounds += 1;
     assert.ok(rounds < 30, 'P reaches the dust case');
   }
-  // the dust stays in the pool, owned by nobody; a new generation starts
-  assert.deepEqual([w.pool(45).mia, w.pool(45).p, w.pool(45).scale], [1n, PRECISION, 0n]);
+  // too little to track: nobody owns it, so the clear burned it; a new generation starts
+  assert.deepEqual([w.pool(45).mia, w.pool(45).p, w.pool(45).scale], [0n, PRECISION, 0n]);
+  assert.ok(w.num('total-unowned-burned') >= 1n);
   eq(w.position(sellerId(3))!.mia, 0n);
   for (const i of [2, 3]) {
     const owed = w.position(sellerId(i))!.ustx;
@@ -318,6 +321,19 @@ test('ccd015 pool book: epochs, freeze, uniform-price clearing, claims and the c
     eq(w.position(sellerId(i)), null);
   }
   assert.ok(w.num('owed-ustx') >= 0n);
+
+  // ---- the last seller out leaves a rounding leftover: the next clear burns it
+  ok(seller(5, 'deposit', [u(45), u(1001)]));
+  ok(seller(6, 'deposit', [u(45), u(1000)]));
+  w.fundTo(budgetFor(1000n, P45));
+  w.mineTo(w.num('closes-at'));
+  eq(ok(call('clear')).value.acquired.value, 1000n);
+  for (const i of [5, 6]) ok(seller(i, 'withdraw', [u(w.position(sellerId(i))!.mia)]));
+  assert.deepEqual([w.pool(45).mia, w.num('unowned-mia')], [0n, 1n]);
+  const unownedBurned = w.num('total-unowned-burned');
+  w.mineTo(w.num('closes-at'));
+  ok(call('clear'));
+  assert.deepEqual([w.num('unowned-mia'), w.num('total-unowned-burned')], [0n, unownedBurned + 1n]);
 
   // ---- the smallest par is 2: every pool still has a price ------------------
   ok(seller(4, 'deposit', [u(49), u(100_000_000)]));
@@ -342,6 +358,20 @@ test('ccd015 pool book: epochs, freeze, uniform-price clearing, claims and the c
   mintToPar(1n);
   err(gov('update-par'), 15012);
   eq(read('get-par-scaled').value, 2n);
+
+  // ---- the clear pulls the vault's STX in first ------------------------------
+  // STX waiting in the vault is in the budget of whoever clears: nobody can
+  // close an epoch on a starved budget while it waits
+  const vault = `${admin}.ccd016-swap-vault-mia-v2`;
+  ok(sim.transferSTX(5_000n, vault, admin));
+  w.mineTo(w.num('closes-at'));
+  const budgetBefore = w.num('budget-ustx');
+  const fueledPreview = read('preview-clear').value; // counts the vault's STX
+  eq(fueledPreview.budget.value, budgetBefore + 5_000n);
+  const fueledClear = ok(call('clear', [], dave)).value;
+  eq(fueledPreview.acquired.value, fueledClear.acquired.value);
+  eq(w.stx(vault), 0n);
+  eq(w.num('budget-ustx'), budgetBefore + 5_000n - fueledClear.spent.value);
 
   // ---- par guards: no backing, then a snapshot that rounds to zero -----------
   const wallet8 = w.accounts.get('wallet_8'), faucet = w.accounts.get('faucet');
@@ -427,29 +457,37 @@ test('rounding dust nobody owns does not set the price', async function () {
   const price = (t: number) => read('pool-price', [u(t)]).value as bigint;
 
   // a partial fill of pool 5, then both sellers leave: their shares round down
-  // and one micro-MIA stays behind
+  // and one micro-MIA nobody owns is left. It leaves the pool with the last
+  // seller, whose transaction moves only their own MIA; the next clear burns it
   ok(call('deposit', [u(5), u(1001)], alice));
   ok(call('deposit', [u(5), u(1000)], bob));
   w.fundTo(1000n * price(5) / PS);
   w.mineTo(w.num('closes-at'));
   ok(call('clear'));
-  for (const who of [alice, bob]) ok(call('withdraw', [u(w.position(who)!.mia)], who));
-  assert.deepEqual([w.position(alice), w.position(bob), w.pool(5).mia], [null, null, 1n]);
+  ok(call('withdraw', [u(w.position(alice)!.mia)], alice));
+  const last = sim.callPublicFn('ccd015-redemption-book-mia-stx', 'withdraw', [u(w.position(bob)!.mia)], bob);
+  assert.deepEqual(last.events.filter((e: any) => e.event.startsWith('ft_')).map((e: any) => e.event), ['ft_transfer_event']);
+  assert.deepEqual([w.position(alice), w.position(bob), w.pool(5).mia], [null, null, 0n]);
+  assert.deepEqual([w.num('unowned-mia'), w.mia(w.book)], [1n, 1n]);
 
   // more STX than MIA: carol alone, in pool 49, is paid pool 49's price
   ok(call('deposit', [u(49), u(10000)], carol));
   w.fundTo(20000n * price(0) / PS);
   w.mineTo(w.num('closes-at'));
+  const burned = () => (sim.callReadOnlyFn('mock-mia', 'get-burned', [], admin).result as any).value as bigint;
+  const burned0 = burned(), total0 = w.num('total-burned-mia');
   const r = ok(call('clear'));
   eq(r.value['price-scaled'].value, price(49));
   eq(r.value.acquired.value, 10000n);
-  eq(w.pool(5).mia, 1n); // still there, sold with the pool's next real deposit
+  // the clear burned the leftover too, counted apart from the MIA it bought
+  assert.deepEqual([w.num('unowned-mia'), w.num('total-unowned-burned'), w.mia(w.book)], [0n, 1n, 0n]);
+  eq(burned() - burned0, w.num('total-burned-mia') - total0 + 1n);
 
-  // the same when the dust sits in a pool cheaper than the clearing pool
+  // the pool stays empty for a clear that reaches past it
   ok(call('deposit', [u(0), u(1000)], carol));
   w.mineTo(w.num('closes-at'));
   eq(ok(call('clear')).value.acquired.value, 1000n);
-  eq(w.pool(5).mia, 1n);
+  eq(w.pool(5).mia, 0n);
 });
 
 test('rounding crumbs of STX go back to the budget when the last seller leaves a pool', async function () {
@@ -490,7 +528,7 @@ test('weeks of fills that leave 1 micro-MIA do not cost the next seller their ST
     ok(call('deposit', [u(0), u(cap + 1n - w.pool(0).mia)], alice));
     w.mineTo(w.num('closes-at'));
     ok(call('clear'));
-    eq(w.pool(0).mia, 1n);
+    assert.ok(w.pool(0).mia <= 1n); // 0 when P restarts: the leftover is burned
     assert.ok(w.pool(0).p >= 1_000_000_000n, `P fell to ${w.pool(0).p}`);
     ok(call('claim', [], alice));
   }
@@ -504,4 +542,102 @@ test('weeks of fills that leave 1 micro-MIA do not cost the next seller their ST
   ok(call('claim', [], bob));
   const paid = w.stx(bob) - before;
   assert.ok(paid <= fair && fair - paid < 10n, `paid ${paid} of ${fair}`);
+});
+
+test('a developer moves their half to a new address: the current one proposes, the new one confirms', async function () {
+  const w = await world();
+  const { sim, admin, alice, bob, dave } = w;
+  const [rapha, friedger] = ['SP3PG1594FP1PS252REV00W2SB08VQ0PTZRJ872SG', 'SP3ESHH5K4RDSN7Z0CE1X4S674FT85HZW7DAR1HT0'];
+  const devPay = `${admin}.ccd015-dev-pay-mia`;
+  const dp = (fn: string, args: any[], who: string) => sim.callPublicFn('ccd015-dev-pay-mia', fn, args, who);
+  const info = () => (sim.callReadOnlyFn('ccd015-dev-pay-mia', 'get-info', [], admin).result as any).value;
+
+  // only a developer can propose, and only the proposed address can confirm
+  err(dp('propose-rapha', [Cl.principal(dave)], dave), 15035);
+  err(dp('propose-friedger', [Cl.principal(dave)], dave), 15035);
+  // neither developer can propose for the other
+  err(dp('propose-rapha', [Cl.principal(friedger)], friedger), 15035);
+  err(dp('propose-friedger', [Cl.principal(rapha)], rapha), 15035);
+  err(dp('confirm-rapha', [], alice), 15036);
+  err(dp('confirm-friedger', [], alice), 15036);
+  ok(dp('propose-rapha', [Cl.principal(alice)], rapha));
+  eq(info()['next-rapha'].value.value, alice);
+  err(dp('confirm-rapha', [], bob), 15036);
+  err(dp('confirm-friedger', [], alice), 15036); // proposed for rapha's half only
+  // proposing again replaces the proposal; proposing itself cancels it
+  ok(dp('propose-rapha', [Cl.principal(bob)], rapha));
+  err(dp('confirm-rapha', [], alice), 15036);
+  ok(dp('propose-rapha', [Cl.principal(rapha)], rapha));
+  eq(info()['next-rapha'].type, 'none');
+  err(dp('confirm-rapha', [], bob), 15036);
+
+  // rapha moves to alice; friedger is untouched and cannot move rapha's half
+  ok(dp('propose-rapha', [Cl.principal(alice)], rapha));
+  ok(dp('confirm-rapha', [], alice));
+  eq(info().rapha.value, alice);
+  eq(info().friedger.value, friedger);
+  eq(info()['next-rapha'].type, 'none');
+  err(dp('propose-rapha', [Cl.principal(bob)], rapha), 15035); // the old address has no say any more
+  err(dp('confirm-rapha', [], alice), 15036); // a confirm is used once
+
+  // both halves on one address: each can still be moved on its own
+  ok(dp('propose-friedger', [Cl.principal(alice)], friedger));
+  ok(dp('confirm-friedger', [], alice));
+  eq(info().friedger.value, alice);
+  ok(dp('propose-friedger', [Cl.principal(friedger)], alice));
+  ok(dp('confirm-friedger', [], friedger));
+  eq(info().rapha.value, alice);
+  eq(info().friedger.value, friedger);
+
+  // friedger moves too
+  ok(dp('propose-friedger', [Cl.principal(bob)], friedger));
+  ok(dp('confirm-friedger', [], bob));
+  eq(info().friedger.value, bob);
+
+  // the payout follows the new addresses
+  ok(sim.callPublicFn('mock-mia', 'transfer', [u(10), Cl.principal(dave), Cl.principal(devPay), Cl.none()], dave));
+  w.mineTo(info()['vests-at'].value);
+  const [a0, b0, r0] = [w.mia(alice), w.mia(bob), w.mia(rapha)];
+  ok(dp('pay-devs', [], dave));
+  eq(w.mia(alice) - a0, 5n);
+  eq(w.mia(bob) - b0, 5n);
+  eq(w.mia(rapha), r0);
+});
+
+// The draft post-quantum SIP (github.com/stacksgov/sips/pull/287) gives accounts
+// a new address, so whatever is paid to a fixed address must be able to move.
+// Mainnet addresses from its test vectors: version 23 (SQ, individual, ML-DSA-65)
+// and version 24 (SR, multisig, 2-of-3).
+test('a developer can move their half to a post-quantum address of the draft SIP, and on to the next one', async function () {
+  const w = await world();
+  const { sim, admin, dave } = w;
+  const [rapha, friedger] = ['SP3PG1594FP1PS252REV00W2SB08VQ0PTZRJ872SG', 'SP3ESHH5K4RDSN7Z0CE1X4S674FT85HZW7DAR1HT0'];
+  const single = 'SQ18FJXVR1SANRV9CSNVQJHHGZHS0Y8JRWQWFGBQR', multisig = 'SR3PMN3X330CD46375Z1ZV4DGQ0ZNMFKBNWBRQPNM';
+  const rotated = 'SQ2SHDMEFMNSXB1E811M2NWT41CGNGQRNQ2M4F3N2'; // another key: another address
+  const dp = (fn: string, args: any[], who: string) => sim.callPublicFn('ccd015-dev-pay-mia', fn, args, who);
+  const info = () => (sim.callReadOnlyFn('ccd015-dev-pay-mia', 'get-info', [], admin).result as any).value;
+
+  // proposed while the new address cannot send yet: the current one stays in charge
+  ok(dp('propose-rapha', [Cl.principal(single)], rapha));
+  ok(dp('propose-friedger', [Cl.principal(multisig)], friedger));
+  eq(info().rapha.value, rapha);
+  eq(info()['next-rapha'].value.value, single);
+  err(dp('confirm-rapha', [], multisig), 15036);
+  ok(dp('confirm-rapha', [], single));
+  ok(dp('confirm-friedger', [], multisig));
+  err(dp('propose-rapha', [Cl.principal(rapha)], rapha), 15035); // the old ECDSA key has no say any more
+  err(dp('propose-friedger', [Cl.principal(friedger)], friedger), 15035);
+
+  // rotating a key gives a new address in the draft: the post-quantum account moves its half again
+  ok(dp('propose-rapha', [Cl.principal(rotated)], single));
+  ok(dp('confirm-rapha', [], rotated));
+  eq(info().rapha.value, rotated);
+  eq(info().friedger.value, multisig);
+
+  ok(sim.callPublicFn('mock-mia', 'transfer', [u(10), Cl.principal(dave), Cl.principal(`${admin}.ccd015-dev-pay-mia`), Cl.none()], dave));
+  w.mineTo(info()['vests-at'].value);
+  ok(dp('pay-devs', [], dave));
+  eq(w.mia(rotated), 5n);
+  eq(w.mia(multisig), 5n);
+  eq(w.mia(single), 0n);
 });

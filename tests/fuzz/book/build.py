@@ -6,14 +6,15 @@ last 0 blocks and the freeze never starts, so `clear` and withdrawals stay
 reachable without burn blocks passing (tests/book walks the real epoch). The
 mining treasury is an unfunded address no Rendezvous caller uses; the rewards
 treasury keeps its mainnet principal, which nothing else funds, so the STX
-dao-recall-stx sends there is exactly its balance.
+dao-recall-stx sends there is exactly its balance. The vault is a stand-in
+(mock-vault.clar) that forwards its STX, so `clear` pulls real STX from it.
 """
 import sys
 from pathlib import Path
 
 TESTS = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(TESTS / 'lib'))
-from sources import BOOK, DEV_PAY, contract, project, replace_all, replace_form, write_project
+from sources import BOOK, DEV_PAY, VAULT, contract, project, replace_all, replace_form, write_project
 
 HERE = Path(__file__).resolve().parent
 DEPLOYER = 'ST1PQHQKV0RJXZFY1DGX8MNSNYVE3VGZJSRTPGZGM'
@@ -45,6 +46,7 @@ def main():
         ], DEV_PAY),
         BOOK: source + '\n' + (HERE / 'invariants.clar').read_text(),
     }
+    files[VAULT] = (HERE / 'mock-vault.clar').read_text()
     for name in ['extension-trait', 'mock-mia', 'mock-mia-v1', 'sip-010-trait']:
         files[name] = (TESTS / 'harness/fixtures' / f'{name}.clar').read_text()
     write_project(project('fuzz-book'), files, {BOOK: digest, DEV_PAY: dev_digest})

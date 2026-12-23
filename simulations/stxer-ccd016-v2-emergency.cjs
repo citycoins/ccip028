@@ -30,7 +30,7 @@ const call=(label,id,fn,args,sender=DEP)=>{b.addContractCall({contract_id:id,fun
 const DAO='SP8A9HZ3PKST0S42VM9523Z9NV42SZ026V4K39WH';
 console.log('router: '+routerV6Note(tip.height));sourceHashes[ROUTER_V6_ID+' (live)']=ROUTER_V6_SHA;
 const TREASURY=DAO+'.ccd002-treasury-mia-rewards-v3';
-for(const name of ['ccd015-redemption-book-mia-stx','ccd016-swap-vault-mia-v2']) {
+for(const name of ['ccd016-swap-vault-mia-v2','ccd015-redemption-book-mia-stx']) {
  const file='contracts/extensions/'+name+'.clar',source=pinnedSource(file);if(name.startsWith('ccd016')&&!source.includes(`'${ROUTER_V6_ID})`))throw Error('vault does not bind '+ROUTER_V6);sourceHashes[name]=PINS[file];
  b.addContractDeploy({contract_name:name,source_code:source});plan.push({label:'deploy exact local '+name,kind:'tx'});
 }

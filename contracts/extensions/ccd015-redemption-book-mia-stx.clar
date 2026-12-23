@@ -27,7 +27,15 @@
 ;; Accounting per pool (the Liquity stability-pool product/sum scheme): P
 ;; tracks the fraction of a deposit still unsold, S the STX earned per unit,
 ;; both scaled. A full fill starts a new generation; P is rescaled by
-;; SCALE_FACTOR when it gets small.
+;; SCALE_FACTOR when it gets small. P rounds down, so a fill leaves a little MIA
+;; that no seller owns: it is taken out of the pool and burned by the same
+;; clear. What stays is crumbs: each position is rounded down on its own, and the
+;; pool cannot know the sum, so it keeps the most they can add up to. That leaves
+;; at most 1 micro-MIA per fill, less than 1 each time a seller's position is
+;; settled after a fill, and under 1e-9 of a position two rescales old (it counts
+;; as 0). To add up to the 1 MIA a clear skips takes about a million roundings, or
+;; about 1 billion MIA in such old positions, in one pool that never runs out of
+;; sellers. Offering 1 MIA in that pool has the same effect, so nobody gains by it.
 ;;
 ;; Par (T = treasury STX, S = combined MIA supply) and the burn:
 ;;   par_before = T / S, par_after = T / (S - burned)
@@ -93,8 +101,11 @@
 (define-constant PRECISION u1000000000000000000) ;; 1e18
 (define-constant SCALE_FACTOR u1000000000) ;; 1e9
 ;; a clear skips pools under 1 MIA: rounding can leave a few micro-MIA in a pool
-;; that nobody owns, and they must not set the price everyone is paid
+;; that nobody owns, and they must not set the price everyone is paid. Fills and
+;; the last seller out take ownerless MIA out of the pool, so it does not add up.
 (define-constant MIN_POOL_MIA MICRO_CITYCOINS)
+;; a clear with less budget than 1 STX buys nothing
+(define-constant MIN_CLEAR_USTX u1000000)
 (define-constant EMPTY_POOL {
   mia: u0,
   p: PRECISION,
@@ -136,11 +147,18 @@
 (define-data-var total-bought-mia uint u0) ;; developer pay first, then burned
 (define-data-var total-spent-ustx uint u0)
 
+;; MIA rounding left to nobody. `unowned-mia` was in a pool when its last seller
+;; left; the next clear burns it, so a seller's transaction only ever moves
+;; that seller's MIA. The total also counts what each clear's fills left over.
+(define-data-var unowned-mia uint u0)
+(define-data-var total-unowned-burned uint u0)
+
 ;; DATA MAPS
 
 ;; per pool: unsold MIA, product P, generation, scale, how many sellers it
 ;; has, and the STX credited to it and not claimed yet. The last seller out
-;; leaves only rounding crumbs in `owed`, which go back to the budget.
+;; leaves only rounding crumbs: `owed` goes back to the budget, `mia` to
+;; `unowned-mia`, so a pool without sellers is empty.
 (define-map pools
   uint
   {
@@ -338,6 +356,8 @@
       (asserts! (or (var-get paused) (not (is-frozen))) ERR_FROZEN)
       (asserts! (<= amount (get mia held)) ERR_INVALID_AMOUNT)
       (let ((total (- (get mia held) amount)))
+        ;; nothing or at least min-deposit stays: no stub position
+        (asserts! (or (is-eq total u0) (>= total (var-get min-deposit))) ERR_BELOW_MIN_DEPOSIT)
         (try! (as-contract? ((with-ft MIA_TOKEN_V2 "miamicoin" amount))
           (try! (contract-call? MIA_TOKEN_V2 transfer amount current-contract owner
             none
@@ -449,8 +469,18 @@
 ;; Run the epoch's auction and open the next epoch. Anyone may call it once
 ;; the epoch has closed; the result depends only on the pools and the budget.
 ;; It succeeds with nothing to buy too, so the freeze always ends.
+;; It first pulls the ccd016 vault's STX in (fuel-fair-book, which fails
+;; harmlessly when the vault has none), so whoever clears buys with the whole
+;; budget: nobody can close an epoch on a starved budget while the vault's
+;; STX waits, pushing the buy back a week.
 (define-public (clear)
-  (let ((budget (get-budget)))
+  (let (
+      (fueled (match (contract-call? .ccd016-swap-vault-mia-v2 fuel-fair-book)
+        pushed true
+        no-stx false
+      ))
+      (budget (get-budget))
+    )
     (asserts! (not (var-get paused)) ERR_PAUSED)
     (asserts! (> (var-get epoch) u0) ERR_PAR_NOT_SET)
     (asserts! (>= burn-block-height (var-get closes-at)) ERR_WINDOW_OPEN)
@@ -463,6 +493,7 @@
             price: (pool-price level),
             acquired: u0,
             spent: u0,
+            unowned: u0,
           })
           {
             level: u0,
@@ -470,6 +501,7 @@
             price: u0,
             acquired: u0,
             spent: u0,
+            unowned: u0,
           }
         ))
         (acquired (get acquired res))
@@ -479,6 +511,10 @@
         (bought (var-get total-bought-mia))
         (to-dev (min-of acquired (- DEV_MIA_TOTAL (min-of bought DEV_MIA_TOTAL))))
         (burned (- acquired to-dev))
+        ;; rounding leftovers nobody owns, from these fills and from sellers
+        ;; who left since the last clear: burned too, never developer pay
+        (unowned (+ (var-get unowned-mia) (get unowned res)))
+        (to-burn (+ burned unowned))
       )
       (and
         (> to-dev u0)
@@ -490,10 +526,15 @@
       )
       ;; permanently out of supply - this is the whole point
       (and
-        (> burned u0)
-        (try! (as-contract? ((with-ft MIA_TOKEN_V2 "miamicoin" burned))
-          (try! (contract-call? MIA_TOKEN_V2 burn burned current-contract))
+        (> to-burn u0)
+        (try! (as-contract? ((with-ft MIA_TOKEN_V2 "miamicoin" to-burn))
+          (try! (contract-call? MIA_TOKEN_V2 burn to-burn current-contract))
         ))
+      )
+      (and
+        (> unowned u0)
+        (var-set unowned-mia u0)
+        (var-set total-unowned-burned (+ (var-get total-unowned-burned) unowned))
       )
       (var-set owed-ustx (+ (var-get owed-ustx) spent))
       (var-set total-bought-mia (+ bought acquired))
@@ -510,6 +551,7 @@
           acquired: acquired,
           burned: burned,
           to-dev: to-dev,
+          unowned-burned: unowned,
           spent: spent,
           next-closes-at: (var-get closes-at),
         },
@@ -544,7 +586,9 @@
   (var-get par-scaled)
 )
 
-;; The STX the next clear may spend: the book's balance minus unclaimed proceeds.
+;; The STX in the book a clear may spend, and a recall may take: its balance
+;; minus unclaimed proceeds. A clear first adds what the vault holds
+;; (`preview-clear` counts it).
 (define-read-only (get-budget)
   (let (
       (balance (stx-get-balance current-contract))
@@ -588,10 +632,11 @@
   )
 )
 
-;; What `clear` would do with the current pools and budget.
+;; What `clear` would do with the current pools, the book's budget and the STX
+;; it would pull from the ccd016 vault.
 (define-read-only (preview-clear)
   (let (
-      (budget (get-budget))
+      (budget (+ (get-budget) (get-vault-ustx)))
       (found (find-level budget))
     )
     {
@@ -655,7 +700,7 @@
     min-deposit: (var-get min-deposit),
     par-scaled: (var-get par-scaled),
     calculated-par: (calculate-par),
-    ;; what the next clear may spend: STX pushed in by the ccd016 vault
+    ;; the STX here to spend; a clear first adds what the ccd016 vault holds
     budget-ustx: (get-budget),
     owed-ustx: (var-get owed-ustx),
     epoch: (var-get epoch),
@@ -667,10 +712,22 @@
       (min-of (var-get total-bought-mia) DEV_MIA_TOTAL)
     ),
     total-spent-ustx: (var-get total-spent-ustx),
+    ;; ownerless rounding leftovers: waiting for the next clear, burned so far
+    ;; (not in total-bought-mia or total-burned-mia)
+    unowned-mia: (var-get unowned-mia),
+    total-unowned-burned: (var-get total-unowned-burned),
   }
 )
 
 ;; PRIVATE FUNCTIONS
+
+;; What the vault's fuel-fair-book would push: its STX above the Pyth fee reserve.
+(define-private (get-vault-ustx)
+  (sub-floor (stx-get-balance .ccd016-swap-vault-mia-v2)
+    (get pyth-fee-budget
+      (contract-call? .ccd016-swap-vault-mia-v2 get-config)
+    ))
+)
 
 (define-private (claim-step
     (owner principal)
@@ -900,9 +957,11 @@
   )
 )
 
-;; A seller leaves the pool `state`. Every seller is paid before leaving, so
-;; what the pool still owes when the last one leaves is owed to nobody: it
-;; goes back to the budget.
+;; A seller leaves the pool `state`. Every seller is paid and takes out all
+;; their MIA before leaving, so when the last one leaves, what the pool still
+;; holds is rounding that belongs to nobody: crumbs of `owed` go back to the
+;; budget, crumbs of MIA to `unowned-mia` for the next clear to burn, and the
+;; pool starts a fresh generation.
 (define-private (leave (state {
   mia: uint,
   p: uint,
@@ -914,15 +973,20 @@
   (let (
       (sellers (- (get sellers state) u1))
       (crumbs (get owed state))
+      (unowned (get mia state))
     )
-    (if (and (is-eq sellers u0) (> crumbs u0))
+    (if (is-eq sellers u0)
       (begin
-        (var-set owed-ustx (- (var-get owed-ustx) crumbs))
-        (var-set total-spent-ustx (- (var-get total-spent-ustx) crumbs))
-        (merge state {
-          sellers: u0,
-          owed: u0,
-        })
+        (and
+          (> crumbs u0)
+          (var-set owed-ustx (- (var-get owed-ustx) crumbs))
+          (var-set total-spent-ustx (- (var-get total-spent-ustx) crumbs))
+        )
+        (and
+          (> unowned u0)
+          (var-set unowned-mia (+ (var-get unowned-mia) unowned))
+        )
+        (merge EMPTY_POOL { gen: (+ (get gen state) u1) })
       )
       (merge state { sellers: sellers })
     )
@@ -953,6 +1017,14 @@
   })
 )
 
+;; a / b, rounded up
+(define-private (div-up
+    (a uint)
+    (b uint)
+  )
+  (/ (+ a (- b u1)) b)
+)
+
 ;; floors at zero: rounding keeps the positions' sum at or under the pool's MIA
 (define-private (sub-floor
     (a uint)
@@ -967,9 +1039,11 @@
 ;; The clearing pool: walking from the cheapest pool, the most expensive pool
 ;; whose price times all the MIA up to it fits the budget; the next pool may
 ;; still fill partly if the budget left covers some of it at its own price.
+;; Under MIN_CLEAR_USTX nothing is bought: a dust budget would take MIA whose
+;; price rounds to zero uSTX.
 (define-private (find-level (budget uint))
   (fold find-step POOLS_CHEAPEST_FIRST {
-    budget-scaled: (* budget PAR_SCALE),
+    budget-scaled: (if (< budget MIN_CLEAR_USTX) u0 (* budget PAR_SCALE)),
     par: (var-get par-scaled),
     cum: u0,
     level: none,
@@ -1034,6 +1108,7 @@
       price: uint,
       acquired: uint,
       spent: uint,
+      unowned: uint,
     })
   )
   (if (< pool (get level acc))
@@ -1049,20 +1124,21 @@
       )
       (if (is-eq f u0)
         acc
-        (begin
-          (apply-fill pool state f ustx)
-          (merge acc {
-            acquired: (+ (get acquired acc) f),
-            spent: (+ (get spent acc) ustx),
-          })
-        )
+        (merge acc {
+          acquired: (+ (get acquired acc) f),
+          spent: (+ (get spent acc) ustx),
+          unowned: (+ (get unowned acc) (apply-fill pool state f ustx)),
+        })
       )
     )
   )
 )
 
 ;; Sell `f` of the pool's MIA for `ustx`: credit S and the pool's `owed`,
-;; shrink P (or start a new generation when the pool sells out).
+;; shrink P (or start a new generation when the pool sells out). Returns the MIA
+;; the fill leaves to nobody, which leaves the pool: the pool keeps `q * P' / P`
+;; rounded up, the most its sellers can own once P has shrunk to P'. P' rounds
+;; down, so that is never more than the `left` MIA that was not sold.
 (define-private (apply-fill
     (pool uint)
     (state {
@@ -1082,6 +1158,7 @@
       (p (get p state))
       (gen (get gen state))
       (scale (get scale state))
+      (left (- q f))
     )
     (map-set sums {
       pool: pool,
@@ -1091,52 +1168,61 @@
       (+ (get-sum pool gen scale) (/ (* ustx p) q))
     )
     (if (is-eq f q)
-      (map-set pools pool
-        (merge state {
-          mia: u0,
-          p: PRECISION,
-          gen: (+ gen u1),
-          scale: u0,
-          owed: owed,
-        })
+      (begin
+        (map-set pools pool
+          (merge state {
+            mia: u0,
+            p: PRECISION,
+            gen: (+ gen u1),
+            scale: u0,
+            owed: owed,
+          })
+        )
+        u0
       )
       (let (
-          (factor (/ (* (- q f) PRECISION) q))
+          (factor (/ (* left PRECISION) q))
           (next (/ (* p factor) PRECISION))
         )
         (if (>= next SCALE_FACTOR)
-          (map-set pools pool
-            (merge state {
-              mia: (- q f),
-              p: next,
-              gen: gen,
-              scale: scale,
-              owed: owed,
-            })
+          (let ((kept (div-up (* q next) p)))
+            (map-set pools pool
+              (merge state {
+                mia: kept,
+                p: next,
+                owed: owed,
+              })
+            )
+            (- left kept)
           )
           (let ((rescaled (/ (* p factor SCALE_FACTOR) PRECISION)))
             ;; P never goes under SCALE_FACTOR: a smaller P would round the
             ;; next sellers' STX down to nothing
             (if (>= rescaled SCALE_FACTOR)
-              (map-set pools pool
-                (merge state {
-                  mia: (- q f),
-                  p: rescaled,
-                  gen: gen,
-                  scale: (+ scale u1),
-                  owed: owed,
-                })
+              (let ((kept (div-up (* q rescaled) (* p SCALE_FACTOR))))
+                (map-set pools pool
+                  (merge state {
+                    mia: kept,
+                    p: rescaled,
+                    scale: (+ scale u1),
+                    owed: owed,
+                  })
+                )
+                (- left kept)
               )
-              ;; too little left to track: it stays as unowned dust and the
-              ;; pool starts a new generation
-              (map-set pools pool
-                (merge state {
-                  mia: (- q f),
-                  p: PRECISION,
-                  gen: (+ gen u1),
-                  scale: u0,
-                  owed: owed,
-                })
+              ;; too little left to track: no position reaches it any more, so
+              ;; all of it is unowned and the pool starts a new generation
+              (begin
+                (map-set pools pool
+                  (merge state {
+                    mia: u0,
+                    p: PRECISION,
+                    gen: (+ gen u1),
+                    scale: u0,
+                    owed: owed,
+                  })
+                )
+                left
               )
             )
           )

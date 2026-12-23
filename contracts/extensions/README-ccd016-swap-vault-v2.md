@@ -1,6 +1,6 @@
 # CCD016 swap vault v2: sBTC rewards to STX, nobody holds a key
 
-`ccd016-swap-vault-mia-v2.clar` (sha256 `c300ab4a…`, pinned in `tests/source-hashes.json`)
+`ccd016-swap-vault-mia-v2.clar` (sha256 `8e7d307a…`, pinned in `tests/source-hashes.json`)
 holds MiamiCoin's sBTC rewards and does two things with them: sells them for STX and sends the
 STX to the ccd015 redemption book, or returns the sBTC to the rewards treasury. No other
 destination exists. A caller never chooses the price: a signed Pyth Lazer update, verified by

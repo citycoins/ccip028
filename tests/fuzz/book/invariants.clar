@@ -8,8 +8,8 @@
 ;; Everything else is the production book: pools, the product/sum accounting,
 ;; uniform-price clearing, claims, recall and the burn.
 ;;
-;; rv-fund puts STX in the way the ccd016 vault does, and counts it, so the
-;; STX side can be conserved.
+;; rv-fund puts STX in the way the ccd016 vault does, rv-fund-vault leaves it in
+;; the vault for `clear` to pull; both count it, so the STX side can be conserved.
 ;; ============================================================================
 
 (define-map context (string-ascii 100) { called: uint })
@@ -39,6 +39,13 @@
 (define-public (rv-fund (amount uint))
   (begin
     (try! (stx-transfer? amount tx-sender current-contract))
+    (var-set rv-funded (+ (var-get rv-funded) amount))
+    (ok true)))
+
+;; STX waiting in the vault when someone clears
+(define-public (rv-fund-vault (amount uint))
+  (begin
+    (try! (stx-transfer? amount tx-sender .ccd016-swap-vault-mia-v2))
     (var-set rv-funded (+ (var-get rv-funded) amount))
     (ok true)))
 
@@ -85,14 +92,14 @@
     (and acc (>= (get p state) SCALE_FACTOR) (<= (get p state) PRECISION))))
 
 ;; ============================================================================
-;; 1: MIA CONSERVATION. The book's MIA balance equals the MIA its pools hold:
-;; deposits move MIA in, withdrawals move it out, a clear sends the first 20M
+;; 1: MIA CONSERVATION. The book's MIA balance equals the MIA its pools hold plus
+;; the ownerless leftovers waiting for the next clear to burn them: deposits move MIA in, withdrawals move it out, a clear sends the first 20M
 ;; it buys to the developer-pay contract and burns the rest.
 ;; ============================================================================
 
 (define-read-only (invariant-mia-conserved)
   (is-eq (unwrap-panic (contract-call? .mock-mia get-balance current-contract))
-         (rv-pools-mia)))
+         (+ (rv-pools-mia) (var-get unowned-mia))))
 
 ;; ============================================================================
 ;; 2: STX CONSERVATION. Claims paid sellers total-spent minus owed; recalls
@@ -100,7 +107,8 @@
 ;; ============================================================================
 
 (define-read-only (invariant-stx-conserved)
-  (is-eq (+ (stx-get-balance current-contract) (stx-get-balance REWARDS_TREASURY))
+  (is-eq (+ (stx-get-balance current-contract) (stx-get-balance REWARDS_TREASURY)
+            (stx-get-balance .ccd016-swap-vault-mia-v2))
          (- (var-get rv-funded) (- (var-get total-spent-ustx) (var-get owed-ustx)))))
 
 ;; ============================================================================
@@ -120,11 +128,13 @@
   (<= (get mia (rv-positions)) (rv-pools-mia)))
 
 ;; ============================================================================
-;; 5: what the book says it burned is what the token says was burned.
+;; 5: what the book says it burned (bought MIA and ownerless leftovers) is what
+;; the token says was burned.
 ;; ============================================================================
 
 (define-read-only (invariant-burned-matches-token)
-  (is-eq (get total-burned-mia (get-info)) (contract-call? .mock-mia get-burned)))
+  (is-eq (+ (get total-burned-mia (get-info)) (var-get total-unowned-burned))
+         (contract-call? .mock-mia get-burned)))
 
 ;; ============================================================================
 ;; 6: every stored position is live (amount > 0, a real pool, P0 > 0) and
@@ -136,7 +146,8 @@
        (fold rv-pool-ok POOLS_CHEAPEST_FIRST true)))
 ;; ============================================================================
 ;; 8: the pools' `owed` add up to what the book owes, their sellers are counted
-;; right, and a pool without sellers owes nothing (no stranded crumbs).
+;; right, and a pool without sellers owes nothing and holds nothing (no stranded
+;; crumbs of STX or MIA).
 ;; ============================================================================
 
 (define-private (rv-dues-step (pool uint) (acc { owed: uint, sellers: uint, ok: bool }))
@@ -144,7 +155,8 @@
     {
       owed: (+ (get owed acc) (get owed dues)),
       sellers: (+ (get sellers acc) (get sellers dues)),
-      ok: (and (get ok acc) (or (> (get sellers dues) u0) (is-eq (get owed dues) u0))),
+      ok: (and (get ok acc) (or (> (get sellers dues) u0)
+                                (and (is-eq (get owed dues) u0) (is-eq (get mia dues) u0)))),
     }))
 
 (define-private (rv-count-step (who principal) (acc uint))
@@ -170,3 +182,12 @@
                 (+ (unwrap-panic (contract-call? .mock-mia get-balance .ccd015-dev-pay-mia))
                    (unwrap-panic (contract-call? .mock-mia get-balance 'SP3PG1594FP1PS252REV00W2SB08VQ0PTZRJ872SG))
                    (unwrap-panic (contract-call? .mock-mia get-balance 'SP3ESHH5K4RDSN7Z0CE1X4S674FT85HZW7DAR1HT0)))))))
+
+;; ============================================================================
+;; 9: MIA in the pools that no seller owns is only rounding: all pools together
+;; hold less of it than MIN_POOL_MIA, the least a clear buys, so it can never set
+;; the price on its own.
+;; ============================================================================
+
+(define-read-only (invariant-unowned-mia-is-dust)
+  (< (rv-pools-mia) (+ (get mia (rv-positions)) MIN_POOL_MIA)))

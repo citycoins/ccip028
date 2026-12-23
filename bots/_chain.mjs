@@ -72,12 +72,13 @@ export async function readPosition(reader, owner, book = BOOK) {
 export const poolPrice = (par, t) => (par * (BPS - BigInt(t) * STEP_BPS)) / BPS;
 
 const MIN_POOL_MIA = 1_000_000n; // the book skips pools under 1 MIA (rounding dust)
+const MIN_CLEAR_USTX = 1_000_000n; // and buys nothing with less than 1 STX
 
 // The book's clear, off-chain: cheapest pool first; the clearing pool is the
 // most expensive one reached and may fill partly; everyone gets its price.
 // Returns { level, price, fills[t] }.
 export function clearLocal(pools, par, budget) {
-  const scaled = budget * PAR_SCALE;
+  const scaled = budget < MIN_CLEAR_USTX ? 0n : budget * PAR_SCALE;
   let cum = 0n, level = null, fill = 0n;
   for (let t = POOL_COUNT - 1; t >= 0; t--) {
     const q = pools[t], p = poolPrice(par, t);

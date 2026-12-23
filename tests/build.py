@@ -13,6 +13,7 @@ from pathlib import Path
 TESTS = Path(__file__).resolve().parent
 PROJECTS = {
     'harness': 'harness/build.py',
+    'book-real': 'book/build.py',
     'activation': 'activation/build.py',
     'vault-unit': 'vault/unit/build.py',
     'fuzz-book': 'fuzz/book/build.py',

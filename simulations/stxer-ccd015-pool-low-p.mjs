@@ -1,7 +1,9 @@
 // stxer-ccd015-pool-low-p.mjs: the low-P attack (bounty mxv3m06w, first
 // reported by Iskander) on a mainnet fork, on two books side by side:
-//   new: this repo's book; old: the same source with the rescale check as it
-//   was at 474ef66 (`(> rescaled u0)`), and later changes kept, next to it.
+//   new: this repo's book; old: the book at 474ef66, from git (its rescale check
+//   was `(> rescaled u0)`, and nothing else stops the attack there). Later
+//   changes also restart P when a pool empties, so patching the check back into
+//   today's source would no longer show it.
 //
 //   1. CCIP-028 opens the new book; a DAO proposal opens the old one with the
 //      same minimum deposit and par.
@@ -12,6 +14,7 @@
 // Real MIA and STX from real holders. Unsigned simulated senders; nothing is
 // broadcast. Run from the repo root: node simulations/stxer-ccd015-pool-low-p.mjs
 import fs from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import { getAddressFromPrivateKey } from '@stacks/transactions';
 import { harness, proposal, Cl, DEP, BOOK, BOOK_NAME, MIA, CALLER, SELLER, STX_HOLDER, STX_SEND } from './_ccip028-fork.mjs';
 import { sha256 } from './_env.mjs';
@@ -32,10 +35,9 @@ const FIXED = `            ;; P never goes under SCALE_FACTOR: a smaller P would
 async function main() {
   const source = fs.readFileSync(`contracts/extensions/${BOOK_NAME}.clar`, 'utf8');
   h.check('the fix is in the source once', source.split(FIXED).length, 2);
-  const old = source.replace(FIXED, '            (if (> rescaled u0)\n');
-  // exact while the fix is the only change since 474ef66
-  h.report.oldSource = { sha256: sha256(old), is474ef66: sha256(old) === OLD_SHA };
-  console.log(`old book source is 474ef66: ${h.report.oldSource.is474ef66}`);
+  const old = execFileSync('git', ['show', `474ef66:contracts/extensions/${BOOK_NAME}.clar`], { encoding: 'utf8' }); // needs the full history
+  h.report.oldSource = { sha256: sha256(old), commit: '474ef66' };
+  h.check('the old book is the source at 474ef66', sha256(old), OLD_SHA);
   await h.setup({ offset: 50, extra: [STX_SEND, [OLD_NAME, old],
     [OPEN, proposal([`(contract-call? .${OLD_NAME} set-min-deposit u10000000000)`, `(contract-call? .${OLD_NAME} update-par)`])]] });
   await h.signal3('open the old book', `${DEP}.${OPEN}`);
@@ -75,7 +77,8 @@ async function main() {
     for (const b of books) {
       await h.call(`${b.name} week ${week}: a stranger clears`, CALLER, b.id, 'clear');
       const s = await poolOf(b);
-      h.check(`${b.name} week ${week}: 1 micro-MIA is left`, s.mia.toString(), '1');
+      // new: 0 in a week that restarts P, the clear burns what is too little to track
+      h.check(`${b.name} week ${week}: at most 1 micro-MIA is left`, s.mia.toString(), (v) => v === '1' || (b.name === 'new' && v === '0'));
       const paid = h.uint((await h.call(`${b.name} week ${week}: the attacker claims`, ATTACKER, b.id, 'claim')).result);
       cost[b.name] -= paid;
       h.report.weeks.push({ week, book: b.name, p: String(s.p), gen: String(s.gen), scale: String(s.scale), attackerPaid: String(paid) });

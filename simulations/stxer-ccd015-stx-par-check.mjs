@@ -25,7 +25,7 @@ import { createHash } from 'node:crypto';
 import { Cl, cvToString, deserializeCV, serializeCV } from '@stacks/transactions';
 import { SimulationBuilder, getSimulationResult, getSimulationTip, submitSimulationSteps, callContract } from 'stxer';
 
-import { NODE, PINS } from './_env.mjs';
+import { NODE, PINS, pinnedSource } from './_env.mjs';
 const DEP = 'SPV9K21TBFAK4KNRJXF5DFP8N7W46G4V9RCJDC22';
 const DAO = 'SP8A9HZ3PKST0S42VM9523Z9NV42SZ026V4K39WH';
 const BASE = `${DAO}.base-dao`, DIRECT = `${DAO}.ccd001-direct-execute`;
@@ -38,6 +38,7 @@ const CALLER = 'SP102V8P0F7JX67ARQ77WEA3D3CFB5XW39REDT0AM';
 const BOOK_NAME = 'ccd015-redemption-book-mia-stx', BOOK = `${DEP}.${BOOK_NAME}`;
 const BOOK_FILE = `contracts/extensions/${BOOK_NAME}.clar`;
 const BOOK_SHA = PINS['contracts/extensions/ccd015-redemption-book-mia-stx.clar'];
+const VAULT_NAME = 'ccd016-swap-vault-mia-v2'; // the book calls it: deployed first
 const PROP_NAME = 'sim-ccd015-update-par', PROP = `${DEP}.${PROP_NAME}`;
 const PROP_SRC = `(impl-trait '${DAO}.proposal-trait.proposal-trait)
 (define-public (execute (sender principal))
@@ -93,12 +94,14 @@ async function main() {
   const height = Number(process.env.SIM_BLOCK_HEIGHT || tip.height);
   report.forkHeight = height;
   const b = SimulationBuilder.new({ stacksNodeAPI: NODE }).useBlockHeight(height).withSender(DEP)
+    .addContractDeploy({ contract_name: VAULT_NAME, source_code: pinnedSource(`contracts/extensions/${VAULT_NAME}.clar`) })
     .addContractDeploy({ contract_name: BOOK_NAME, source_code: source })
     .addContractDeploy({ contract_name: PROP_NAME, source_code: PROP_SRC });
   sid = await b.run(); report.simulationId = sid; report.url = `https://stxer.xyz/simulations/mainnet/${sid}`; console.log(report.url); save();
   const setup = (await getSimulationResult(sid)).steps.filter((s) => s.Result?.Transaction);
-  check('deploy book (exact repo bytes)', decode(setup[0]), (v) => v === 'true' || v.startsWith('(ok'));
-  check('deploy test proposal', decode(setup[1]), (v) => v === 'true' || v.startsWith('(ok'));
+  check('deploy vault (exact repo bytes)', decode(setup[0]), (v) => v === 'true' || v.startsWith('(ok'));
+  check('deploy book (exact repo bytes)', decode(setup[1]), (v) => v === 'true' || v.startsWith('(ok'));
+  check('deploy test proposal', decode(setup[2]), (v) => v === 'true' || v.startsWith('(ok'));
   report.forkTip = await getSimulationTip(sid);
 
   // 1. book reads vs independent fork reads

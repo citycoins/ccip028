@@ -79,7 +79,7 @@ async function main() {
   const PROP = "ccip027-ccd016-dia-band-off", PROP_ID = `${DEPLOYER}.${PROP}`, RESTORE = "ccip-ccd016-dia-band-restore", RESTORE_ID = `${DEPLOYER}.${RESTORE}`;
   const propSrc = BAND_OFF_SRC;
   if (!propSrc.includes(".ccd016-swap-vault-mia-v2 set-dia-band-bps u0")) throw new Error("proposal does not set the band to 0");
-  const S = await liveSession({ deploys: [[BOOK, repoSource(`contracts/extensions/${BOOK}.clar`)], [VAULT, vaultSrc], [PROXY, PROXY_SRC], [PROP, propSrc], [RESTORE, RESTORE_SRC]], patches: [[BASE_DAO, await patchedBaseDao(VAULT_ID, PROXY_ID)]], check });
+  const S = await liveSession({ deploys: [[VAULT, vaultSrc], [BOOK, repoSource(`contracts/extensions/${BOOK}.clar`)], [PROXY, PROXY_SRC], [PROP, propSrc], [RESTORE, RESTORE_SRC]], patches: [[BASE_DAO, await patchedBaseDao(VAULT_ID, PROXY_ID)]], check });
   const { tx, ev, advance } = S;
   const lz = S.started(await freshUpdate(Number(S.tip0.block_time)));
   const UPD = lz.cv;

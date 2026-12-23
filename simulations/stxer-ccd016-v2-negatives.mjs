@@ -146,14 +146,14 @@ async function main() {
   report.fixtures.push(routerV6Note(height)); console.log(`router: ${routerV6Note(height)}`);
   let b = SimulationBuilder.new({ stacksNodeAPI: NODE }).useBlockHeight(height).withSender(DEP);
   b = b
-    .addContractDeploy({ contract_name: BOOK_NAME, source_code: book })
     .addContractDeploy({ contract_name: VAULT_NAME, source_code: vault })
+    .addContractDeploy({ contract_name: BOOK_NAME, source_code: book })
     .addContractDeploy({ contract_name: PROPOSAL_NAME, source_code: proposalSrc });
   for (const [n, body] of Object.entries(statics)) b = b.addContractDeploy({ contract_name: n, source_code: proposalSource(body) });
   sid = await b.run();
   report.simulationId = sid; report.url = `https://stxer.xyz/simulations/mainnet/${sid}`; report.forkHeight = height;
   console.log(report.url); save();
-  const names = [BOOK_NAME, VAULT_NAME, PROPOSAL_NAME, ...Object.keys(statics)];
+  const names = [VAULT_NAME, BOOK_NAME, PROPOSAL_NAME, ...Object.keys(statics)];
   const steps = (await getSimulationResult(sid)).steps.filter((s) => s.Result?.Transaction);
   names.forEach((n, i) => check(`deploy ${n}`, decode(steps[i]), (v) => v === 'true' || ok(v)));
   report.initialTip = await getSimulationTip(sid);

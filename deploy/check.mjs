@@ -2,7 +2,7 @@
 //   node deploy/check.mjs <DEPLOYER>
 // The stage follows from the chain:
 //   predeploy  the four contract names are free at DEPLOYER
-//   deployed   dev pay, book, vault and proposal are deployed; the proposal has not executed
+//   deployed   dev pay, vault, book and proposal are deployed; the proposal has not executed
 //   activated  base-dao has executed the proposal
 // Every stage checks the local sources against tests/source-hashes.json, the
 // live Jing market and router the vault binds (deployed bytes pinned), and the
@@ -28,7 +28,7 @@ const LIVE = {
 // the five approvers known at the time of writing; the count must reach the threshold
 const APPROVERS = ['SP7DGES13508FHRWS1FB0J3SZA326FP6QRMB6JDE', 'SP3YYGCGX1B62CYAH4QX7PQE63YXG7RDTXD8BQHJQ',
   'SPN4Y5QPGQA8882ZXW90ADC2DHYXMSTN8VAR8C3X', 'SP2R0DQYR7XHD161SH2GK49QRP1YSV7HE9JSG7W6G', 'SP372JVX6EWE2M0XPA84MWZYRRG2M6CAC4VVC12V1'];
-const FILES = Object.keys(PINS); // dev pay, book, vault, proposal (deploy order)
+const FILES = Object.keys(PINS); // dev pay, vault, book, proposal (deploy order)
 const name = (f) => f.split('/').pop().replace(/\.clar$/, '');
 const [DEV_PAY, BOOK, VAULT, PROPOSAL] = ['ccd015-dev-pay-mia', 'ccd015-redemption-book-mia-stx', 'ccd016-swap-vault-mia-v2', 'ccip028-activate-mia-fair-redemption'].map((n) => `${DEPLOYER}.${n}`);
 // what the proposal sets (contracts/proposals/ccip028-activate-mia-fair-redemption.clar)
@@ -117,7 +117,7 @@ if (stage === 'predeploy') {
 } else {
   for (const f of FILES) {
     const id = `${DEPLOYER}.${name(f)}`, s = deployed[f];
-    if (!check(`${id} deployed`, s !== null, s === null ? 'missing: deploy dev pay, book, vault, proposal in that order' : '')) continue;
+    if (!check(`${id} deployed`, s !== null, s === null ? 'missing: deploy dev pay, vault, book, proposal in that order' : '')) continue;
     check(`${id} deployed bytes match the pin`, sha256(s) === PINS[f], sha256(s).slice(0, 12));
     const meta = await fetchJson(`/extended/v1/contract/${id}`);
     // Clarity 7 from Epoch 4.1 (burn block 979,500); a deploy before it is Clarity 6. Both are tested.
