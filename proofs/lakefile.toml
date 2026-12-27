@@ -8,7 +8,7 @@ rev = "v0.4.0"
 
 [[input_dir]]
 name = "book"
-path = "../contracts/extensions"
+path = "contracts"
 text = true
 filter.extension = ["clar"]
 
