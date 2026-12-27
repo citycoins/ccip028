@@ -1,0 +1,23 @@
+name = "ccd015-proofs"
+defaultTargets = ["Ccd015"]
+
+[[require]]
+name = "lean-clarity"
+git = "https://github.com/jakob-btc/lean-clarity"
+rev = "v0.4.0"
+
+[[input_dir]]
+name = "book"
+path = "../contracts/extensions"
+text = true
+filter.extension = ["clar"]
+
+[[input_dir]]
+name = "mainnet"
+path = "mainnet"
+text = true
+filter.extension = ["clar"]
+
+[[lean_lib]]
+name = "Ccd015"
+needs = ["book", "mainnet"]
