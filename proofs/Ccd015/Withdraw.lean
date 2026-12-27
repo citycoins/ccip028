@@ -32,13 +32,13 @@ theorem closeAs_abort (p as s e s') : (∃ i, closeAsContract p as s (.abort e s
     · exact .inr ⟨_, rfl⟩
 
 theorem withdraw_run (d : Nat) (u v : Principal) {s : State} (h : Inv s) (a : Nat) :
-    (callN (world ++ o) (d + 6) false ⟨u, v, book⟩ book "withdraw" [.uint a] s).Runs False Ends := by
+    (callN (world ++ o) (d + 6) false ⟨u, v, book⟩ book "withdraw" [.uint a] s).Runs False (Ends s) := by
   obtain ⟨b, O, M, h, hm⟩ := h
   have key := settle_all o d u v h u
   obtain ⟨n3, h3⟩ := h.rep.minDeposit
   simp only [clar_find] at key h3 ⊢
   by_cases c1 : 0 < a
-  case neg => run_step [c1]; exact .inl ⟨_, rfl⟩
+  case neg => run_step [c1]; exact .inl ⟨⟨_, rfl⟩, rfl⟩
   run_step [c1]
   generalize hy : callN _ _ _ _ _ "settle-all" _ _ = y
   cases hx : b.pos u with
@@ -47,7 +47,7 @@ theorem withdraw_run (d : Nat) (u v : Principal) {s : State} (h : Inv s) (a : Na
     rcases Out.Runs.use hy key with ⟨r, t, rfl, rfl, rfl⟩ | ⟨⟨e, t, rfl⟩, -⟩
     case inr => run_step; exact fun h => h
     simp only [heldValue]
-    run_step; exact .inl ⟨_, rfl⟩
+    run_step; exact .inl ⟨⟨_, rfl⟩, rfl⟩
   | some x =>
     have hub := h.not_book hx
     simp only [hx] at key
@@ -55,7 +55,7 @@ theorem withdraw_run (d : Nat) (u v : Principal) {s : State} (h : Inv s) (a : Na
     case neg =>
       simp only [hl, ite_false] at key
       rcases Out.Runs.use hy key with ⟨r, t, rfl, rfl⟩ | ⟨⟨e, t, rfl⟩, -⟩
-      · run_step; exact .inl ⟨_, rfl⟩
+      · run_step; exact .inl ⟨⟨_, rfl⟩, rfl⟩
       · run_step; exact fun h => h
     simp only [hl, ite_true] at key
     rcases Out.Runs.use hy key with ⟨r, t, rfl, pd, rfl⟩ | ⟨⟨e, t, rfl⟩, -⟩
@@ -76,12 +76,12 @@ theorem withdraw_run (d : Nat) (u v : Principal) {s : State} (h : Inv s) (a : Na
       case inr => run_step; exact fun h => h
       rw [ht]
       cases c4
-      case true => run_step; exact .inl ⟨_, rfl⟩
+      case true => run_step; exact .inl ⟨⟨_, rfl⟩, rfl⟩
       clear hf key
       run_step
     all_goals
       by_cases c3 : a ≤ (b.pays x).1
-      case neg => run_step [c3]; exact .inl ⟨_, rfl⟩
+      case neg => run_step [c3]; exact .inl ⟨⟨_, rfl⟩, rfl⟩
       have tr := transfer_run o (d + 4) book book u a t.clearMoved
       simp only [clar_find] at tr
       have hr1 : ∀ t1 : State, MiaMoved t.clearMoved t1 book a → Rep (t1.addMoved t).var (t1.addMoved t).map b := fun t1 mv => hr.congr mv.var mv.map
@@ -93,11 +93,11 @@ theorem withdraw_run (d : Nat) (u v : Principal) {s : State} (h : Inv s) (a : Na
         generalize hy : callN _ _ _ _ _ "transfer" _ _ = y
         rcases Out.Runs.use hy tr with ⟨r, t1, rfl, ⟨rfl, mv, -, hle, hft⟩ | ⟨⟨e, rfl⟩, rfl, -⟩⟩ | ⟨⟨e, t', rfl⟩, -⟩
         rotate_left
-        · run_step [State.clearMoved]; exact .inl ⟨_, rfl⟩
+        · run_step [State.clearMoved]; exact .inl ⟨⟨_, rfl⟩, rfl⟩
         · simp only [bind_abort]
           generalize hz : closeAsContract _ _ _ _ = y
           rcases closeAs_abort book [.ft mia "miamicoin" a] t e t' with ⟨i, hi⟩ | ⟨t'', hi⟩
-          · obtain rfl := hz.symm.trans hi; run_step; exact .inl ⟨_, rfl⟩
+          · obtain rfl := hz.symm.trans hi; run_step; exact .inl ⟨⟨_, rfl⟩, rfl⟩
           · obtain rfl := hz.symm.trans hi; run_step; exact fun h => h
         clear hy
         have ft1 : t1.ft mia "miamicoin" book = t.ft mia "miamicoin" book - a := (hft book).trans ((ite_eq_right (Ne.symm hub)).trans (ite_eq_left rfl))
@@ -127,16 +127,16 @@ theorem withdraw_run (d : Nat) (u v : Principal) {s : State} (h : Inv s) (a : Na
         show M' + b'.unowned ≤ t3.ft mia "miamicoin" book
         rw [e4, e2]; show _ ≤ t1.ft mia "miamicoin" book; rw [ft1, pd.ft]; omega
       · by_cases c7 : n3 ≤ (b.pays x).1 - a
-        case neg => run_step [c3, c5, c7, h3']; exact .inl ⟨_, rfl⟩
+        case neg => run_step [c3, c5, c7, h3']; exact .inl ⟨⟨_, rfl⟩, rfl⟩
         run_step [c3, c5, c7, h3']
         generalize hy : callN _ _ _ _ _ "transfer" _ _ = y
         rcases Out.Runs.use hy tr with ⟨r, t1, rfl, ⟨rfl, mv, -, hle, hft⟩ | ⟨⟨e, rfl⟩, rfl, -⟩⟩ | ⟨⟨e, t', rfl⟩, -⟩
         rotate_left
-        · run_step [State.clearMoved]; exact .inl ⟨_, rfl⟩
+        · run_step [State.clearMoved]; exact .inl ⟨⟨_, rfl⟩, rfl⟩
         · simp only [bind_abort]
           generalize hz : closeAsContract _ _ _ _ = y
           rcases closeAs_abort book [.ft mia "miamicoin" a] t e t' with ⟨i, hi⟩ | ⟨t'', hi⟩
-          · obtain rfl := hz.symm.trans hi; run_step; exact .inl ⟨_, rfl⟩
+          · obtain rfl := hz.symm.trans hi; run_step; exact .inl ⟨⟨_, rfl⟩, rfl⟩
           · obtain rfl := hz.symm.trans hi; run_step; exact fun h => h
         clear hy
         have ft1 : t1.ft mia "miamicoin" book = t.ft mia "miamicoin" book - a := (hft book).trans ((ite_eq_right (Ne.symm hub)).trans (ite_eq_left rfl))
@@ -168,15 +168,15 @@ theorem withdraw_run (d : Nat) (u v : Principal) {s : State} (h : Inv s) (a : Na
 
 /-- A `move` sends the MIA to its owner and takes it back, so the book has as much as before. -/
 theorem move_run (d : Nat) (u v : Principal) {s : State} (h : Inv s) (pool : Nat) :
-    (callN (world ++ o) (d + 6) false ⟨u, v, book⟩ book "move" [.uint pool] s).Runs False Ends := by
+    (callN (world ++ o) (d + 6) false ⟨u, v, book⟩ book "move" [.uint pool] s).Runs False (Ends s) := by
   obtain ⟨b, O, M, h, hm⟩ := h
   have key := settle_all o d u v h u
   obtain ⟨c1, h1⟩ := h.rep.paused
   simp only [clar_find] at key h1 ⊢
   cases c1
-  case true => run_step [h1]; exact .inl ⟨_, rfl⟩
+  case true => run_step [h1]; exact .inl ⟨⟨_, rfl⟩, rfl⟩
   by_cases c2 : pool < 50
-  case neg => run_step [h1, c2]; exact .inl ⟨_, rfl⟩
+  case neg => run_step [h1, c2]; exact .inl ⟨⟨_, rfl⟩, rfl⟩
   run_step [h1, c2]
   generalize hy : callN _ _ _ _ _ "settle-all" _ _ = y
   cases hx : b.pos u with
@@ -185,7 +185,7 @@ theorem move_run (d : Nat) (u v : Principal) {s : State} (h : Inv s) (pool : Nat
     rcases Out.Runs.use hy key with ⟨r, t, rfl, rfl, rfl⟩ | ⟨⟨e, t, rfl⟩, -⟩
     case inr => run_step; exact fun h => h
     simp only [heldValue]
-    run_step; exact .inl ⟨_, rfl⟩
+    run_step; exact .inl ⟨⟨_, rfl⟩, rfl⟩
   | some x =>
     have hub := h.not_book hx
     simp only [hx] at key
@@ -193,7 +193,7 @@ theorem move_run (d : Nat) (u v : Principal) {s : State} (h : Inv s) (pool : Nat
     case neg =>
       simp only [hl, ite_false] at key
       rcases Out.Runs.use hy key with ⟨r, t, rfl, rfl⟩ | ⟨⟨e, t, rfl⟩, -⟩
-      · run_step; exact .inl ⟨_, rfl⟩
+      · run_step; exact .inl ⟨⟨_, rfl⟩, rfl⟩
       · run_step; exact fun h => h
     simp only [hl, ite_true] at key
     rcases Out.Runs.use hy key with ⟨r, t, rfl, pd, rfl⟩ | ⟨⟨e, t, rfl⟩, -⟩
@@ -204,9 +204,9 @@ theorem move_run (d : Nat) (u v : Principal) {s : State} (h : Inv s) (pool : Nat
     have key := frozen_run o (d + 4) u v hr
     simp only [clar_find] at key
     by_cases c3 : 0 < (b.pays x).1
-    case neg => run_step [c3]; exact .inl ⟨_, rfl⟩
+    case neg => run_step [c3]; exact .inl ⟨⟨_, rfl⟩, rfl⟩
     by_cases c4 : pool = x.pool
-    · run_step [c3, c4]; exact .inl ⟨_, rfl⟩
+    · run_step [c3, c4]; exact .inl ⟨⟨_, rfl⟩, rfl⟩
     run_step [c3, c4]
     generalize hf : callN _ _ _ _ _ "is-frozen" _ _ = y
     rcases Out.Runs.use hf key with ⟨r, t', rfl, ⟨c5, rfl⟩, ht⟩ | ⟨⟨e, t', rfl⟩, -⟩
@@ -215,7 +215,7 @@ theorem move_run (d : Nat) (u v : Principal) {s : State} (h : Inv s) (pool : Nat
     clear hf key
     cases c5 <;> by_cases c6 : x.pool < pool
     rotate_right
-    · run_step [c6]; exact .inl ⟨_, rfl⟩
+    · run_step [c6]; exact .inl ⟨⟨_, rfl⟩, rfl⟩
     all_goals
       run_step [c6]
       have tr := transfer_run o (d + 4) book book u (b.pays x).1 t.clearMoved
@@ -227,11 +227,11 @@ theorem move_run (d : Nat) (u v : Principal) {s : State} (h : Inv s) (pool : Nat
       generalize hy : callN _ _ _ _ _ "transfer" _ _ = y
       rcases Out.Runs.use hy tr with ⟨r, t1, rfl, ⟨rfl, mv, -, hle, hft⟩ | ⟨⟨e, rfl⟩, rfl, -⟩⟩ | ⟨⟨e, t', rfl⟩, -⟩
       rotate_left
-      · run_step [State.clearMoved]; exact .inl ⟨_, rfl⟩
+      · run_step [State.clearMoved]; exact .inl ⟨⟨_, rfl⟩, rfl⟩
       · simp only [bind_abort]
         generalize hz : closeAsContract _ _ _ _ = y
         rcases closeAs_abort book [.ft mia "miamicoin" (b.pays x).1] t e t' with ⟨i, hi⟩ | ⟨t'', hi⟩
-        · obtain rfl := hz.symm.trans hi; run_step; exact .inl ⟨_, rfl⟩
+        · obtain rfl := hz.symm.trans hi; run_step; exact .inl ⟨⟨_, rfl⟩, rfl⟩
         · obtain rfl := hz.symm.trans hi; run_step; exact fun h => h
       clear hy
       have ft1 : t1.ft mia "miamicoin" book = t.ft mia "miamicoin" book - (b.pays x).1 := (hft book).trans ((ite_eq_right (Ne.symm hub)).trans (ite_eq_left rfl))
@@ -246,7 +246,7 @@ theorem move_run (d : Nat) (u v : Principal) {s : State} (h : Inv s) (pool : Nat
       generalize hy : callN _ _ _ _ _ "transfer" _ _ = y
       rcases Out.Runs.use hy key with ⟨r, t2, rfl, ⟨rfl, mv', -, -, hft'⟩ | ⟨⟨e, rfl⟩, rfl, -⟩⟩ | ⟨⟨e, t', rfl⟩, -⟩
       rotate_left
-      · run_step; exact .inl ⟨_, rfl⟩
+      · run_step; exact .inl ⟨⟨_, rfl⟩, rfl⟩
       · run_step; exact fun h => h
       clear hy key
       have ft2 : t2.ft mia "miamicoin" book = (t1.addMoved t).ft mia "miamicoin" book + (b.pays x).1 := (hft' book).trans (ite_eq_left rfl)

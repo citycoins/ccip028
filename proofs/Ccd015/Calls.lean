@@ -219,14 +219,14 @@ end
 clar_stop "miamicoin-token-v2.transfer" "miamicoin-token-v2.burn"
 
 /-- How a call ends: with an error, which undoes everything, or with a state for which the property holds. -/
-def Ends (r : Value) (s' : State) : Prop := (∃ e, r = .err e) ∨ Inv s'
+def Ends (s : State) (r : Value) (s' : State) : Prop := (∃ e, r = .err e) ∧ s' = s ∨ Inv s'
 
 theorem Inv.log {s : State} {v : Value} (h : Inv s) : Inv (s.log v) := by
   obtain ⟨b, O, M, h, hm⟩ := h
   exact ⟨b, O, M, ⟨h.rep, h.core, h.owed, h.stx, h.spent, h.par⟩, hm⟩
 
 theorem deposit_run (d : Nat) (u v : Principal) {s : State} (h : Inv s) (hu : u ≠ book) (pool a : Nat) :
-    (callN (world ++ o) (d + 6) false ⟨u, v, book⟩ book "deposit" [.uint pool, .uint a] s).Runs False Ends := by
+    (callN (world ++ o) (d + 6) false ⟨u, v, book⟩ book "deposit" [.uint pool, .uint a] s).Runs False (Ends s) := by
   obtain ⟨b, O, M, h, hm⟩ := h
   have key := settle_all o d u v h u
   obtain ⟨c1, h1⟩ := h.rep.paused
@@ -234,15 +234,15 @@ theorem deposit_run (d : Nat) (u v : Principal) {s : State} (h : Inv s) (hu : u 
   obtain ⟨n3, h3⟩ := h.rep.minDeposit
   simp only [clar_find] at key h1 h2 h3 ⊢
   cases c1
-  case true => run_step [h1]; exact .inl ⟨_, rfl⟩
+  case true => run_step [h1]; exact .inl ⟨⟨_, rfl⟩, rfl⟩
   by_cases c2 : 0 < b.par
-  case neg => run_step [h1, h2, c2]; exact .inl ⟨_, rfl⟩
+  case neg => run_step [h1, h2, c2]; exact .inl ⟨⟨_, rfl⟩, rfl⟩
   by_cases c3 : pool < 50
-  case neg => run_step [h1, h2, c2, c3]; exact .inl ⟨_, rfl⟩
+  case neg => run_step [h1, h2, c2, c3]; exact .inl ⟨⟨_, rfl⟩, rfl⟩
   by_cases c4 : 0 < a
-  case neg => run_step [h1, h2, c2, c3, c4]; exact .inl ⟨_, rfl⟩
+  case neg => run_step [h1, h2, c2, c3, c4]; exact .inl ⟨⟨_, rfl⟩, rfl⟩
   by_cases c5 : a ≤ 10000000000000
-  case neg => run_step [h1, h2, c2, c3, c4, c5]; exact .inl ⟨_, rfl⟩
+  case neg => run_step [h1, h2, c2, c3, c4, c5]; exact .inl ⟨⟨_, rfl⟩, rfl⟩
   run_step [h1, h2, c2, c3, c4, c5]
   generalize hy : callN _ _ _ _ _ "settle-all" _ _ = y
   cases hx : b.pos u with
@@ -255,14 +255,14 @@ theorem deposit_run (d : Nat) (u v : Principal) {s : State} (h : Inv s) (hu : u 
     by_cases c6 : 0 + a ≤ maxUint
     case neg => run_step [c6]; exact fun h => h
     by_cases c7 : n3 ≤ 0 + a
-    case neg => run_step [h3, c6, c7]; exact .inl ⟨_, rfl⟩
+    case neg => run_step [h3, c6, c7]; exact .inl ⟨⟨_, rfl⟩, rfl⟩
     run_step [h3, c6, c7]
     have key := transfer_run o (d + 4) u v book a t
     simp only [clar_find] at key
     generalize hy : callN _ _ _ _ _ "transfer" _ _ = y
     rcases Out.Runs.use hy key with ⟨r, t1, rfl, ⟨rfl, mv, -, -, hft⟩ | ⟨⟨e, rfl⟩, rfl, -⟩⟩ | ⟨⟨e, t, rfl⟩, -⟩
     rotate_left
-    · run_step; exact .inl ⟨_, rfl⟩
+    · run_step; exact .inl ⟨⟨_, rfl⟩, rfl⟩
     · run_step; exact fun h => h
     clear hy key
     have ft1 : t1.ft mia "miamicoin" book = t.ft mia "miamicoin" book + a := (hft book).trans (ite_eq_left rfl)
@@ -293,7 +293,7 @@ theorem deposit_run (d : Nat) (u v : Principal) {s : State} (h : Inv s) (hu : u 
     case neg =>
       simp only [hl, ite_false] at key
       rcases Out.Runs.use hy key with ⟨r, t, rfl, rfl⟩ | ⟨⟨e, t, rfl⟩, -⟩
-      · run_step; exact .inl ⟨_, rfl⟩
+      · run_step; exact .inl ⟨⟨_, rfl⟩, rfl⟩
       · run_step; exact fun h => h
     simp only [hl, ite_true] at key
     rcases Out.Runs.use hy key with ⟨r, t, rfl, pd, rfl⟩ | ⟨⟨e, t, rfl⟩, -⟩
@@ -308,14 +308,14 @@ theorem deposit_run (d : Nat) (u v : Principal) {s : State} (h : Inv s) (hu : u 
       by_cases c6 : 0 + a ≤ maxUint
       case neg => run_step [c6]; exact fun h => h
       by_cases c7 : n3 ≤ 0 + a
-      case neg => run_step [h3', c6, c7]; exact .inl ⟨_, rfl⟩
+      case neg => run_step [h3', c6, c7]; exact .inl ⟨⟨_, rfl⟩, rfl⟩
       run_step [h3', c6, c7]
       by_cases c10 : x.pool = pool
       · subst c10
         generalize hy : callN _ _ _ _ _ "transfer" _ _ = y
         rcases Out.Runs.use hy key with ⟨r, t1, rfl, ⟨rfl, mv, -, -, hft⟩ | ⟨⟨e, rfl⟩, rfl, -⟩⟩ | ⟨⟨e, t, rfl⟩, -⟩
         rotate_left
-        · run_step; exact .inl ⟨_, rfl⟩
+        · run_step; exact .inl ⟨⟨_, rfl⟩, rfl⟩
         · run_step; exact fun h => h
         clear hy key
         have ft1 : t1.ft mia "miamicoin" book = t.ft mia "miamicoin" book + a := (hft book).trans (ite_eq_left rfl)
@@ -343,7 +343,7 @@ theorem deposit_run (d : Nat) (u v : Principal) {s : State} (h : Inv s) (hu : u 
         generalize hy : callN _ _ _ _ _ "transfer" _ _ = y
         rcases Out.Runs.use hy key with ⟨r, t1, rfl, ⟨rfl, mv, -, -, hft⟩ | ⟨⟨e, rfl⟩, rfl, -⟩⟩ | ⟨⟨e, t, rfl⟩, -⟩
         rotate_left
-        · run_step; exact .inl ⟨_, rfl⟩
+        · run_step; exact .inl ⟨⟨_, rfl⟩, rfl⟩
         · run_step; exact fun h => h
         clear hy key
         have ft1 : t1.ft mia "miamicoin" book = t.ft mia "miamicoin" book + a := (hft book).trans (ite_eq_left rfl)
@@ -373,15 +373,15 @@ theorem deposit_run (d : Nat) (u v : Principal) {s : State} (h : Inv s) (hu : u 
     · by_cases c6 : (b.pays x).1 + a ≤ maxUint
       case neg => run_step [c6]; exact fun h => h
       by_cases c10 : x.pool = pool
-      case neg => run_step [c6, c9, c10]; exact .inl ⟨_, rfl⟩
+      case neg => run_step [c6, c9, c10]; exact .inl ⟨⟨_, rfl⟩, rfl⟩
       subst c10
       by_cases c7 : n3 ≤ (b.pays x).1 + a
-      case neg => run_step [h3', c6, c7, c9]; exact .inl ⟨_, rfl⟩
+      case neg => run_step [h3', c6, c7, c9]; exact .inl ⟨⟨_, rfl⟩, rfl⟩
       run_step [h3', c6, c7, c9]
       generalize hy : callN _ _ _ _ _ "transfer" _ _ = y
       rcases Out.Runs.use hy key with ⟨r, t1, rfl, ⟨rfl, mv, -, -, hft⟩ | ⟨⟨e, rfl⟩, rfl, -⟩⟩ | ⟨⟨e, t, rfl⟩, -⟩
       rotate_left
-      · run_step; exact .inl ⟨_, rfl⟩
+      · run_step; exact .inl ⟨⟨_, rfl⟩, rfl⟩
       · run_step; exact fun h => h
       clear hy key
       have ft1 : t1.ft mia "miamicoin" book = t.ft mia "miamicoin" book + a := (hft book).trans (ite_eq_left rfl)

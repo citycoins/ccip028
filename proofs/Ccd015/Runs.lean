@@ -1,4 +1,5 @@
 import Ccd015.Contracts
+import Clarity.Auto
 
 /-!
 # Running the book's functions
@@ -64,6 +65,73 @@ syntax "run_step" ("[" (Lean.Parser.Tactic.simpStar <|> Lean.Parser.Tactic.simpE
 macro_rules
   | `(tactic| run_step) => `(tactic| simp -dsimp only [clar_spec, clar, clar_find, ↓runRuns, ↓runStop, ↓runBind, ↓runIte, ↓runFit, reduceCtorEq, String.reduceEq, String.reduceLT, Nat.reduceEqDiff, Nat.reduceAdd, Nat.reduceLeDiff, ↓reduceIte, ne_eq, Nat.lt_irrefl, Nat.le_refl, Nat.zero_le, Nat.not_lt_zero, Nat.add_zero, Value.some.injEq])
   | `(tactic| run_step [$ls,*]) => `(tactic| simp -dsimp only [clar_spec, clar, clar_find, ↓runRuns, ↓runStop, ↓runBind, ↓runIte, ↓runFit, reduceCtorEq, String.reduceEq, String.reduceLT, Nat.reduceEqDiff, Nat.reduceAdd, Nat.reduceLeDiff, ↓reduceIte, ne_eq, Nat.lt_irrefl, Nat.le_refl, Nat.zero_le, Nat.not_lt_zero, Nat.add_zero, Value.some.injEq, $ls,*])
+
+/-- If the run ends in a value, `Q` holds. This says nothing about runs that abort or get stuck. -/
+def Out.May (Q : Value → State → Prop) : Out Value → Prop
+  | .ok v s => Q v s
+  | .ret _ _ => False
+  | .abort _ _ | .stuck _ => True
+
+namespace Out
+variable {Q : Value → State → Prop}
+theorem may_ok {v s} : (Out.ok v s).May Q = Q v s := rfl
+theorem may_ret {v s} : (Out.ret v s).May Q = False := rfl
+theorem may_abort {e s} : (Out.abort e s).May Q = True := rfl
+theorem may_stuck {w} : (Out.stuck w).May Q = True := rfl
+theorem may_congr {x y : Out Value} (h : x = y) : x.May Q = y.May Q := by rw [h]
+theorem May.use {x y : Out Value} (hx : y = x) (h : y.May Q) : (∃ v s, x = .ok v s ∧ Q v s) ∨ (∃ e s, x = .abort e s) ∨ ∃ w, x = .stuck w := by
+  subst hx
+  cases y with
+  | ok v s => exact .inl ⟨v, s, rfl, h⟩
+  | abort e s => exact .inr (.inl ⟨e, s, rfl⟩)
+  | ret => exact h.elim
+  | stuck w => exact .inr (.inr ⟨w, rfl⟩)
+theorem May.upto {x y : Out Value} (h : x.Upto y) (hy : y.May Q) : x.May Q := by
+  rcases h with ⟨w, rfl⟩ | rfl
+  · trivial
+  · exact hy
+theorem Runs.may {A : Prop} {x : Out Value} (h : x.Runs A Q) : x.May Q := by cases x <;> first | exact h | trivial
+end Out
+
+/-- `x.May Q`: run `x`, then state `Q` of its result without simplifying it. -/
+simproc_decl runMay (Out.May _ _) := fun e => do
+  let e := (← instantiateMVars e).consumeMData
+  let_expr Out.May Q x := e | return .continue
+  let r ← simpRun x
+  let proof? ← r.proof?.mapM fun _ => do mkAppOptM ``Out.may_congr #[Q, none, none, ← proofOf x r]
+  let args := r.expr.getAppArgs
+  let done (thm : Name) (rhs : Lean.Expr) : SimpM Step := do
+    let step ← mkAppOptM thm (#[some Q] ++ args[1:].toArray.map some)
+    return .done { expr := rhs, proof? := ← match proof? with
+      | none => pure step
+      | some h => mkEqTrans h step }
+  if r.expr.isAppOf ``Out.ok then return ← done ``Out.may_ok (mkApp2 Q args[1]! args[2]!).headBeta
+  if r.expr.isAppOf ``Out.abort then return ← done ``Out.may_abort (mkConst ``True)
+  if r.expr.isAppOf ``Out.ret then return ← done ``Out.may_ret (mkConst ``False)
+  if r.expr.isAppOf ``Out.stuck then return ← done ``Out.may_stuck (mkConst ``True)
+  return .done { expr := mkApp2 e.getAppFn Q r.expr, proof? }
+
+/-- `run_step` for the goals `x.May Q`. -/
+syntax "run_may" ("[" (Lean.Parser.Tactic.simpStar <|> Lean.Parser.Tactic.simpErase <|> Lean.Parser.Tactic.simpLemma),* "]")? : tactic
+macro_rules
+  | `(tactic| run_may) => `(tactic| run_step [↓runMay])
+  | `(tactic| run_may [$ls,*]) => `(tactic| run_step [↓runMay, $ls,*])
+
+/-- A call to a read-only function has a value, or none; the state is the same. -/
+theorem readOnly_run (w : World) (d inter ctx p f args s) {fd : FnDef} (h : w.find p f = some fd) (hk : fd.kind = .readOnly) :
+    (callN w d inter ctx p f args s).May fun _ s' => s' = s := by
+  cases d with
+  | zero => rw [callN_zero]; trivial
+  | succ d =>
+    rw [callN_succ, h]; simp only [hk]
+    split
+    · trivial
+    · split
+      · trivial
+      · split
+        · generalize eval _ _ _ _ _ = r
+          cases r <;> first | rfl | trivial
+        · trivial
 
 /-- For every function of the contract `C` in the world `w`: it is also found in `w ++ o`. -/
 elab "clarity_found " w:ident c:ident : command => do
