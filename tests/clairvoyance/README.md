@@ -10,7 +10,7 @@ which a function can end: what it returns, when, and every variable that it writ
 | [`vault.clar`](vault.clar) (9) | only the DAO or its extensions change a setting, only within its limit, and no other setting changes with it |
 
 ```bash
-CLAIRVOYANCE=/path/to/clairvoyance tests/clairvoyance/run.sh
+CLAIRVOYANCE=/path/to/clairvoyance bash tests/clairvoyance/run.sh
 ```
 
 Tested with Clairvoyance `5a970c1`. That commit lacks `clairvoyance/src/sym/command.clar`, which it needs to build. An empty file will do,

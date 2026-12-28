@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Check the statements in dev-pay.clar, book.clar and vault.clar with Clairvoyance.
-#   CLAIRVOYANCE=<path to the program> tests/clairvoyance/run.sh
+#   CLAIRVOYANCE=<path to the program> bash tests/clairvoyance/run.sh
 # Clairvoyance says "checks passed" for a comment that it doesn't recognize, so a false
 # statement has to be refused first.
 set -euo pipefail
