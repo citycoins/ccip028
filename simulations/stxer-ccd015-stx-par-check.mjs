@@ -17,7 +17,7 @@
 //      three real ccd001-direct-execute approvers, executed by base-dao.
 //      par-scaled must equal calculate-par, and get-par-ustx-per-1m-mia must
 //      be near 2,042 STX (within 2%).
-//   5. The at-or-below-par? boundary at the committed par.
+//   5. The pool prices at the committed par: pool 0 = par, pool 49 = 51% of par, pool 50 = 0.
 // Unsigned simulated senders; nothing is broadcast. No var-set, no code patching.
 // Run from the repo root: node simulations/stxer-ccd015-stx-par-check.mjs
 import fs from 'node:fs';
@@ -47,7 +47,7 @@ const OUT = process.env.SIM_RESULTS_DIR || 'simulations/results/ccd015';
 fs.mkdirSync(OUT, { recursive: true });
 const report = { name: 'stx-par-check', status: 'running', checks: [], fixtures: [], sourceHashes: {}, dropped: [
   'get-native-price (miner-commit price): the STX book has no oracle; asks are uSTX and compare directly with par.',
-  'below-par? with a sats ask and a native price: replaced by at-or-below-par? (amount, uSTX ask), checked at the committed par boundary.',
+  'below-par? with a sats ask and a native price: replaced by price pools relative to the committed par (pool-price).',
   'get-par-ustx-per-1m-mia round-trip of a hardcoded PAR_SCALED constant: par is no longer a constant; it is committed by update-par from calculate-par, checked in step 4.',
 ] };
 let sid;
@@ -142,8 +142,9 @@ async function main() {
   await read('get-par-ustx-per-1m-mia = 1e12 * par / 1e8', BOOK, '(get-par-ustx-per-1m-mia)', `u${per1m}`);
   // 5. boundary
   const atPar = (ONE_M_MIA * par) / PAR_SCALE;
-  await read('1M MIA asked at floor(par) is at-or-below par', BOOK, `(at-or-below-par? u${ONE_M_MIA} u${atPar})`, 'true');
-  await read('1M MIA asked at par + 1 uSTX is above par', BOOK, `(at-or-below-par? u${ONE_M_MIA} u${atPar + 1n})`, 'false');
+  await read('pool 0 is priced at par', BOOK, '(pool-price u0)', `u${par}`);
+  await read('pool 49 is priced at 51% of par', BOOK, '(pool-price u49)', `u${(par * 5100n) / 10000n}`);
+  await read('there is no pool 50', BOOK, '(pool-price u50)', 'u0');
   await read('get-par-ustx(1M MIA) = floor', BOOK, `(get-par-ustx u${ONE_M_MIA})`, `u${atPar}`);
   await read('get-info', BOOK, '(get-info)', (v) => v.includes(`(par-scaled u${par})`) && v.includes(`(calculated-par (some u${par}))`));
   report.values = { treasuryUstx: String(T), supplyMicroMia: String(S), supplyV1: String(v1), supplyV2: String(v2), parScaled: String(par), parUstxPer1mMia: String(per1m) };

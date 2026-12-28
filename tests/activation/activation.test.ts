@@ -13,6 +13,7 @@ const DIRECT = `${DAO}.ccd001-direct-execute`;
 const TREASURY = `${DAO}.ccd002-treasury-mia-rewards-v3`;
 const BACKING = ['ST3NBRSFKX28FQ2ZJ1MAKX58HKHSDGNV5N7R21XCP', 'STNHKEPYEPJ8ET55ZZ0M5A34J0R3N5FM2CMMMAZ6'];
 
+const CCD013 = 'SP2PABAF9FTAJYNFZH93XENAJ8FVY99RRM50D2JG9.ccd013-burn-to-exit-mia';
 function result(receipt: any) { return cvToString(receipt.result); }
 // clarinet-sdk 4 returns (ok true) for a deploy; 3.x returned true
 const deployed = (receipt: any) => ['true', '(ok true)'].includes(result(receipt));
@@ -38,7 +39,7 @@ async function setup() {
   function activate() { for (const who of approvers.slice(0, 3)) ok(signal(who)); }
   function stx(who: string) { return sim.getAssetsMap().get('STX')?.get(who) ?? 0n; }
   function ft(who: string) { return read('mock-ft', 'get-balance', [Cl.principal(who)]).value.value; }
-  function extension(name: string) { return cvToString(read(BASE_DAO, 'is-extension', [cp(name)])); }
+  function extension(name: string) { return cvToString(read(BASE_DAO, 'is-extension', [name.includes('.') ? Cl.principal(name) : cp(name)])); }
   ok(call('bootstrap', 'configure', [Cl.list(approvers.map(function principal(who) { return Cl.principal(who); }))], deployer));
   ok(call(BASE_DAO, 'construct', [cp('bootstrap')], DAO));
   return { sim, deployer, approvers, stranger, cp, call, read, signal, activate, stx, ft, extension };
@@ -53,6 +54,7 @@ test('strangers, deployer and approvers cannot invoke activation directly or thr
   }
   expect(result(w.signal(w.stranger))).toBe('(err u1001)');
   expect(w.extension(VAULT)).toBe('false');
+  expect(w.extension(CCD013)).toBe('true');
   expect(cvToString(w.read(BOOK, 'get-par-scaled'))).toBe('u0');
 });
 
@@ -72,6 +74,8 @@ test('three distinct approvers activate without a vote; duplicates do not count;
   // CCIP-028 lowers the book's 100,000 MIA default to 10,000 MIA
   expect(w.read(BOOK, 'get-info').value['min-deposit']).toEqual(Cl.uint(10000000000n));
   expect(w.extension(VAULT)).toBe('true');
+  // ccd013 is off: the book is the only redemption path
+  expect(w.extension(CCD013)).toBe('false');
   expect(w.extension(BOOK)).toBe('false');
   expect(w.extension(PROPOSAL)).toBe('false');
   expect(w.read(BOOK, 'get-par-scaled')).toEqual(par);
@@ -128,6 +132,7 @@ test('failed par initialization rolls back extension, allowlist, proposal execut
   ok(w.signal(w.approvers[0])); ok(w.signal(w.approvers[1]));
   expect(result(w.signal(w.approvers[2]))).toBe('(err u15012)');
   expect(w.extension(VAULT)).toBe('false');
+  expect(w.extension(CCD013)).toBe('true');
   expect(cvToString(w.read(TREASURY, 'is-allowed', [w.cp('mock-ft')]))).toBe('false');
   expect(cvToString(w.read(BASE_DAO, 'executed-at', [w.cp(PROPOSAL)]))).toBe('none');
   expect(cvToString(w.read(DIRECT, 'get-signals', [w.cp(PROPOSAL)]))).toBe('u2');
@@ -153,8 +158,12 @@ test('permissionless funding, maker placement, expired-window swap, book funding
   const w = await setup();
   const mia = 100000000000n;
   ok(w.call('mock-mia', 'mint', [Cl.uint(mia), Cl.principal(w.stranger)]));
+  const activatedAt = BigInt(w.sim.burnBlockHeight);
   w.activate();
-  ok(w.call(BOOK, 'place-offer', [Cl.uint(mia), Cl.uint(100000000)]));
+  // activation's update-par opens epoch 1: a week to deposit before the first clear
+  const closesAt = activatedAt + 1008n;
+  expect(w.read(BOOK, 'get-info').value['closes-at']).toEqual(Cl.uint(closesAt));
+  ok(w.call(BOOK, 'deposit', [Cl.uint(49), Cl.uint(mia)]));
   ok(w.call('mock-ft', 'mint', [Cl.uint(100000), Cl.principal(TREASURY)]));
   ok(w.sim.transferSTX(1000000000n, `${w.deployer}.mock-router`, w.deployer));
   ok(w.call(VAULT, 'fund-from-treasury'));
@@ -168,10 +177,17 @@ test('permissionless funding, maker placement, expired-window swap, book funding
   expect(proceeds).toBeGreaterThanOrEqual(100000000n);
   ok(w.call(VAULT, 'fuel-fair-book'));
   expect(w.stx(`${w.deployer}.${BOOK}`)).toBe(proceeds);
+  expect(result(w.call(BOOK, 'clear'))).toBe('(err u15032)');
+  w.sim.mineEmptyBurnBlocks(Number(closesAt) - w.sim.burnBlockHeight);
+  const cleared = ok(w.call(BOOK, 'clear')).value;
+  const acquired = cleared.acquired.value, spent = cleared.spent.value;
+  expect(acquired).toBeGreaterThan(0n);
+  expect(spent).toBeLessThanOrEqual(proceeds);
   const before = w.stx(w.stranger);
-  ok(w.call(BOOK, 'cross-book'));
-  expect(w.stx(w.stranger) - before).toBe(100000000n);
-  expect(w.read('mock-mia', 'get-burned')).toEqual(Cl.uint(mia));
+  ok(w.call(BOOK, 'claim'));
+  expect(w.stx(w.stranger) - before).toBe(spent);
+  // the first 4,500 uMIA (test-scale dev cap) are kept for the developers, the rest is burned
+  expect(w.read('mock-mia', 'get-burned')).toEqual(Cl.uint(acquired - 4500n));
   expect(w.ft(`${w.deployer}.${VAULT}`)).toBe(0n);
   expect(w.stx(`${w.deployer}.${VAULT}`)).toBe(0n);
 });
@@ -221,8 +237,8 @@ for (const disable of [false, true]) {
   });
 }
 
-test('mw4761 book STX recall requires DAO authority and sends the whole budget to mining backing', async function () {
-  // Arrange: the activation fixture rebinds the mining treasury to BACKING[0].
+test('mw4761 book STX recall requires DAO authority and sends the whole budget to the rewards treasury', async function () {
+  // Arrange: the activation fixture rebinds the mining treasury to BACKING[0]; rewards is the real ccd002-treasury-mia-rewards-v3.
   const w = await setup();
   w.activate();
   const book = `${w.deployer}.${BOOK}`;
@@ -246,16 +262,17 @@ test('mw4761 book STX recall requires DAO authority and sends the whole budget t
   // Act.
   expect(result(w.signal(w.approvers[2], 'recall-book-stx'))).toBe('(ok u3)');
 
-  // Assert: all STX goes to mining backing, none to rewards or an approver.
+  // Assert: all STX goes back to rewards; the mining treasury never changes.
   expect(w.stx(book)).toBe(0n);
-  expect(w.stx(BACKING[0])).toBe(miningBefore + 1234567n);
-  expect(w.stx(TREASURY)).toBe(rewardsBefore);
+  expect(w.stx(TREASURY)).toBe(rewardsBefore + 1234567n);
+  expect(w.stx(BACKING[0])).toBe(miningBefore);
   // A second, independently approved proposal reaches the empty-budget guard.
   expect(deployed(w.sim.deployContract('recall-empty-book', source, { clarityVersion: PROPOSAL_CLARITY }, w.deployer))).toBe(true);
   ok(w.signal(w.approvers[0], 'recall-empty-book'));
   ok(w.signal(w.approvers[1], 'recall-empty-book'));
   expect(result(w.signal(w.approvers[2], 'recall-empty-book'))).toBe('(err u15010)');
-  expect(w.stx(BACKING[0])).toBe(miningBefore + 1234567n);
+  expect(w.stx(TREASURY)).toBe(rewardsBefore + 1234567n);
+  expect(w.stx(BACKING[0])).toBe(miningBefore);
 });
 
 test('a contract that is not a DAO extension cannot drive the vault, whoever signs', async function () {

@@ -1,4 +1,4 @@
-# The three CCIP-028 contracts, checked against the live mainnet contracts
+# The four CCIP-028 contracts, checked against the live mainnet contracts
 # they call (fetched by Clarinet as requirements, cached in ./.cache).
 # Clarity 7 / Epoch 4.1: from mainnet burn block 979,500 a new contract can only
 # be Clarity 7. Before that block Clarinet refuses to plan a Clarity 7 deploy.
@@ -68,6 +68,11 @@ contract_id = "SP1Y5YSTAHZ88XYK1VPDH24GY0HPX5J4JECTMY4A1.wstx"
 
 [[project.requirements]]
 contract_id = "SP1A27KFY4XERQCCRCARCYD1CC5N7M6688BSYADJ7.wstx"
+
+[contracts.ccd015-dev-pay-mia]
+path = "contracts/extensions/ccd015-dev-pay-mia.clar"
+clarity_version = 7
+epoch = "4.1"
 
 [contracts.ccd015-redemption-book-mia-stx]
 path = "contracts/extensions/ccd015-redemption-book-mia-stx.clar"
