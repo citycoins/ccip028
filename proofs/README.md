@@ -23,7 +23,6 @@ The first build also builds lean-clarity. There is no `sorry`, and the theorems 
 | **One fill** | `SumAtMost.fill`: if positions add up to at most `mia-before`, their shares add up to at most `ustx`, and what they keep to at most `mia-after`. | `Model.lean` |
 | **Rounding, one fill** | `fill_loss`: rounding down in one fill leaves less than one unit per seller with nobody, for the uSTX of the fill and for the micro-MIA that stay. This is no bound on the total over many fills, see below. | `Model.lean` |
 | **50 fills at a time** | `share_split`: catching up in pieces gives the same as all fills at once. A sold-out position may skip later fills. | `Moves.lean` |
-
 | **Leaving** | `every_seller_can_leave`: in every reachable state, if the book is paused or there is no freeze, at most (open fills) / 50 + 1 claims and one `withdraw` give a seller the whole share: all the STX, and all the unsold MIA. | `Leave.lean` |
 | **`clear` works** | `clear_always_works`: if the book isn't paused, an epoch has started and its window is over, `clear` returns `ok`, whoever sends it, also if the vault has no STX to give. `sellers_cannot_block`: no call of a seller (`deposit`, `withdraw`, `move` and the claims) changes that. | `ClearAlways.lean` |
 | **DAO only** | `book_dao_only`: `set-paused`, `dao-recall-stx`, `set-min-deposit` and `update-par` fail and change nothing, unless the DAO is the sender or the caller is an extension that is enabled. | `DaoOnly.lean` |
