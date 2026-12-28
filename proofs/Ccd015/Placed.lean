@@ -11,36 +11,13 @@ open Clarity
 set_option maxRecDepth 20000
 variable (o : World)
 
-/-- The unsold MIA of a seller, and the STX earned but not claimed, both after the next 50 fills at most. A seller without a position has none. -/
-def Abs.unsold (b : Abs) (q : Principal) : Nat := match b.pos q with | none => 0 | some x => (b.pays x).1
-def Abs.earned (b : Abs) (q : Principal) : Nat := match b.pos q with | none => 0 | some x => (b.pays x).2
-
-/-- What `deposit` of `a` micro-MIA into the pool `p` asks for, from the seller `q`. -/
-structure MayDeposit (s : State) (b : Abs) (q : Principal) (p a : Nat) : Prop where
+/-- What `deposit_works` asks for: the call's own rules, a sender who isn't the book, and a count of sellers that isn't absurd. -/
+structure MayDeposit (s : State) (b : Abs) (q : Principal) (p a : Nat) : Prop extends DepositRules s b q p a where
   user : q ≠ book
-  /-- The book isn't paused, and par is set. -/
-  running : s.var book "paused" = .some (.bool false) ∧ 0 < b.par
-  pool : p < 50
-  /-- More than nothing, at most 10 million MIA, and the seller has it. -/
-  amount : 0 < a ∧ a ≤ 10000000000000 ∧ a ≤ s.ft mia "miamicoin" q
-  /-- A seller who is in the book already: at most 50 fills behind, and with unsold MIA only in this pool. -/
-  before : ∀ x, b.pos q = .some x → b.left x = 0 ∧ (x.pool = p ∨ (b.pays x).1 = 0)
-  /-- With it, the position has at least the minimum deposit. -/
-  least : ∃ m, s.var book "min-deposit" = .some (.uint m) ∧ m ≤ b.unsold q + a
-  /-- The pool's count of sellers isn't absurd. -/
   room : (b.now p).sellers < 10 ^ 19
 
-/-- What `move` to the pool `p` asks for, from the seller `q` with the position `x`. -/
-structure MayMove (s : State) (b : Abs) (q : Principal) (x : Pos) (p : Nat) : Prop where
-  pos : b.pos q = .some x
-  running : s.var book "paused" = .some (.bool false)
-  pool : p < 50 ∧ x.pool ≠ p
-  /-- At most 50 fills behind, with something unsold. -/
-  near : b.left x = 0
-  some : 0 < (b.pays x).1
-  /-- No freeze, or the new pool is a cheaper one. -/
-  time : Unfrozen s ∨ x.pool < p
-  /-- The new pool's count of sellers isn't absurd. -/
+/-- What `move_works` asks for: the call's own rules, and a count of sellers in the new pool that isn't absurd. -/
+structure MayMove (s : State) (b : Abs) (q : Principal) (x : Pos) (p : Nat) : Prop extends MoveRules s b q x p where
   room : (b.now p).sellers < 10 ^ 19
 
 /-- **What a deposit or a move leaves behind** in the state `t`, with the records `b'` instead of `b`: `q` has `m` micro-MIA in the pool `p`, of which `add` is new in that pool. The position starts at the

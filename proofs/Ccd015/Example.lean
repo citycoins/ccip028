@@ -4,7 +4,7 @@ import Ccd015.Paid
 # A run, so that the theorems aren't about nothing
 
 Lean runs the real book and token here, each time that it builds this file: two sellers put 1 and 2 million MIA into the pool at 10 % under par, the book has the STX for half
-of it, `clear` sells half of both positions, and a stranger claims for the first seller, or the first seller moves the rest to another pool. The steps are those of `Reached`. The vault and the first MIA token are stand-ins.
+of it, `clear` sells half of both positions, and a stranger claims for the first seller, or the first seller moves the rest to another pool. After that come calls that the book refuses. The steps are those of `Reached`. The vault and the first MIA token are stand-ins.
 -/
 namespace Ccd015.Example
 open Clarity
@@ -61,4 +61,22 @@ def claimed : Option (Value × Nat × Option Value) := do
 #guard (match (do let (v, t) ← tx alice "move" [.uint 12] (← sold); return (v, t.stx alice, t.ft mia "miamicoin" alice, t.map book "positions" (.principal alice), t.map book "pools" (.uint 12))) with
   | some (.uint 500000000000, 900000000, 0, some v, some p) => v == (Pos.value { amount := 500000000000, next := 0, pool := 12 }) && p == Pool.value { mia := 500000000000, fills := 0, sellers := 1, owed := 0 }
   | _ => false)
+
+/-! What the book refuses (`Refused.lean`), at the limits. The next window closes 1,008 blocks after the clear, so the freeze starts after 864. -/
+
+/-- What a call returns, `blocks` after the clear: the number of its error, or 0 if it works. -/
+def answer (blocks : Nat) (u : Principal) (f : String) (args : List Value) : Option Nat := do
+  let s ← sold
+  match transact all 30 u book f args { s with burnHeight := s.burnHeight + blocks } with
+  | .ok (.ok _) _ => some 0
+  | .ok (.err (.uint e)) _ => some e
+  | _ => none
+
+-- the last block before the freeze, and the first block of it: no withdrawal, and only moves to a cheaper pool
+#guard answer 863 alice "withdraw" [.uint (5 * 10 ^ 11)] == some 0 && answer 864 alice "withdraw" [.uint (5 * 10 ^ 11)] == some 15031
+#guard answer 863 alice "move" [.uint 9] == some 0 && answer 864 alice "move" [.uint 9] == some 15031 && answer 864 alice "move" [.uint 11] == some 0
+-- at most 10 million MIA in one deposit, also in the freeze, and only pools below 50
+#guard answer 864 stranger "deposit" [.uint 49, .uint (10 ^ 13)] == some 0 && answer 864 stranger "deposit" [.uint 49, .uint (10 ^ 13 + 1)] == some 15001 && answer 864 stranger "deposit" [.uint 50, .uint (10 ^ 13)] == some 15030
+-- no clear before the end of the window
+#guard answer 1007 stranger "clear" [] == some 15032 && answer 1008 stranger "clear" [] == some 0
 end Ccd015.Example

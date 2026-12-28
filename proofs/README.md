@@ -28,6 +28,7 @@ The first build also builds lean-clarity. There is no `sorry`, and the theorems 
 | **Move** | `move_works`: `move` returns `ok` whenever its own rules allow it (`MayMove`): not paused, another pool below 50, something unsold, at most 50 fills behind, and in a freeze only to a cheaper pool. All the unsold MIA is then in the new pool, the STX earned so far is paid, and nobody's own MIA balance is changed. | `Enter.lean` |
 | **Nobody else** | `Placed`: a deposit or a move changes no other seller's position and no fill. The position starts at the pool's next fill, so no earlier fill counts for it. | `Placed.lean` |
 | **`clear` works** | `clear_always_works`: if the book isn't paused, an epoch has started and its window is over, `clear` returns `ok`, whoever sends it, also if the vault has no STX to give. `sellers_cannot_block`: no call of a seller (`deposit`, `withdraw`, `move` and the claims) changes that. | `ClearAlways.lean` |
+| **Refusals** | `deposit_refused`, `withdraw_refused`, `move_refused`, `clear_refused`: a call that breaks one of its rules fails and changes nothing, whether a user or another contract calls the book. The rules are the same lists as in the rows above (`DepositRules`, `MayLeave`, `MoveRules`, `Due`). So in a freeze no `withdraw` works unless the book is paused, and no `move` to a more expensive pool. No deposit is over 10 million MIA, no deposit or `withdraw` leaves a position below the minimum deposit, and no `clear` works while the window is open. | `Refused.lean`, `Rules.lean` |
 | **DAO only** | `book_dao_only`: `set-paused`, `dao-recall-stx`, `set-min-deposit` and `update-par` fail and change nothing, unless the DAO is the sender or the caller is an extension that is enabled. | `DaoOnly.lean` |
 
 ### The developer pay
@@ -52,7 +53,7 @@ The first build also builds lean-clarity. There is no `sorry`, and the theorems 
 "Reachable" (`Reached` in `Reach.lean`) means: the book was deployed on a chain on which anything may have happened before, and then, in any order and any number of times, anyone called
 anything, other contracts were deployed, and time passed.
 
-`Example.lean` runs the real book and token once in each build, from deployment to a claim, and checks the amounts. So the theorems aren't about an empty set of states. `ExampleVault.lean` does the same with the real vault, developer pay, market and sBTC.
+`Example.lean` runs the real book and token once in each build, from deployment to a claim, and checks the amounts. It also checks calls that the book has to refuse, at the exact limits. So the theorems aren't about an empty set of states. `ExampleVault.lean` does the same with the real vault, developer pay, market and sBTC.
 
 ## What is assumed
 
@@ -83,8 +84,7 @@ anything, other contracts were deployed, and time passed.
 ## What isn't proved
 
 - That `claim-many` succeeds. It keeps every seller covered, and `claim-for` for each seller is proved to pay.
-- That the book refuses a deposit, move, withdrawal or `clear` that breaks its rules. The theorems say when these calls work, not that they fail otherwise.
-  So the freeze, the pause, the weekly window, the 10M MIA limit per deposit and the minimum deposit are only covered by the tests.
+- Which error a refused call returns. The theorems say that it fails, and the tests check the number.
 - That the price of `clear` is the right one, beyond its cost being within the budget.
 - That the vault sells at a good price, so what the checks on the oracle price and the floors are worth. Nor that the market gives back what the vault placed there.
 - That the vault's settings stay within their limits, or that the DAO chooses good ones.

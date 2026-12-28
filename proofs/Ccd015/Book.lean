@@ -100,17 +100,17 @@ theorem book_keeps {d : Nat} (ih : AllKeep o d) {ctx : Ctx} {f : String} {args :
       simp only [Book.«deposit», takes, Bool.and_true, Bool.and_eq_true] at h2
       obtain ⟨n, rfl⟩ := isUint h2.1
       obtain ⟨m, rfl⟩ := isUint h2.2
-      exact up 5 (deposit_run o d u v h hw n m).may
+      exact up 5 ((deposit_run o d u v h hw n m).imp id fun _ _ => EndsBy.ends).may
     · cases (world.found.Book.«withdraw» o).symm.trans hf
       obtain ⟨a, rfl⟩ := args1 h1
       simp only [Book.«withdraw», takes, Bool.and_true] at h2
       obtain ⟨n, rfl⟩ := isUint h2
-      exact up 5 (withdraw_run o d u v h n).may
+      exact up 5 ((withdraw_run o d u v h n).imp id fun _ _ => EndsBy.ends).may
     · cases (world.found.Book.«move» o).symm.trans hf
       obtain ⟨a, rfl⟩ := args1 h1
       simp only [Book.«move», takes, Bool.and_true] at h2
       obtain ⟨n, rfl⟩ := isUint h2
-      exact up 5 (move_run o d u v h n).may
+      exact up 5 ((move_run o d u v h n).imp id fun _ _ => EndsBy.ends).may
     · cases (world.found.Book.«claim» o).symm.trans hf
       obtain rfl := args0 h1
       exact up 6 (claim_ends o d u v h)

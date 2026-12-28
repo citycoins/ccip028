@@ -44,7 +44,7 @@ theorem move_ok (d : Nat) (u v : Principal) {s : State} {b : Abs} {O M : Nat} (h
     have ht' : t.burnHeight + 144 ≤ maxUint := by rw [pd.clock]; exact ht
     rcases hl.time with hf | hf
     · exact ⟨false, .inl rfl, unfrozen_run o (d + 4) u v hr (hf.imp (fun e => by rw [pd.var]; exact e) fun ⟨n, e1, e2⟩ => ⟨n, by rw [pd.var]; exact e1, by rw [pd.clock]; exact e2⟩) ht'⟩
-    · obtain ⟨r, t', e, ⟨c, rfl⟩, rfl⟩ := (frozen_run o (d + 4) u v hr).must ht'
+    · obtain ⟨r, t', e, ⟨c, rfl, -⟩, rfl⟩ := (frozen_run o (d + 4) u v hr).must ht'
       exact ⟨c, .inr hf, e⟩
   -- the MIA goes to the seller
   have hsend : t.clearMoved.ft mia "miamicoin" u + (b.pays x).1 ≤ maxUint ∧ tooMuchMoved t.clearMoved book mia "miamicoin" (b.pays x).1 = false := by

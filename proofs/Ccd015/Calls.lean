@@ -1,5 +1,6 @@
 import Ccd015.Claim
 import Ccd015.Token
+import Ccd015.Rules
 
 /-! # The sellers' calls: claim, claim-for, claim-many, deposit, withdraw, move -/
 namespace Ccd015
@@ -220,18 +221,23 @@ clar_stop "miamicoin-token-v2.transfer" "miamicoin-token-v2.burn"
 
 /-- How a call ends: with an error, which undoes everything, or with a state for which the property holds. -/
 def Ends (s : State) (r : Value) (s' : State) : Prop := (∃ e, r = .err e) ∧ s' = s ∨ Inv s'
+/-- The same for a call with the rules `P`: only if they hold, it ends without an error. -/
+def EndsBy (P : Prop) (s : State) (r : Value) (s' : State) : Prop := (∃ e, r = .err e) ∧ s' = s ∨ Inv s' ∧ P
+theorem EndsBy.ends {P : Prop} {s s' : State} {r : Value} (h : EndsBy P s r s') : Ends s r s' := h.imp id And.left
 
 theorem Inv.log {s : State} {v : Value} (h : Inv s) : Inv (s.log v) := by
   obtain ⟨b, O, M, h, hm⟩ := h
   exact ⟨b, O, M, ⟨h.rep, h.core, h.owed, h.stx, h.spent, h.par⟩, hm⟩
 
 theorem deposit_run (d : Nat) (u v : Principal) {s : State} (h : Inv s) (hu : u ≠ book) (pool a : Nat) :
-    (callN (world ++ o) (d + 6) false ⟨u, v, book⟩ book "deposit" [.uint pool, .uint a] s).Runs False (Ends s) := by
+    (callN (world ++ o) (d + 6) false ⟨u, v, book⟩ book "deposit" [.uint pool, .uint a] s).Runs False (EndsBy (∀ b, Rep s.var s.map b → DepositRules s b u pool a) s) := by
   obtain ⟨b, O, M, h, hm⟩ := h
   have key := settle_all o d u v h u
   obtain ⟨c1, h1⟩ := h.rep.paused
   have h2 := h.rep.par
   obtain ⟨n3, h3⟩ := h.rep.minDeposit
+  have w1 := h1
+  have w3 := h3
   simp only [clar_find] at key h1 h2 h3 ⊢
   cases c1
   case true => run_step [h1]; exact .inl ⟨⟨_, rfl⟩, rfl⟩
@@ -260,7 +266,7 @@ theorem deposit_run (d : Nat) (u v : Principal) {s : State} (h : Inv s) (hu : u 
     have key := transfer_run o (me := book) (d + 4) u v book a t
     simp only [clar_find] at key
     generalize hy : callN _ _ _ _ _ "transfer" _ _ = y
-    rcases Out.Runs.use hy key with ⟨r, t1, rfl, ⟨rfl, mv, -, -, hft⟩ | ⟨⟨e, rfl⟩, rfl, -⟩⟩ | ⟨⟨e, t, rfl⟩, -⟩
+    rcases Out.Runs.use hy key with ⟨r, t1, rfl, ⟨rfl, mv, -, hle, hft⟩ | ⟨⟨e, rfl⟩, rfl, -⟩⟩ | ⟨⟨e, t, rfl⟩, -⟩
     rotate_left
     · run_step; exact .inl ⟨⟨_, rfl⟩, rfl⟩
     · run_step; exact fun h => h
@@ -283,7 +289,9 @@ theorem deposit_run (d : Nat) (u v : Principal) {s : State} (h : Inv s) (hu : u 
     case inr => exact (h trivial).elim
     run_step
     have g' : Good t3 _ O' 0 M' := Good.release (a := 0) g hr3 e3
-    refine .inr (Inv.log ⟨_, O', M', g', ?_⟩)
+    refine .inr ⟨Inv.log ⟨_, O', M', g', ?_⟩, fun _ e => by
+      cases h.rep.unique e
+      exact ⟨⟨w1, c2⟩, c3, ⟨c4, c5, hle⟩, fun x e => (by rw [hx] at e; cases e), n3, w3, by simpa only [Abs.unsold, hx] using c7⟩⟩
     show M' + b'.unowned ≤ t3.ft mia "miamicoin" book
     rw [e4, e2, ft1]; omega
   | some x =>
@@ -313,7 +321,7 @@ theorem deposit_run (d : Nat) (u v : Principal) {s : State} (h : Inv s) (hu : u 
       by_cases c10 : x.pool = pool
       · subst c10
         generalize hy : callN _ _ _ _ _ "transfer" _ _ = y
-        rcases Out.Runs.use hy key with ⟨r, t1, rfl, ⟨rfl, mv, -, -, hft⟩ | ⟨⟨e, rfl⟩, rfl, -⟩⟩ | ⟨⟨e, t, rfl⟩, -⟩
+        rcases Out.Runs.use hy key with ⟨r, t1, rfl, ⟨rfl, mv, -, hle, hft⟩ | ⟨⟨e, rfl⟩, rfl, -⟩⟩ | ⟨⟨e, t, rfl⟩, -⟩
         rotate_left
         · run_step; exact .inl ⟨⟨_, rfl⟩, rfl⟩
         · run_step; exact fun h => h
@@ -336,12 +344,14 @@ theorem deposit_run (d : Nat) (u v : Principal) {s : State} (h : Inv s) (hu : u 
         case inr => exact (h trivial).elim
         run_step
         have g' : Good t3 _ O' 0 M' := Good.release (a := (b.pays x).2) g hr3 e3
-        refine .inr (Inv.log ⟨_, O', M', g', ?_⟩)
+        refine .inr ⟨Inv.log ⟨_, O', M', g', ?_⟩, fun _ e => by
+          cases h.rep.unique e
+          exact ⟨⟨w1, c2⟩, c3, ⟨c4, c5, by rw [← pd.ft]; exact hle⟩, fun y e => (by rw [hx] at e; cases e; exact ⟨hl, .inr c9⟩), n3, w3, by simpa only [Abs.unsold, hx, c9] using c7⟩⟩
         show M' + b'.unowned ≤ t3.ft mia "miamicoin" book
         rw [e4, e2, ft1, pd.ft]; omega
       · -- everything had sold, so another pool may be chosen
         generalize hy : callN _ _ _ _ _ "transfer" _ _ = y
-        rcases Out.Runs.use hy key with ⟨r, t1, rfl, ⟨rfl, mv, -, -, hft⟩ | ⟨⟨e, rfl⟩, rfl, -⟩⟩ | ⟨⟨e, t, rfl⟩, -⟩
+        rcases Out.Runs.use hy key with ⟨r, t1, rfl, ⟨rfl, mv, -, hle, hft⟩ | ⟨⟨e, rfl⟩, rfl, -⟩⟩ | ⟨⟨e, t, rfl⟩, -⟩
         rotate_left
         · run_step; exact .inl ⟨⟨_, rfl⟩, rfl⟩
         · run_step; exact fun h => h
@@ -367,7 +377,9 @@ theorem deposit_run (d : Nat) (u v : Principal) {s : State} (h : Inv s) (hu : u 
         case inr => exact (h trivial).elim
         run_step
         have g' : Good t3 _ O' 0 M' := Good.release (a := (b.pays x).2) g hr3 e3
-        refine .inr (Inv.log ⟨_, O', M', g', ?_⟩)
+        refine .inr ⟨Inv.log ⟨_, O', M', g', ?_⟩, fun _ e => by
+          cases h.rep.unique e
+          exact ⟨⟨w1, c2⟩, c3, ⟨c4, c5, by rw [← pd.ft]; exact hle⟩, fun y e => (by rw [hx] at e; cases e; exact ⟨hl, .inr c9⟩), n3, w3, by simpa only [Abs.unsold, hx, c9] using c7⟩⟩
         show M' + b'.unowned ≤ t3.ft mia "miamicoin" book
         rw [e4, e2, ft1, pd.ft]; omega
     · by_cases c6 : (b.pays x).1 + a ≤ maxUint
@@ -379,7 +391,7 @@ theorem deposit_run (d : Nat) (u v : Principal) {s : State} (h : Inv s) (hu : u 
       case neg => run_step [h3', c6, c7, c9]; exact .inl ⟨⟨_, rfl⟩, rfl⟩
       run_step [h3', c6, c7, c9]
       generalize hy : callN _ _ _ _ _ "transfer" _ _ = y
-      rcases Out.Runs.use hy key with ⟨r, t1, rfl, ⟨rfl, mv, -, -, hft⟩ | ⟨⟨e, rfl⟩, rfl, -⟩⟩ | ⟨⟨e, t, rfl⟩, -⟩
+      rcases Out.Runs.use hy key with ⟨r, t1, rfl, ⟨rfl, mv, -, hle, hft⟩ | ⟨⟨e, rfl⟩, rfl, -⟩⟩ | ⟨⟨e, t, rfl⟩, -⟩
       rotate_left
       · run_step; exact .inl ⟨⟨_, rfl⟩, rfl⟩
       · run_step; exact fun h => h
@@ -402,7 +414,9 @@ theorem deposit_run (d : Nat) (u v : Principal) {s : State} (h : Inv s) (hu : u 
       case inr => exact (h trivial).elim
       run_step
       have g' : Good t3 _ O' 0 M' := Good.release (a := (b.pays x).2) g hr3 e3
-      refine .inr (Inv.log ⟨_, O', M', g', ?_⟩)
+      refine .inr ⟨Inv.log ⟨_, O', M', g', ?_⟩, fun _ e => by
+        cases h.rep.unique e
+        exact ⟨⟨w1, c2⟩, c3, ⟨c4, c5, by rw [← pd.ft]; exact hle⟩, fun y e => (by rw [hx] at e; cases e; exact ⟨hl, .inl rfl⟩), n3, w3, by simpa only [Abs.unsold, hx] using c7⟩⟩
       show M' + b'.unowned ≤ t3.ft mia "miamicoin" book
       rw [e4, e2, ft1, pd.ft]; omega
 

@@ -7,21 +7,21 @@ set_option maxRecDepth 20000
 
 variable (o : World)
 
+/-- `is-frozen` says yes or no, and no only if there is no freeze. -/
 theorem frozen_run (d : Nat) (u v : Principal) {s : State} {b : Abs} (h : Rep s.var s.map b) :
-    (callN (world ++ o) (d + 1) false ⟨u, v, book⟩ book "is-frozen" [] s).Runs (s.burnHeight + 144 ≤ maxUint) fun r s' => (∃ x, r = .bool x) ∧ s' = s := by
+    (callN (world ++ o) (d + 1) false ⟨u, v, book⟩ book "is-frozen" [] s).Runs (s.burnHeight + 144 ≤ maxUint) fun r s' => (∃ x, r = .bool x ∧ (x = false → Unfrozen s)) ∧ s' = s := by
   obtain ⟨n, hn⟩ := h.closes
   obtain ⟨m, hm⟩ := h.epoch
-  simp only [clar_find] at *
+  have w1 := hn
+  have w2 := hm
+  simp only [clar_find] at hn hm ⊢
   by_cases c0 : 0 < m
-  case neg => run_step [hm, c0]; exact ⟨⟨_, rfl⟩, rfl⟩
+  case neg => run_step [hm, c0]; exact ⟨⟨_, rfl, fun _ => .inl (by rw [w2, Nat.eq_zero_of_not_pos c0])⟩, rfl⟩
   by_cases c1 : s.burnHeight + 144 ≤ maxUint
   case neg => run_step [hn, hm, c0, c1]; exact c1
   by_cases c2 : n ≤ s.burnHeight + 144
-  · run_step [hn, hm, c0, c1, c2]; exact ⟨⟨_, rfl⟩, rfl⟩
-  · run_step [hn, hm, c0, c1, c2]; exact ⟨⟨_, rfl⟩, rfl⟩
-
-/-- No freeze now: no epoch has started, or the window closes in more than 144 Bitcoin blocks. -/
-def Unfrozen (s : State) : Prop := s.var book "epoch" = some (.uint 0) ∨ ∃ n, s.var book "closes-at" = some (.uint n) ∧ s.burnHeight + 144 < n
+  · run_step [hn, hm, c0, c1, c2]; exact ⟨⟨_, rfl, fun e => by cases e⟩, rfl⟩
+  · run_step [hn, hm, c0, c1, c2]; exact ⟨⟨_, rfl, fun _ => .inr ⟨n, w1, Nat.not_le.1 c2⟩⟩, rfl⟩
 
 theorem unfrozen_run (d : Nat) (u v : Principal) {s : State} {b : Abs} (h : Rep s.var s.map b) (hf : Unfrozen s) (ht : s.burnHeight + 144 ≤ maxUint) :
     callN (world ++ o) (d + 1) false ⟨u, v, book⟩ book "is-frozen" [] s = .ok (.bool false) s := by
@@ -46,10 +46,11 @@ theorem closeAs_abort (p as s e s') : (∃ i, closeAsContract p as s (.abort e s
     · exact .inr ⟨_, rfl⟩
 
 theorem withdraw_run (d : Nat) (u v : Principal) {s : State} (h : Inv s) (a : Nat) :
-    (callN (world ++ o) (d + 6) false ⟨u, v, book⟩ book "withdraw" [.uint a] s).Runs False (Ends s) := by
+    (callN (world ++ o) (d + 6) false ⟨u, v, book⟩ book "withdraw" [.uint a] s).Runs False (EndsBy (∀ b, Rep s.var s.map b → ∃ x, MayLeave s b u x a) s) := by
   obtain ⟨b, O, M, h, hm⟩ := h
   have key := settle_all o d u v h u
   obtain ⟨n3, h3⟩ := h.rep.minDeposit
+  have w3 := h3
   simp only [clar_find] at key h3 ⊢
   by_cases c1 : 0 < a
   case neg => run_step [c1]; exact .inl ⟨⟨_, rfl⟩, rfl⟩
@@ -80,18 +81,22 @@ theorem withdraw_run (d : Nat) (u v : Principal) {s : State} (h : Inv s) (a : Na
     obtain ⟨c2, h2⟩ := hr.paused
     have h3' : t.var book "min-deposit" = some (.uint n3) := by rw [pd.var]; exact h3
     have key := frozen_run o (d + 4) u v hr
+    have w2 := h2
     simp only [clar_find] at h2 h3' key
     cases c2
-    case' true => run_step [h2]
+    case' true =>
+      have time : s.var book "paused" = some (.bool true) ∨ Unfrozen s := .inl (by rw [← pd.var]; exact w2)
+      run_step [h2]
     case' false =>
       run_step [h2]
       generalize hf : callN _ _ _ _ _ "is-frozen" _ _ = y
-      rcases Out.Runs.use hf key with ⟨r, t', rfl, ⟨c4, rfl⟩, ht⟩ | ⟨⟨e, t', rfl⟩, -⟩
+      rcases Out.Runs.use hf key with ⟨r, t', rfl, ⟨c4, rfl, free⟩, ht⟩ | ⟨⟨e, t', rfl⟩, -⟩
       case inr => run_step; exact fun h => h
       rw [ht]
       cases c4
       case true => run_step; exact .inl ⟨⟨_, rfl⟩, rfl⟩
       clear hf key
+      have time : s.var book "paused" = some (.bool true) ∨ Unfrozen s := .inr ((free rfl).same pd.var pd.clock)
       run_step
     all_goals
       by_cases c3 : a ≤ (b.pays x).1
@@ -137,7 +142,7 @@ theorem withdraw_run (d : Nat) (u v : Principal) {s : State} (h : Inv s) (a : Na
         case inr => exact (h trivial).elim
         run_step
         have g' : Good t3 _ O' 0 M' := Good.release (a := (b.pays x).2) g hr3 e3
-        refine .inr (Inv.log ⟨_, O', M', g', ?_⟩)
+        refine .inr ⟨Inv.log ⟨_, O', M', g', ?_⟩, fun _ e => by cases h.rep.unique e; exact ⟨x, hx, hl, c1, c3, .inl (by omega), time⟩⟩
         show M' + b'.unowned ≤ t3.ft mia "miamicoin" book
         rw [e4, e2]; show _ ≤ t1.ft mia "miamicoin" book; rw [ft1, pd.ft]; omega
       · by_cases c7 : n3 ≤ (b.pays x).1 - a
@@ -176,16 +181,17 @@ theorem withdraw_run (d : Nat) (u v : Principal) {s : State} (h : Inv s) (a : Na
         case inr => exact (h trivial).elim
         run_step
         have g' : Good t3 _ O' 0 M' := Good.release (a := (b.pays x).2) g hr3 e3
-        refine .inr (Inv.log ⟨_, O', M', g', ?_⟩)
+        refine .inr ⟨Inv.log ⟨_, O', M', g', ?_⟩, fun _ e => by cases h.rep.unique e; exact ⟨x, hx, hl, c1, c3, .inr ⟨n3, w3, c7⟩, time⟩⟩
         show M' + b'.unowned ≤ t3.ft mia "miamicoin" book
         rw [e4, e2]; show _ ≤ t1.ft mia "miamicoin" book; rw [ft1, pd.ft]; omega
 
 /-- A `move` sends the MIA to its owner and takes it back, so the book has as much as before. -/
 theorem move_run (d : Nat) (u v : Principal) {s : State} (h : Inv s) (pool : Nat) :
-    (callN (world ++ o) (d + 6) false ⟨u, v, book⟩ book "move" [.uint pool] s).Runs False (Ends s) := by
+    (callN (world ++ o) (d + 6) false ⟨u, v, book⟩ book "move" [.uint pool] s).Runs False (EndsBy (∀ b, Rep s.var s.map b → ∃ x, MoveRules s b u x pool) s) := by
   obtain ⟨b, O, M, h, hm⟩ := h
   have key := settle_all o d u v h u
   obtain ⟨c1, h1⟩ := h.rep.paused
+  have w1 := h1
   simp only [clar_find] at key h1 ⊢
   cases c1
   case true => run_step [h1]; exact .inl ⟨⟨_, rfl⟩, rfl⟩
@@ -223,7 +229,7 @@ theorem move_run (d : Nat) (u v : Principal) {s : State} (h : Inv s) (pool : Nat
     · run_step [c3, c4]; exact .inl ⟨⟨_, rfl⟩, rfl⟩
     run_step [c3, c4]
     generalize hf : callN _ _ _ _ _ "is-frozen" _ _ = y
-    rcases Out.Runs.use hf key with ⟨r, t', rfl, ⟨c5, rfl⟩, ht⟩ | ⟨⟨e, t', rfl⟩, -⟩
+    rcases Out.Runs.use hf key with ⟨r, t', rfl, ⟨c5, rfl, free⟩, ht⟩ | ⟨⟨e, t', rfl⟩, -⟩
     case inr => run_step; exact fun h => h
     rw [ht]
     clear hf key
@@ -280,7 +286,9 @@ theorem move_run (d : Nat) (u v : Principal) {s : State} (h : Inv s) (pool : Nat
       case inr => exact (h trivial).elim
       run_step
       have g' : Good t4 _ O' 0 M' := Good.release (a := (b.pays x).2) g hr3 e3
-      refine .inr (Inv.log ⟨_, O', M', g', ?_⟩)
+      refine .inr ⟨Inv.log ⟨_, O', M', g', ?_⟩, fun _ e => by
+        cases h.rep.unique e
+        exact ⟨x, hx, w1, ⟨c2, Ne.symm c4⟩, hl, c3, by first | exact .inr c6 | exact .inl ((free rfl).same pd.var pd.clock)⟩⟩
       show M' + b'.unowned ≤ t4.ft mia "miamicoin" book
       rw [e4, e2, ft2]; show _ ≤ t1.ft mia "miamicoin" book + _; rw [ft1, pd.ft] at *; omega
 end Ccd015

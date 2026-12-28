@@ -12,18 +12,6 @@ open Clarity
 set_option maxRecDepth 20000
 variable (o : World)
 
-/-- What `withdraw` of `a` micro-MIA asks for, from the seller `q` with the position `x`. -/
-structure MayLeave (s : State) (b : Abs) (q : Principal) (x : Pos) (a : Nat) : Prop where
-  pos : b.pos q = some x
-  /-- At most 50 fills behind. -/
-  near : b.left x = 0
-  some : 0 < a
-  most : a ≤ (b.pays x).1
-  /-- What stays is nothing, or at least the minimum deposit. -/
-  rest : a = (b.pays x).1 ∨ ∃ m, s.var book "min-deposit" = .some (.uint m) ∧ m ≤ (b.pays x).1 - a
-  /-- The book is paused, or not frozen. -/
-  time : s.var book "paused" = .some (.bool true) ∨ Unfrozen s
-
 /-- The MIA that the book sends arrives. -/
 theorem mia_sent {t : State} (hb : Balanced t) {a : Nat} {q : Principal} (hq : q ≠ book) (ha : a ≤ t.ft mia "miamicoin" book) :
     t.clearMoved.ft mia "miamicoin" q + a ≤ maxUint ∧ tooMuchMoved t.clearMoved book mia "miamicoin" a = false := by

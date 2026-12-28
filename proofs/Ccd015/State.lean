@@ -30,6 +30,24 @@ structure Rep (var : Principal → String → Option Value) (map : Principal →
   bought : ∃ n, var book "total-bought-mia" = some (.uint n)
   burned : ∃ n, var book "total-unowned-burned" = some (.uint n)
 
+/-- Storage holds only one set of records. -/
+theorem Rep.unique {v m} {b b' : Abs} (h : Rep v m b) (h' : Rep v m b') : b = b' := by
+  have pool : b.pool = b'.pool := funext fun p => by
+    have := (h.pool p).symm.trans (h'.pool p)
+    cases e : b.pool p <;> cases e' : b'.pool p <;> simp only [e, e', Option.map_none, Option.map_some, reduceCtorEq, Option.some.injEq] at this ⊢
+    rename_i x y; cases x; cases y; simp only [Pool.value, Value.tuple.injEq, List.cons.injEq, Prod.mk.injEq, Value.uint.injEq, true_and, and_true] at this; simp [this]
+  have fill : b.fill = b'.fill := funext fun p => funext fun i => by
+    have := (h.fill p i).symm.trans (h'.fill p i)
+    cases e : b.fill p i <;> cases e' : b'.fill p i <;> simp only [e, e', Option.map_none, Option.map_some, reduceCtorEq, Option.some.injEq] at this ⊢
+    rename_i x y; cases x; cases y; simp only [Fill.value, Value.tuple.injEq, List.cons.injEq, Prod.mk.injEq, Value.uint.injEq, true_and, and_true] at this; simp [this]
+  have pos : b.pos = b'.pos := funext fun q => by
+    have := (h.pos q).symm.trans (h'.pos q)
+    cases e : b.pos q <;> cases e' : b'.pos q <;> simp only [e, e', Option.map_none, Option.map_some, reduceCtorEq, Option.some.injEq] at this ⊢
+    rename_i x y; cases x; cases y; simp only [Pos.value, Value.tuple.injEq, List.cons.injEq, Prod.mk.injEq, Value.uint.injEq, true_and, and_true] at this; simp [this]
+  have o := h.owed.symm.trans h'.owed; have t := h.spent.symm.trans h'.spent; have u := h.unowned.symm.trans h'.unowned; have p := h.par.symm.trans h'.par
+  simp only [Option.some.injEq, Value.uint.injEq] at o t u p
+  cases b; cases b'; simp_all
+
 /-- **What is kept.** `O` uSTX is owed to sellers and `pend` has been paid but not yet taken off `owed-ustx`; the pools have `M` micro-MIA.
 The book holds the STX it owes. -/
 structure Good (s : State) (b : Abs) (O pend M : Nat) : Prop where
