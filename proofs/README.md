@@ -74,12 +74,15 @@ anything, other contracts were deployed, and time passed.
 ## Where the model differs from the chain
 
 - **Cost** isn't modelled. That a claim over 50 fills, or a `clear` over 50 pools, fits a block is measured in the tests, not proved here.
+- **Post-conditions** aren't modelled. `move` sends the MIA to the seller and straight back, so a wallet transaction in deny mode needs a post-condition for that MIA. Without it the transaction fails,
+  although `move` itself returns `ok`.
 - The book is at the placeholder address `SP000000000000000000002Q6VF78`, with the vault and the developer pay next to it, because it isn't deployed yet.
 - The model is lean-clarity's reading of Clarity. [Its own list](https://github.com/jakob-btc/lean-clarity/blob/v0.4.0/docs/model.md) says what is tested against the real VM, and what is left out.
 - If the call depth that a theorem is given runs out, the run is "stuck" and says nothing. The payment theorem holds for every depth from 6 on.
 
 ## What isn't proved
 
+- That `claim-many` succeeds. It keeps every seller covered, and `claim-for` for each seller is proved to pay.
 - That the price of `clear` is the right one, beyond its cost being within the budget.
 - That the vault sells at a good price, so what the checks on the oracle price and the floors are worth. Nor that the market gives back what the vault placed there.
 - That the vault's settings stay within their limits, or that the DAO chooses good ones.
