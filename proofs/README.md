@@ -29,7 +29,7 @@ anything, other contracts were deployed, and time passed.
 ## What is assumed
 
 - **Sizes** (`Small`), for the payment theorem only: the seller's position, the pool's MIA before each fill, the STX of each fill, and the number of fills are below 10^19. In millionths, that is
-  10 trillion MIA or STX, about 1,800 times all MIA there is. "Cover" needs no such limit: if a number is too large, the call aborts and changes nothing.
+  10 trillion MIA or STX, over 1,000 times the most that the tests use (8 billion MIA). "Cover" needs no such limit: if a number is too large, the call aborts and changes nothing.
 - **The token** is the deployed `miamicoin-token-v2`, and the DAO core is the deployed `base-dao`. Both sources are in `mainnet/`. Nothing is assumed of any other contract, including the vault, the
   developer pay and the treasuries.
 - **The sender** of a transaction is never the book. A contract can't sign one.
