@@ -2,7 +2,7 @@
 
 Lean 4 proofs about the book (`ccd015-redemption-book-mia-stx.clar`), the developer pay (`ccd015-dev-pay-mia.clar`) and the swap vault (`ccd016-swap-vault-mia-v2.clar`) in
 `contracts/extensions`, made with [lean-clarity](https://github.com/jakob-btc/lean-clarity) 0.4.0. Lean reads the Clarity source itself when it builds, so a change to a contract makes the proofs
-run again on the new code. `sha256` of the book's source that they were written for: `7f7765f56cf705b08738…`.
+run again on the new code. `sha256` of the book's source that they were written for: `a66563d6b4a2ce7450ea…`.
 
 ```sh
 cd proofs && lake build
@@ -60,7 +60,7 @@ anything, other contracts were deployed, and time passed.
 - **Sizes** (`Small`), for payment, leaving, deposits and moves: the seller's position, the pool's MIA before each fill, the STX of each fill, and the number of fills are below 10^19. In millionths, that is
   10 trillion MIA or STX, over 1,000 times the most that the tests use (8 billion MIA). For a deposit and a move, the new pool's count of sellers is below 10^19 too. "Cover" needs no such limit: if a number is too large, the call aborts and changes nothing.
   `clear` has its own limits (`Sizes`): par and the supplies of MIA and STX are at most 10^19, and the counters and the clock at most 10^38.
-- **The vault is there** (`VaultUp`), for `clear`: the vault and the market are deployed, and the vault's sBTC fits 128 bits.
+- **The vault is there** (`VaultUp`), for `clear`: the vault and the market are deployed (so the vault's settings and its batch clock have values), and the vault's sBTC fits 128 bits.
 - **The token** is the deployed `miamicoin-token-v2`, and the DAO core is the deployed `base-dao`. For payment, cover, leaving, deposits and moves, nothing is assumed of any other contract, including the vault, the
   developer pay and the treasuries.
 - **For `clear`, the developer pay and the vault**, the contracts that they call are the deployed ones too: sBTC, the Jing market v6-5 and its RFQ desk, the DIA and Pyth Lazer oracles, and the rewards

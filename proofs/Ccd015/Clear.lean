@@ -54,39 +54,43 @@ theorem state_run (d : Nat) (u v : Principal) {s : State} {b : Abs} (h : Rep s.v
 
 clar_stop "ccd015-redemption-book-mia-stx.get-pool-state"
 
-theorem mia_run (d : Nat) (u v : Principal) {s : State} {b : Abs} (h : Rep s.var s.map b) (p : Nat) :
-    callN (world ++ o) (d + 2) false ⟨u, v, book⟩ book "get-pool-mia" [.uint p] s = .ok (.uint (b.now p).mia) s := by
+/-- What `clear` reads of the pool `p`, once for both walks: its number and its state. -/
+def entry (b : Abs) (p : Nat) : Value := .tuple [("pool", .uint p), ("state", (b.now p).value)]
+
+theorem entry_run (d : Nat) (u v : Principal) {s : State} {b : Abs} (h : Rep s.var s.map b) (p : Nat) :
+    callN (world ++ o) (d + 2) false ⟨u, v, book⟩ book "get-pool-entry" [.uint p] s = .ok (entry b p) s := by
   have key := state_run o d u v h p
   simp only [clar_find] at *
   run_step
   generalize hy : callN _ _ _ _ _ _ _ _ = y
   obtain rfl := hy.symm.trans key
-  run_step [Pool.value]
+  run_step [entry]
+
+theorem entries_run (d : Nat) (u v : Principal) {s : State} {b : Abs} (h : Rep s.var s.map b) : ∀ ps : List Nat,
+    mapVals (callN (world ++ o) (d + 2)) ⟨u, v, book⟩ "get-pool-entry" (ps.map fun p => [.uint p]) s = .ok (ps.map (entry b)) s
+  | [] => rfl
+  | p :: ps => by simp only [List.map_cons, mapVals, entry_run o d u v h p, entries_run d u v h ps, bind_ok]
 
 theorem sellable_run (d : Nat) (u v : Principal) (m : Nat) (s : State) :
     callN (world ++ o) (d + 1) false ⟨u, v, book⟩ book "sellable" [.uint m] s = .ok (.uint (sellN m)) s := by
   simp only [clar_find]
   by_cases c : m < 1000000 <;> run_step [c, sellN]
 
-clar_stop "ccd015-redemption-book-mia-stx.get-pool-mia" "ccd015-redemption-book-mia-stx.sellable"
+clar_stop "ccd015-redemption-book-mia-stx.get-pool-entry" "ccd015-redemption-book-mia-stx.sellable"
 
 theorem find_step (d : Nat) (u v : Principal) {s : State} {b : Abs} (h : Rep s.var s.map b) (B par p : Nat) (a : Found) :
-    (callN (world ++ o) (d + 3) false ⟨u, v, book⟩ book "find-step" [.uint p, a.value B par] s).Runs
+    (callN (world ++ o) (d + 3) false ⟨u, v, book⟩ book "find-step" [entry b p, a.value B par] s).Runs
       (par * 10000 ≤ maxUint ∧ a.cum + sellN (b.now p).mia ≤ maxUint ∧ (a.cum + sellN (b.now p).mia) * priceN par p ≤ maxUint)
       fun r s' => s' = s ∧ r = (a.step B (sellN (b.now p).mia) (priceN par p) p).value B par := by
-  have k1 := mia_run o d u v h p
   have k2 := fun s => sellable_run o (d + 1) u v (b.now p).mia s
   have k3 := price_run o (d + 1) u v par p s
   generalize hq : sellN (b.now p).mia = q at *
   generalize hw : priceN par p = w at *
   obtain ⟨cum, level, fill, done⟩ := a
-  simp only [Found.value, clar_find] at *
+  simp only [Found.value, entry, Pool.value, clar_find] at *
   generalize hv : (match level with | none => Value.none | some l => Value.some (.uint l)) = lv
   have ht : Shape.uint.opt.holds lv = true := by subst hv; cases level <;> rfl
   run_step [ht]
-  generalize hy : callN _ _ _ _ _ "get-pool-mia" _ _ = y
-  obtain rfl := hy.symm.trans k1
-  run_step
   generalize hy : callN _ _ _ _ _ "sellable" _ _ = y
   obtain rfl := hy.symm.trans (k2 _)
   run_step
@@ -141,7 +145,7 @@ def FindFits (b : Abs) (par cum : Nat) (ps : List Nat) : Prop :=
   par * 10000 ≤ maxUint ∧ ∃ N, cum + (ps.map fun p => sellN (b.now p).mia).sum ≤ N ∧ N ≤ maxUint ∧ N * par ≤ maxUint
 
 theorem find_fold (d : Nat) (u v : Principal) {s : State} {b : Abs} (h : Rep s.var s.map b) (B par : Nat) : ∀ (ps : List Nat) (a : Found),
-    (foldVals (callN (world ++ o) (d + 3)) ⟨u, v, book⟩ "find-step" (ps.map .uint) (a.value B par) s).Runs (FindFits b par a.cum ps)
+    (foldVals (callN (world ++ o) (d + 3)) ⟨u, v, book⟩ "find-step" (ps.map (entry b)) (a.value B par) s).Runs (FindFits b par a.cum ps)
       fun r s' => s' = s ∧ r = (find B (fun p => sellN (b.now p).mia) (priceN par) ps a).value B par
   | [], a => ⟨rfl, rfl⟩
   | p :: ps, a => by
@@ -158,21 +162,29 @@ theorem find_fold (d : Nat) (u v : Principal) {s : State} {b : Abs} (h : Rep s.v
       simp only [List.map_cons, List.sum_cons] at h2
       exact hn ⟨h1, by omega, Nat.le_trans (Nat.mul_le_mul (by omega) (priceN_le par p)) h4⟩
 
+/-- The pools as `clear` reads them have the type that `find-level` asks for. -/
+theorem entries_fit (b : Abs) {t : Shape} (ht : ∀ p, t.holds (entry b p) = true) : ∀ ps : List Nat, t.holdsAll (ps.map (entry b)) = true
+  | [] => rfl
+  | p :: ps => by simp only [List.map_cons, Shape.holdsAll, ht p, entries_fit b ht ps, Bool.and_self]
+
 theorem level_run (d : Nat) (u v : Principal) {s : State} {b : Abs} (h : Rep s.var s.map b) (budget : Nat) :
-    (callN (world ++ o) (d + 4) false ⟨u, v, book⟩ book "find-level" [.uint budget] s).Runs (budget * 100000000 ≤ maxUint ∧ FindFits b b.par 0 pools) fun r s' => s' = s ∧
+    (callN (world ++ o) (d + 4) false ⟨u, v, book⟩ book "find-level" [.uint budget, .list (pools.map (entry b))] s).Runs (budget * 100000000 ≤ maxUint ∧ FindFits b b.par 0 pools) fun r s' => s' = s ∧
       ∃ B, B ≤ budget * 100000000 ∧ r = (find B (fun p => sellN (b.now p).mia) (priceN b.par) pools ⟨0, none, 0, false⟩).value B b.par := by
   have h1 := h.par
   have key := fun B => find_fold o d u v h B b.par pools ⟨0, none, 0, false⟩
-  simp only [clar_find] at h1 key ⊢
+  have fit := entries_fit b (t := .field "pool" .uint (.field "state" (.field "fills" .uint (.field "mia" .uint (.field "owed" .uint (.field "sellers" .uint .nil)))) .nil)) (fun p => rfl) pools
+  have len : (pools.map (entry b)).length ≤ 50 := by simp [pools]
+  generalize pools.map (entry b) = es at *
+  simp only [clar_find] at h1 key fit ⊢
   by_cases c : budget < 1000000
-  · run_step [c, h1, ↓stopFold]
+  · run_step [c, h1, fit, len, ↓stopFold]
     generalize hy : foldVals _ _ _ _ _ _ = y
     rcases Out.Runs.use hy (key 0) with ⟨r, t, rfl, rfl, rfl⟩ | ⟨⟨e, t, rfl⟩, hn⟩
     · run_step; exact ⟨rfl, 0, Nat.zero_le _, rfl⟩
     · run_step; exact fun h => hn h.2
   · by_cases c2 : budget * 100000000 ≤ maxUint
-    case neg => run_step [c, h1, c2]; exact fun h => c2 h.1
-    run_step [c, h1, c2, ↓stopFold]
+    case neg => run_step [c, h1, c2, fit, len]; exact fun h => c2 h.1
+    run_step [c, h1, c2, fit, len, ↓stopFold]
     generalize hy : foldVals _ _ _ _ _ _ = y
     rcases Out.Runs.use hy (key (budget * 100000000)) with ⟨r, t, rfl, rfl, rfl⟩ | ⟨⟨e, t, rfl⟩, hn⟩
     · run_step; exact ⟨rfl, _, Nat.le_refl _, rfl⟩
@@ -207,19 +219,15 @@ def FillFits (b : Abs) (p f price a x : Nat) : Prop :=
 
 /-- One pool of the clear. -/
 theorem fill_step (d : Nat) (u v : Principal) {s : State} {b : Abs} (h : Rep s.var s.map b) (l fill price a x p : Nat) (hf : p = l → fill ≤ (b.now p).mia) :
-    (callN (world ++ o) (d + 2) false ⟨u, v, book⟩ book "fill-step" [.uint p, soldValue l fill price a x] s).Runs (FillFits b p (sold (fun p => sellN (b.now p).mia) l fill p) price a x)
+    (callN (world ++ o) (d + 2) false ⟨u, v, book⟩ book "fill-step" [entry b p, soldValue l fill price a x] s).Runs (FillFits b p (sold (fun p => sellN (b.now p).mia) l fill p) price a x)
       fun r s' => ∃ f, f = sold (fun p => sellN (b.now p).mia) l fill p ∧ r = soldValue l fill price (a + f) (x + f * price / 100000000) ∧
         (if f = 0 then s' = s else Rep s'.var s'.map (b.sell p f (f * price / 100000000)) ∧ s'.stx = s.stx ∧ OnlyMaps s s') := by
-  have k1 := state_run o d u v h p
   have k2 := fun s => sellable_run o d u v (b.now p).mia s
   have k3 := fun f x hf => fill_run o d u v h p f x hf
-  simp only [soldValue, clar_find] at *
+  simp only [soldValue, entry, Pool.value, clar_find] at *
   by_cases c1 : p < l
   · run_step [c1]; exact ⟨0, by simp [sold, c1], by simp, rfl⟩
   run_step [c1]
-  generalize hy : callN _ _ _ _ _ "get-pool-state" _ _ = y
-  obtain rfl := hy.symm.trans k1
-  run_step [Pool.value]
   generalize hy : callN _ _ _ _ _ "sellable" _ _ = y
   obtain rfl := hy.symm.trans (k2 _)
   by_cases c2 : p = l
@@ -271,7 +279,7 @@ def FillsFit (b : Abs) (q : Nat → Nat) (l fill price a x : Nat) (ps : List Nat
 /-- **The whole clear**: the pools `ps` sell what `sold` says, one after the other, and every pool stays covered. -/
 theorem fill_fold (d : Nat) (u v : Principal) (l fill price : Nat) (q : Nat → Nat) : ∀ (ps : List Nat) (s : State) (b : Abs) (O M a x : Nat),
     Rep s.var s.map b → Core b O M → ps.Pairwise (fun x y => y < x) → (∀ p ∈ ps, sellN (b.now p).mia = q p) → (l ∈ ps → fill ≤ (b.now l).mia) →
-    (foldVals (callN (world ++ o) (d + 2)) ⟨u, v, book⟩ "fill-step" (ps.map .uint) (soldValue l fill price a x) s).Runs (FillsFit b q l fill price a x ps)
+    (foldVals (callN (world ++ o) (d + 2)) ⟨u, v, book⟩ "fill-step" (ps.map (entry b)) (soldValue l fill price a x) s).Runs (FillsFit b q l fill price a x ps)
       fun r s' => ∃ b', r = soldValue l fill price (a + (ps.map (sold q l fill)).sum) (x + (ps.map (paid q l fill price)).sum) ∧ Rep s'.var s'.map b' ∧
         Core b' (O + (ps.map (paid q l fill price)).sum) (M - (ps.map (sold q l fill)).sum) ∧ s'.stx = s.stx ∧ OnlyMaps s s' ∧
         b'.owed = b.owed ∧ b'.spent = b.spent ∧ b'.unowned = b.unowned ∧ b'.par = b.par
@@ -315,6 +323,7 @@ theorem fill_fold (d : Nat) (u v : Principal) (l fill price : Nat) (q : Nat → 
       have other : ∀ p' ∈ ps, (b.sell p f (f * price / 100000000)).now p' = b.now p' := by
         intro p' hp; have := ho'.1 p' hp
         simp only [Abs.now, Abs.sell]; rw [ite_eq_right (by omega)]
+      rw [show ps.map (entry b) = ps.map (entry (b.sell p f (f * price / 100000000))) from List.map_congr_left fun p' hp => by simp only [entry, other p' hp]]
       have := fill_fold d u v l fill price q ps t _ _ _ (a + f) (x + f * price / 100000000) hr hc' ho'.2
         (fun p' hp => by rw [other p' hp]; exact hq p' (.tail _ hp)) fun hp => by rw [other l hp]; exact hl (.tail _ hp)
       have rest := rest _ other

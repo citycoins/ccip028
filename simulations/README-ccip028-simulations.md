@@ -8,7 +8,7 @@
 
 Every run forks the Stacks mainnet tip on [stxer](https://stxer.xyz), deploys the repository's
 developer pay, vault, book and proposal, in that order (checked against [`tests/source-hashes.json`](../tests/source-hashes.json):
-developer pay `c18afc9f…`, vault `3cdbd6bd…`, book `7f7765f5…`, proposal `f2a19e0d…`) and moves no real funds. The vault
+developer pay `43285f0d…`, vault `d4f6c546…`, book `a66563d6…`, proposal `f2a19e0d…`) and moves no real funds. The vault
 runs against the LIVE Jing stack it binds: `markets-sbtc-stx-jing-v6-5` and
 `swap-router-sbtc-stx-jing-v6-1` (deployed bytes pinned; nothing of Jing is redeployed).
 
@@ -32,8 +32,9 @@ executed through the real DAO), `_vault-live-v6-5.mjs` / `_jing-live-v6-5.mjs` (
 The book now keeps one record per fill instead of P and S (`e5d148e9…`, see the
 [spec](../SPEC-ccd015-pool-book.md)), so its eight runs were repeated: **682/682 checks**. The vault runs
 below were not; the vault is unchanged. The result files in `results/` are still those of the 2026-12-21
-runs. Since then only comments changed in the four contracts (the book is now `7f7765f5…`); the
-code that ran is the same.
+runs. Since then the contracts changed in comments and formatting, and `clear` and `fuel-fair-book`
+read less (book `a66563d6…`, vault `d4f6c546…`, developer pay `43285f0d…`). In the local tests the
+results are the same; these runs were not repeated for it.
 
 | Flow | Checks | Mainnet fork |
 | --- | --- | --- |

@@ -53,8 +53,8 @@ test('pool book costs: a clear of all 50 pools and a claim-many of 50 stay under
   const full = w.ok(w.call('clear'));
   assert.equal(cvToString(full.result).includes(`(acquired u${50n * Q})`), true);
   assert.ok(share(full) < 2, `clear ${share(full)}%`);
-  // par is read once per walk, not once per pool
-  assert.ok(full.costs.total.readCount < 250 && full.costs.total.writeCount < 120);
+  // each pool is read once, for both walks, and par once per walk
+  assert.ok(full.costs.total.readCount < 200 && full.costs.total.writeCount < 120, `${full.costs.total.readCount} reads`);
   const claims = w.ok(w.call('claim-many', [w.owners]));
   assert.ok(share(claims) < 2, `claim-many ${share(claims)}%`);
   // owed-ustx is read and written once for the batch, not once per seller
@@ -73,6 +73,17 @@ test('pool book costs: a clear of all 50 pools and a claim-many of 50 stay under
   e.close();
   const empty = e.ok(e.call('clear'));
   assert.ok(share(empty) < 1, `empty clear ${share(empty)}%`);
+});
+
+// The market's source alone is over 90 KB, and a call reads all of it. Without a batch there
+// is nothing to close, so the vault doesn't ask the market whether it is empty.
+test('a clear that pulls in the vault\'s STX makes no market call while no batch is open', async function () {
+  const w = await fiftyPools();
+  w.ok(w.sim.transferSTX((20n * Q * w.par) / PS, `${w.sim.deployer}.ccd016-swap-vault-mia-v2`, w.sim.deployer));
+  w.close();
+  const cleared = w.ok(w.call('clear'));
+  assert.ok((cleared.result as any).value.value.acquired.value > 0n);
+  assert.ok(cleared.costs.total.readLength < 90_000, `${cleared.costs.total.readLength} bytes read`);
 });
 
 // A claim reads one record per fill the seller missed, at most 50 per call. The

@@ -67,7 +67,7 @@ theorem clear_rest_refused (d : Nat) (u v : Principal) (x : Bool) (s0 : State) {
   generalize hy : callN _ _ _ _ _ "get-budget" _ _ = y
   obtain rfl := hy.symm.trans k1
   cases c1
-  case true => run_step [h1]; exact ⟨⟨_, rfl⟩, rfl⟩
+  case true => run_step [h1, h2]; exact ⟨⟨_, rfl⟩, rfl⟩
   by_cases c2 : 0 < n2
   case neg => run_step [h1, h2, c2]; exact ⟨⟨_, rfl⟩, rfl⟩
   by_cases c3 : n3 ≤ s.burnHeight

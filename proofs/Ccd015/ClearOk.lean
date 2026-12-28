@@ -30,17 +30,16 @@ structure Counters (s : State) (b : Abs) : Prop where
 theorem big : 10 ^ 38 + 10 ^ 19 + 10 ^ 19 ≤ maxUint := by decide
 
 theorem clear_end_ok (d : Nat) (u v : Principal) (s0 : State) {s : State} {b : Abs} {O S M A : Nat} (h : Sold s b O S M A) (hc : Counters s b) (hA : A ≤ 10 ^ 19) (hS : S ≤ 10 ^ 19)
-    (hU : b.unowned ≤ 10 ^ 19) {bought closed : Nat} (h2 : bought ≤ 10 ^ 38) (h4 : closed ≤ 10 ^ 38) (dev burned l fill price B par : Nat) (a : Found) (budget : Nat) (x : Bool) {D : Nat}
-    (hcap : s.ft mia "miamicoin" devPay + min bought CAP = D + min (bought + A) CAP) :
+    (hU : b.unowned ≤ 10 ^ 19) {bought closed : Nat} (h2 : bought ≤ 10 ^ 38) (h4 : closed ≤ 10 ^ 38) (dev burned l fill price B par : Nat) (a : Found) (budget : Nat) (x : Bool) (next : Nat) (es : Value) {D : Nat}
+    (hcap : s.ft mia "miamicoin" devPay + min bought CAP = D + min (bought + A) CAP) (hnext : next = s.burnHeight + 1008) :
     (closeCall .pub s0 (eval ⟨callN (world ++ o) (d + 5), (world ++ o).fit⟩ ⟨u, v, book⟩
-      (clearEnv dev burned b.unowned bought closed S A (soldValue l fill price A S) (a.value B par) budget x) clearEnd s)).Runs True (Cleared closed bought D) := by
-  obtain ⟨n3, h3⟩ := h.rep.closes
+      (clearEnv dev burned b.unowned bought closed S A (soldValue l fill price A S) (a.value B par) budget x next es) clearEnd s)).Runs True (Cleared closed bought D) := by
+  subst hnext
   obtain ⟨n5, h5⟩ := h.rep.burned
   have b5 := hc.burned _ h5
   have big := big
   have q1 := h.spent
   have q2 := hc.spent
-  have q3 := hc.clock
   have h7 := h.rep.owed
   have h8 := h.rep.spent
   have c2 : n5 + b.unowned ≤ maxUint := by omega
@@ -48,11 +47,10 @@ theorem clear_end_ok (d : Nat) (u v : Principal) (s0 : State) {s : State} {b : A
   have c4 : bought + A ≤ maxUint := by omega
   have c5 : b.spent + S ≤ maxUint := by omega
   have c6 : closed + 1 ≤ maxUint := by omega
-  have c7 : s.burnHeight + 1008 ≤ maxUint := by omega
   simp only [clearEnd, clearBurn, clearPay, clearTail, clearRest, Book.«clear», clearEnv, Found.value, soldValue, clar_find] at *
   by_cases c1 : 0 < b.unowned
   all_goals
-    run_step [c1, c2, h5, h7, h8, h3, c3, c4, c5, c6, c7]
+    run_step [c1, c2, h5, h7, h8, c3, c4, c5, c6]
     refine ⟨⟨_, rfl⟩, ?_, ?_, bought + A, Nat.le_add_right .., ?_, hcap⟩ <;> simp [State.setVar, State.log, clar_find]
 
 theorem Counters.congr {s t : State} {b : Abs} (h : Counters s b) (hv : t.var = s.var) (hb : t.burnHeight = s.burnHeight) : Counters t b :=
@@ -63,15 +61,15 @@ theorem not_much {s : State} {q : Principal} {a : Nat} (h : a ≤ maxUint) : too
 
 theorem clear_burn_ok (d : Nat) (u v : Principal) (s0 : State) {s : State} {b : Abs} {O S M A : Nat} (h : Sold s b O S M A) (hc : Counters s b) (hA : A ≤ 10 ^ 19) (hS : S ≤ 10 ^ 19)
     (hU : b.unowned ≤ 10 ^ 19) {bought closed : Nat} (h2 : bought ≤ 10 ^ 38) (h4 : closed ≤ 10 ^ 38) (dev burned : Nat) (hm : burned + b.unowned ≤ s.ft mia "miamicoin" book)
-    (hs : s.ft mia "miamicoin" book ≤ s.supply mia "miamicoin") (hs' : s.supply mia "miamicoin" ≤ maxUint) (l fill price B par : Nat) (a : Found) (budget : Nat) (x : Bool) {D : Nat}
-    (hcap : s.ft mia "miamicoin" devPay + min bought CAP = D + min (bought + A) CAP) :
+    (hs : s.ft mia "miamicoin" book ≤ s.supply mia "miamicoin") (hs' : s.supply mia "miamicoin" ≤ maxUint) (l fill price B par : Nat) (a : Found) (budget : Nat) (x : Bool) (next : Nat) (es : Value) {D : Nat}
+    (hcap : s.ft mia "miamicoin" devPay + min bought CAP = D + min (bought + A) CAP) (hnext : next = s.burnHeight + 1008) :
     (closeCall .pub s0 (eval ⟨callN (world ++ o) (d + 5), (world ++ o).fit⟩ ⟨u, v, book⟩
-      (clearEnv dev burned b.unowned bought closed S A (soldValue l fill price A S) (a.value B par) budget x) clearBurn s)).Runs True (Cleared closed bought D) := by
+      (clearEnv dev burned b.unowned bought closed S A (soldValue l fill price A S) (a.value B par) budget x next es) clearBurn s)).Runs True (Cleared closed bought D) := by
   by_cases c1 : 0 < burned + b.unowned
   case neg =>
     rw [clearBurn_cut]
     simp only [clearBurn, clearPay, clearTail, clearRest, Book.«clear»]
-    have key := clear_end_ok o d u v s0 h hc hA hS hU h2 h4 dev burned l fill price B par a budget x hcap
+    have key := clear_end_ok o d u v s0 h hc hA hS hU h2 h4 dev burned l fill price B par a budget x next es hcap hnext
     simp only [clearEnv, clar_find] at key ⊢
     run_step [c1]
     exact key
@@ -83,8 +81,9 @@ theorem clear_burn_ok (d : Nat) (u v : Principal) (s0 : State) {s : State} {b : 
   have m1 : t1.moved = [(book, mia, "miamicoin", burned + b.unowned)] := mv.moved
   have m2 : t1.nftMoved = [] := mv.others.1
   have m3 : t1.stxMoved = [] := mv.others.2
-  have next := clear_end_ok o d u v s0 (h.moved mv) (hc.congr (t := t1.addMoved s) mv.var only.block.2.2.1) hA hS hU h2 h4 dev burned l fill price B par a budget x (D := D)
+  have next := clear_end_ok o d u v s0 (h.moved mv) (hc.congr (t := t1.addMoved s) mv.var only.block.2.2.1) hA hS hU h2 h4 dev burned l fill price B par a budget x next es (D := D)
     (by rw [show (t1.addMoved s).ft mia "miamicoin" devPay = s.ft mia "miamicoin" devPay from (hft devPay).trans (ite_eq_right (by simp [book, Book.contract, devPay]))]; exact hcap)
+    (hnext.trans (congrArg (· + 1008) only.block.2.2.1.symm))
   rw [clearBurn_cut]
   simp only [clearBurn, clearPay, clearTail, clearRest, Book.«clear»]
   simp only [clearEnv, clar_find] at m1 m2 m3 key next ⊢
@@ -96,15 +95,15 @@ theorem clear_burn_ok (d : Nat) (u v : Principal) (s0 : State) {s : State} {b : 
 
 theorem clear_pay_ok (d : Nat) (u v : Principal) (s0 : State) {s : State} {b : Abs} {O S M A : Nat} (h : Sold s b O S M A) (hc : Counters s b) (hA : A ≤ 10 ^ 19) (hS : S ≤ 10 ^ 19)
     (hU : b.unowned ≤ 10 ^ 19) {bought closed : Nat} (h2 : bought ≤ 10 ^ 38) (h4 : closed ≤ 10 ^ 38) (dev burned : Nat) (hm : burned + b.unowned + dev ≤ s.ft mia "miamicoin" book)
-    (hs : s.ft mia "miamicoin" book + s.ft mia "miamicoin" devPay ≤ s.supply mia "miamicoin") (hs' : s.supply mia "miamicoin" ≤ maxUint) (l fill price B par : Nat) (a : Found) (budget : Nat) (x : Bool) {D : Nat}
-    (hcap : s.ft mia "miamicoin" devPay + dev + min bought CAP = D + min (bought + A) CAP) :
+    (hs : s.ft mia "miamicoin" book + s.ft mia "miamicoin" devPay ≤ s.supply mia "miamicoin") (hs' : s.supply mia "miamicoin" ≤ maxUint) (l fill price B par : Nat) (a : Found) (budget : Nat) (x : Bool) (next : Nat) (es : Value) {D : Nat}
+    (hcap : s.ft mia "miamicoin" devPay + dev + min bought CAP = D + min (bought + A) CAP) (hnext : next = s.burnHeight + 1008) :
     (closeCall .pub s0 (eval ⟨callN (world ++ o) (d + 5), (world ++ o).fit⟩ ⟨u, v, book⟩
-      (clearEnv dev burned b.unowned bought closed S A (soldValue l fill price A S) (a.value B par) budget x) clearPay s)).Runs True (Cleared closed bought D) := by
+      (clearEnv dev burned b.unowned bought closed S A (soldValue l fill price A S) (a.value B par) budget x next es) clearPay s)).Runs True (Cleared closed bought D) := by
   by_cases c1 : 0 < dev
   case neg =>
     rw [clearPay_cut]
     simp only [clearPay, clearTail, clearRest, Book.«clear»]
-    have key := clear_burn_ok o d u v s0 h hc hA hS hU h2 h4 dev burned (by omega) (by omega) hs' l fill price B par a budget x (D := D) (by omega)
+    have key := clear_burn_ok o d u v s0 h hc hA hS hU h2 h4 dev burned (by omega) (by omega) hs' l fill price B par a budget x next es (D := D) (by omega) hnext
     simp only [clearEnv, clar_find] at key ⊢
     run_step [c1]
     exact key
@@ -120,8 +119,9 @@ theorem clear_pay_ok (d : Nat) (u v : Principal) (s0 : State) {s : State} {b : A
   have ft1 : t1.ft mia "miamicoin" book = s.ft mia "miamicoin" book - dev := (hft book).trans ((ite_eq_right hne).trans (ite_eq_left rfl))
   have sup : t1.supply mia "miamicoin" = s.supply mia "miamicoin" := only.supply _ _ (by simp)
   have next := clear_burn_ok o d u v s0 (h.moved mv) (hc.congr (t := t1.addMoved s) mv.var only.block.2.2.1) hA hS hU h2 h4 dev burned (by show _ ≤ t1.ft mia "miamicoin" book; rw [ft1]; omega)
-    (by show t1.ft mia "miamicoin" book ≤ t1.supply mia "miamicoin"; rw [ft1, sup]; omega) (by show t1.supply mia "miamicoin" ≤ _; rw [sup]; exact hs') l fill price B par a budget x (D := D)
+    (by show t1.ft mia "miamicoin" book ≤ t1.supply mia "miamicoin"; rw [ft1, sup]; omega) (by show t1.supply mia "miamicoin" ≤ _; rw [sup]; exact hs') l fill price B par a budget x next es (D := D)
     (by rw [show (t1.addMoved s).ft mia "miamicoin" devPay = s.ft mia "miamicoin" devPay + dev from (hft devPay).trans (ite_eq_left rfl)]; exact hcap)
+    (hnext.trans (congrArg (· + 1008) only.block.2.2.1.symm))
   rw [clearPay_cut]
   simp only [clearPay, clearTail, clearRest, Book.«clear»]
   simp only [clearEnv, clar_find] at m1 m2 m3 key next ⊢
@@ -137,9 +137,9 @@ def ClearedFrom (closed : Nat) (s : State) (r : Value) (t : State) : Prop :=
 
 theorem clear_tail_ok (d : Nat) (u v : Principal) (s0 : State) {s : State} {b : Abs} {O S M A n : Nat} (h : Sold s b O S M A) (hc : Counters s b) (hA : A ≤ 10 ^ 19) (hS : S ≤ 10 ^ 19)
     (hU : b.unowned ≤ 10 ^ 19) (hn : s.var book "epoch" = some (.uint n)) (hm : A + b.unowned ≤ s.ft mia "miamicoin" book)
-    (hs : s.ft mia "miamicoin" book + s.ft mia "miamicoin" devPay ≤ s.supply mia "miamicoin") (hs' : s.supply mia "miamicoin" ≤ maxUint) (l fill price B par : Nat) (a : Found) (budget : Nat) (x : Bool) :
+    (hs : s.ft mia "miamicoin" book + s.ft mia "miamicoin" devPay ≤ s.supply mia "miamicoin") (hs' : s.supply mia "miamicoin" ≤ maxUint) (l fill price B par : Nat) (a : Found) (budget : Nat) (x : Bool) (es : Value) :
     (closeCall .pub s0 (eval ⟨callN (world ++ o) (d + 5), (world ++ o).fit⟩ ⟨u, v, book⟩
-      [("res", soldValue l fill price A S), ("found", a.value B par), ("budget", .uint budget), ("fueled", .bool x)] clearTail s)).Runs True (ClearedFrom n s) := by
+      [("res", soldValue l fill price A S), ("found", a.value B par), ("entries", es), ("closed", .uint n), ("budget", .uint budget), ("fueled", .bool x)] clearTail s)).Runs True (ClearedFrom n s) := by
   have k1 := fun a b => min_run o (d + 4) u v a b s
   obtain ⟨n4, h4⟩ := h.rep.bought
   have b2 := hc.epoch _ hn
@@ -151,10 +151,11 @@ theorem clear_tail_ok (d : Nat) (u v : Principal) (s0 : State) {s : State} {b : 
   rw [clearTail_cut]
   simp only [clearTail, clearRest, Book.«clear»]
   have next := fun dev (hd : dev ≤ A) (hv : s.ft mia "miamicoin" devPay + dev + min n4 CAP = s.ft mia "miamicoin" devPay + min (n4 + A) CAP) =>
-    (clear_pay_ok o d u v s0 h hc hA hS hU b4 b2 dev (A - dev) (by omega) hs hs' l fill price B par a budget x hv).imp id fun r t k => (⟨n4, h4, k⟩ : ClearedFrom n s r t)
+    (clear_pay_ok o d u v s0 h hc hA hS hU b4 b2 dev (A - dev) (by omega) hs hs' l fill price B par a budget x _ es hv rfl).imp id fun r t k => (⟨n4, h4, k⟩ : ClearedFrom n s r t)
   have cut : s.ft mia "miamicoin" devPay + min A (20000000000000 - min n4 20000000000000) + min n4 CAP = s.ft mia "miamicoin" devPay + min (n4 + A) CAP := by unfold CAP; omega
-  simp only [clar_find] at hn h4 h9 k1 ⊢
-  run_step [soldValue, hn, h4]
+  have c4 : s.burnHeight + 1008 ≤ maxUint := by have := hc.clock; omega
+  simp only [clar_find] at h4 h9 k1 ⊢
+  run_step [soldValue, h4, c4]
   generalize hy : callN _ _ _ _ _ "min-of" _ _ = y
   obtain rfl := hy.symm.trans (k1 _ _)
   run_step [c1]
@@ -195,7 +196,7 @@ theorem clear_rest_ok (d : Nat) (u v : Principal) (x : Bool) (s0 : State) {s : S
   have h2 := due.epoch
   obtain ⟨n3, h3, c3⟩ := due.over
   have c2 := due.started
-  have h6 := h.rep.par
+  have k4 := entries_run o (d + 3) u v h.rep pools
   have a1 := h.owed
   have a2 := h.stx
   have hne : book ≠ devPay := by simp [book, Book.contract, devPay]
@@ -213,19 +214,22 @@ theorem clear_rest_ok (d : Nat) (u v : Principal) (x : Bool) (s0 : State) {s : S
   have ok := find_ok (B := B) (q := fun p => sellN (b.now p).mia) (price := priceN b.par) pools_desc ((price_pos h.par).imp (fun f p hp => f p (pools_lt p hp)) id)
   generalize find B (fun p => sellN (b.now p).mia) (priceN b.par) pools ⟨0, none, 0, false⟩ = a at ok k2
   have k2' := k2
-  simp only [clar_find] at h1 h3 h6 k1 k2 ⊢
+  simp only [clar_find] at h1 h3 k1 k2 k4 ⊢
   have h2' := h2
   simp only [clar_find] at h2'
   run_step
   generalize hy : callN _ _ _ _ _ "get-budget" _ _ = y
   obtain rfl := hy.symm.trans k1
-  run_step [h1, h2', h3, c2, c3]
+  run_step [h1, h2', h3, c2, c3, ↓stopMap]
+  generalize hy : mapVals _ _ _ _ _ = y
+  obtain rfl := hy.symm.trans k4
+  run_step
   generalize hy : callN _ _ _ _ _ "find-level" _ _ = y
   obtain rfl := hy.symm.trans k2
   clear k2 k2'
   by_cases ha : a.level = none
   · have key := clear_tail_ok o d u v s0 (s := t) (b := b) (O := O) (S := 0) (M := M) (A := 0) ⟨h.rep, h.core, by omega, a2, h.spent, h.par⟩ hz.toCounters (Nat.zero_le _) (Nat.zero_le _) (by omega) h2
-      (by omega) two (by omega) 0 0 0 B b.par a (t.stx book - b.owed) x
+      (by omega) two (by omega) 0 0 0 B b.par a (t.stx book - b.owed) x (.list (pools.map (entry b)))
     obtain ⟨cum, level, fill, done⟩ := a
     dsimp only at ha; subst ha
     simp only [Found.value, soldValue, clar_find] at key ⊢
@@ -234,7 +238,7 @@ theorem clear_rest_ok (d : Nat) (u v : Principal) (x : Bool) (s0 : State) {s : S
   · obtain ⟨l, hl⟩ := Option.ne_none_iff_exists'.1 ha
     obtain ⟨hl1, hl2, hl3⟩ := ok l hl
     have hpaid := paid_le (Nat.le_trans hl3 hB)
-    obtain ⟨r, t', hprice, rfl, rfl⟩ := (price_run o (d + 3) u v b.par l t).must (Nat.le_trans (Nat.mul_le_mul hz.par (show 10000 ≤ 10 ^ 19 by decide)) (by decide))
+    obtain ⟨r, t', hprice, rfl, rfl⟩ := (price_run o (d + 4) u v b.par l t).must (Nat.le_trans (Nat.mul_le_mul hz.par (show 10000 ≤ 10 ^ 19 by decide)) (by decide))
     have fold := fill_fold o (d + 3) u v l a.fill (priceN b.par l) (fun p => sellN (b.now p).mia) pools t' b O M 0 0 h.rep h.core pools_desc (fun _ _ => rfl) (fun _ => Nat.le_trans hl2 (sellN_le _))
     have hle : ∀ p, sold (fun p => sellN (b.now p).mia) l a.fill p ≤ (b.now p).mia := fun p => by
       unfold sold; split
@@ -254,18 +258,13 @@ theorem clear_rest_ok (d : Nat) (u v : Principal) (x : Bool) (s0 : State) {s : S
     generalize (pools.map (paid (fun p => sellN (b.now p).mia) l a.fill (priceN b.par l))).sum = S at *
     obtain ⟨cum, level, fill, done⟩ := a
     dsimp only at hl; subst hl
-    have hpools : pools.map Value.uint = [.uint 49, .uint 48, .uint 47, .uint 46, .uint 45, .uint 44, .uint 43, .uint 42, .uint 41, .uint 40, .uint 39, .uint 38, .uint 37,
-      .uint 36, .uint 35, .uint 34, .uint 33, .uint 32, .uint 31, .uint 30, .uint 29, .uint 28, .uint 27, .uint 26, .uint 25, .uint 24, .uint 23, .uint 22, .uint 21, .uint 20,
-      .uint 19, .uint 18, .uint 17, .uint 16, .uint 15, .uint 14, .uint 13, .uint 12, .uint 11, .uint 10, .uint 9, .uint 8, .uint 7, .uint 6, .uint 5, .uint 4, .uint 3, .uint 2,
-      .uint 1, .uint 0] := rfl
-    rw [hpools] at fold
     have same : ∀ r t, ClearedFrom n t1 r t → ClearedFrom n t' r t := fun r t ⟨B, h1, h2⟩ => ⟨B, by rw [← f1]; exact h1, by rw [← e2]; exact h2⟩
     have key := clear_tail_ok o d u v s0 (s := t1) (b := b') (O := O) (S := S) (M := M) (A := A) (n := n)
       ⟨hr, hc, by rw [e3]; exact a1, by rw [e1]; omega, by rw [e3, e4]; exact h.spent, by rw [e6]; exact h.par⟩
       ⟨by rw [e4]; exact hz.spent, by rw [f1]; exact hz.bought, by rw [f1]; exact hz.burned, by rw [f1]; exact hz.epoch, by rw [f2]; exact hz.clock⟩
-      (by omega) (by omega) (by rw [e5]; omega) (by rw [f1]; exact h2) (by rw [e5, e2]; omega) (by rw [e2, f3]; exact two) (by rw [f3]; omega) l fill (priceN b.par l) B b.par ⟨cum, some l, fill, done⟩ (t'.stx book - b.owed) x
+      (by omega) (by omega) (by rw [e5]; omega) (by rw [f1]; exact h2) (by rw [e5, e2]; omega) (by rw [e2, f3]; exact two) (by rw [f3]; omega) l fill (priceN b.par l) B b.par ⟨cum, some l, fill, done⟩ (t'.stx book - b.owed) x (.list (pools.map (entry b)))
     simp only [Found.value, soldValue, Nat.zero_add, clar_find] at fold hprice key ⊢
-    run_step [h6]
+    run_step
     generalize hy : callN _ _ _ _ _ "price-at" _ _ = y
     obtain rfl := hy.symm.trans hprice
     run_step [↓stopFold]
