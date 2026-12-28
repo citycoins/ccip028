@@ -1,7 +1,7 @@
 # Proof: every seller of the pool book can be paid
 
 Lean 4 proofs about `contracts/extensions/ccd015-redemption-book-mia-stx.clar`, made with [lean-clarity](https://github.com/jakob-btc/lean-clarity) 0.4.0. Lean reads the Clarity
-source itself when it builds, so a change to the contract makes the proofs run again on the new code. `sha256` of the source they were written for: `e5d148e95f1328ece2ce…`.
+source itself when it builds, so a change to the contract makes the proofs run again on the new code. `sha256` of the source they were written for: `7f7765f56cf705b08738…`.
 
 ```sh
 cd proofs && lake build
@@ -18,7 +18,7 @@ The first build also builds lean-clarity. There is no `sorry`, and the theorems 
 | **All calls** | `all_keep`: no call breaks this, to any function of any contract, from any contract and any sender but the book, also while the book itself waits for the vault. | `Book.lean` |
 | **Budget** | `clear` never spends more than the STX in the book that nobody is owed (`paid_le`, `clear_rest`). | `Level.lean`, `ClearRun.lean` |
 | **One fill** | `SumAtMost.fill`: if positions add up to at most `mia-before`, their shares add up to at most `ustx`, and what they keep to at most `mia-after`. | `Model.lean` |
-| **Rounding** | `fill_loss`: rounding down leaves less than one unit per seller and fill with nobody. It holds for the uSTX of a fill and for the micro-MIA that stay. | `Model.lean` |
+| **Rounding, one fill** | `fill_loss`: rounding down in one fill leaves less than one unit per seller with nobody, for the uSTX of the fill and for the micro-MIA that stay. This is no bound on the total over many fills, see below. | `Model.lean` |
 | **50 fills at a time** | `share_split`: catching up in pieces gives the same as all fills at once. A sold-out position may skip later fills. | `Moves.lean` |
 
 "Reachable" (`Reached` in `Reach.lean`) means: the book was deployed on a chain on which anything may have happened before, and then, in any order and any number of times, anyone called
@@ -47,6 +47,9 @@ anything, other contracts were deployed, and time passed.
 
 - That `withdraw`, `move`, `deposit` and `clear` **succeed**. It's proved that they keep every seller covered, but not when they return `ok`.
 - That the price of `clear` is the right one, beyond its cost being within the budget.
+
+- A bound on what rounding costs over many fills. It is a little more than 1 uSTX per seller and fill, because a micro-MIA that is lost to rounding would also have earned STX in later fills.
+  The fuzz tests measure it. The theorems about payment and cover aren't affected: they are about the rounded amounts that the book really pays.
 
 ## Licence
 
