@@ -62,6 +62,7 @@ test it, on a second copy of the proposal that it deploys itself, which the repo
 | fuzz book-short | [`fuzz/book/short.clar`](fuzz/book/short.clar) | the same 10 invariants and one more (what `get-position` shows follows from the fill records) on a build that applies 3 fills per call instead of 50, so sellers fall behind the limit all the time; in the normal build none ever does |
 | fuzz dev-pay | [`fuzz/dev-pay/checks.clar`](fuzz/dev-pay/checks.clar) | 1 invariant (a proposed address is never the current one) and 3 properties: `pay-devs` pays out everything, half each; for each developer, only the current address proposes, only the proposed one confirms, and the other half never changes |
 | fuzz vault | [`fuzz/vault/harness.clar`](fuzz/vault/harness.clar) | 16 invariants (floors, patience, STX/sBTC destinations and conservation, fees, fuel, clock, treasury flows incl. `sweep`, config, resting peg) and 10 properties (router/split/DIA/take floors, placement, recall, funding clock incl. the real-batch restart, fee payer, fuel, patience); expected values come from the settings and constants, not the vault's own helpers |
+| clairvoyance | [`clairvoyance/`](clairvoyance/README.md) | 14 statements that Clairvoyance proves for one call each: who may change the developers' addresses, the smallest deposit and the vault's settings, within which limits, and that nothing else changes. Not part of `npm test` |
 
 ## Layout
 
@@ -78,11 +79,12 @@ tests/
                       the harness with the book's production dust limits (`book-real`)
   vault/              vault tests on the harness; unit/ = vault against minimal mocks
   fuzz/               run.sh; book/, dev-pay/ and vault/ Rendezvous harnesses
+  clairvoyance/       run.sh, build.py and the statements that Clairvoyance proves
   coverage.py         merges the LCOV reports
 ```
 
 Generated projects (`harness`, `book-real`, `activation`, `vault-unit`, `fuzz-book`,
-`fuzz-book-short`, `fuzz-dev-pay`, `fuzz-vault`), logs and reports go to `tests/.build/` (ignored).
+`fuzz-book-short`, `fuzz-dev-pay`, `fuzz-vault`, `clairvoyance`), logs and reports go to `tests/.build/` (ignored).
 
 ## Worlds and what they don't cover
 

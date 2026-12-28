@@ -20,6 +20,7 @@ PROJECTS = {
     'fuzz-book-short': 'fuzz/book/build.py --short',
     'fuzz-dev-pay': 'fuzz/dev-pay/build.py',
     'fuzz-vault': 'fuzz/vault/build.py',
+    'clairvoyance': 'clairvoyance/build.py',
 }
 
 
