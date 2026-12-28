@@ -56,7 +56,7 @@ const st = makeCheck(), check = st.check;
 async function main() {
   console.log("=== ccd016 v2 HAPPY PATH on the live Jing v6-5 stack: three windows (mainnet fork, Lazer) ===");
   const vaultSrc = repoSource(`contracts/extensions/${VAULT}.clar`); assertVaultBindsLive(vaultSrc);
-  const S = await liveSession({ deploys: [[BOOK, repoSource(`contracts/extensions/${BOOK}.clar`)], [VAULT, vaultSrc], [PROXY, PROXY_SRC]], patches: [[`${DAO}.base-dao`, await patchedBaseDao(VAULT_ID, PROXY_ID)]], check });
+  const S = await liveSession({ deploys: [[VAULT, vaultSrc], [BOOK, repoSource(`contracts/extensions/${BOOK}.clar`)], [PROXY, PROXY_SRC]], patches: [[`${DAO}.base-dao`, await patchedBaseDao(VAULT_ID, PROXY_ID)]], check });
   const { tx, ev, advance } = S;
   const lz = S.started(await freshUpdate(Number(S.tip0.block_time)));
   const UPD = lz.cv, MID = lz.mid, ASK = (MID * (BPS + 1n)) / BPS;

@@ -57,7 +57,7 @@ const st = makeCheck(), check = st.check;
 async function main() {
   console.log("=== ccd016 Zest leg on the live router v6-1 (pool u3 seeded on the fork) ===");
   const vaultSrc = repoSource(`contracts/extensions/${VAULT}.clar`); assertVaultBindsLive(vaultSrc);
-  const S = await liveSession({ deploys: [[BOOK, repoSource(`contracts/extensions/${BOOK}.clar`)], [VAULT, vaultSrc], [PROXY, PROXY_SRC]], patches: [[BASE_DAO, await patchedBaseDao(VAULT_ID, PROXY_ID)]], check });
+  const S = await liveSession({ deploys: [[VAULT, vaultSrc], [BOOK, repoSource(`contracts/extensions/${BOOK}.clar`)], [PROXY, PROXY_SRC]], patches: [[BASE_DAO, await patchedBaseDao(VAULT_ID, PROXY_ID)]], check });
   const { tx, ev } = S;
   const lz = S.started(await freshUpdate(Number(S.tip0.block_time)));
   const UPD = lz.cv, MID = lz.mid, MIDWAD = MID * 100_000_000n;

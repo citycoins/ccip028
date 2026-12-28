@@ -20,7 +20,7 @@ const u = Cl.uint;
 const LIMIT = { runtime: 5_000_000_000, readCount: 30_000, readLength: 200_000_000, writeCount: 15_000, writeLength: 15_000_000 };
 type Dim = keyof typeof LIMIT;
 
-async function fiftyPools(q0 = Q) {
+async function fiftyPools(q0 = Q, onePool?: number) {
   const sim = await initSimnet(bookManifest, true, { trackCosts: true, trackCoverage: false });
   const admin = sim.getAccounts().get('deployer')!;
   const alice = sim.getAccounts().get('wallet_1')!;
@@ -31,7 +31,7 @@ async function fiftyPools(q0 = Q) {
   ok(call('set-min-deposit', [u(10)], admin));
   ok(call('update-par', [], admin));
   const par = info()['par-scaled'].value as bigint;
-  for (let i = 0; i < 50; i++) ok(sim.callPublicFn(`mock-book-seller-${i}`, 'deposit', [u(i), u(i === 0 ? q0 : Q)], admin));
+  for (let i = 0; i < 50; i++) ok(sim.callPublicFn(`mock-book-seller-${i}`, 'deposit', [u(onePool ?? i), u(i === 0 ? q0 : Q)], admin));
   const close = () => sim.mineEmptyBurnBlocks(Number((info()['closes-at'].value as bigint) - BigInt(sim.burnBlockHeight)));
   const fund = (ustx: bigint) => ok(sim.transferSTX(ustx, `${admin}.${B}`, admin));
   const owners = Cl.list(Array.from({ length: 50 }, (_, i) => Cl.principal(`${admin}.mock-book-seller-${i}`)));
@@ -54,13 +54,13 @@ test('pool book costs: a clear of all 50 pools and a claim-many of 50 stay under
   assert.equal(cvToString(full.result).includes(`(acquired u${50n * Q})`), true);
   assert.ok(share(full) < 2, `clear ${share(full)}%`);
   // par is read once per walk, not once per pool
-  assert.ok(full.costs.total.readCount < 300 && full.costs.total.writeCount < 120);
+  assert.ok(full.costs.total.readCount < 250 && full.costs.total.writeCount < 120);
   const claims = w.ok(w.call('claim-many', [w.owners]));
   assert.ok(share(claims) < 2, `claim-many ${share(claims)}%`);
   // owed-ustx is read and written once for the batch, not once per seller
-  assert.ok(claims.costs.total.readCount < 380 && claims.costs.total.writeCount < 160);
+  assert.ok(claims.costs.total.readCount < 315 && claims.costs.total.writeCount < 160);
 
-  // 49 pools sell out, pool 0 down to 1 micro-MIA: the P rescale branch costs the same
+  // 49 pools sell out, pool 0 down to 1 micro-MIA: a partial fill costs the same
   const v = await fiftyPools(100_000_000_000n);
   v.fund(((49n * Q + 100_000_000_000n - 1n) * v.par) / PS);
   v.close();
@@ -73,4 +73,20 @@ test('pool book costs: a clear of all 50 pools and a claim-many of 50 stay under
   e.close();
   const empty = e.ok(e.call('clear'));
   assert.ok(share(empty) < 1, `empty clear ${share(empty)}%`);
+});
+
+// A claim reads one record per fill the seller missed, at most 50 per call. The
+// worst batch: 50 sellers of one pool, none of whom claimed for 50 weeks.
+test('claim-many for 50 sellers who each missed 50 fills', async function () {
+  const w = await fiftyPools(Q, 0);
+  for (let week = 0; week < 50; week++) {
+    w.fund((10n * Q * w.par) / PS / 25n);
+    w.close();
+    w.ok(w.call('clear'));
+  }
+  const claims = w.ok(w.call('claim-many', [w.owners]));
+  assert.ok((claims.result as any).value.value > 0n);
+  // 2,500 more reads than for sellers who missed one fill, or about 9% of the tenure
+  assert.ok(claims.costs.total.readCount < 2_800, `${claims.costs.total.readCount} reads`);
+  assert.ok(share(claims) < 10, `claim-many, 50 fills behind ${share(claims)}%`);
 });

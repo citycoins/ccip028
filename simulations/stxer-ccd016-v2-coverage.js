@@ -91,7 +91,7 @@ async function main() {
   const vaultSrc = repoSource(VAULT_FILE);
   assertVaultBindsLive(vaultSrc);
   const baseDaoPatched = await patchedBaseDao(VAULT_ID, PROXY_ID);
-  const S = await liveSession({ deploys: [[BOOK, bookSrc], [VAULT, vaultSrc], [PROXY, PROXY_SRC]], patches: [[`${DAO}.base-dao`, baseDaoPatched]], check });
+  const S = await liveSession({ deploys: [[VAULT, vaultSrc], [BOOK, bookSrc], [PROXY, PROXY_SRC]], patches: [[`${DAO}.base-dao`, baseDaoPatched]], check });
   const { tx, ev, advance } = S;
   const lz = S.started(await freshUpdate(Number(S.tip0.block_time)));
   const UPD = lz.cv, MID = lz.mid;

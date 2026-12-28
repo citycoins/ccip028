@@ -73,7 +73,7 @@ async function main() {
   assertVaultBindsLive(vaultSrc);
   for (const needle of ["ROUTER_SLACK_SATS u72", "(+ amount (* u2 (get min-token-x mins)))", "(define-private (market-total)", "MAX_WINDOW_BLOCKS u1008"])
     if (!vaultSrc.includes(needle)) throw new Error(`vault source lacks ${needle}`);
-  const S = await liveSession({ deploys: [[BOOK, bookSrc], [VAULT, vaultSrc], [PROXY, PROXY_SRC]], patches: [[BASE_DAO, await patchedBaseDao(VAULT_ID, PROXY_ID)]], check });
+  const S = await liveSession({ deploys: [[VAULT, vaultSrc], [BOOK, bookSrc], [PROXY, PROXY_SRC]], patches: [[BASE_DAO, await patchedBaseDao(VAULT_ID, PROXY_ID)]], check });
   const { tx, ev, advance } = S;
   const lz = S.started(await freshUpdate(Number(S.tip0.block_time)));
   const UPD = lz.cv, MID = lz.mid, ASK = (MID * (BPS + 1n)) / BPS;

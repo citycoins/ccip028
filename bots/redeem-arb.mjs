@@ -104,6 +104,10 @@ export async function plan(reader, bot, cfg = DEFAULTS, mode = {}) {
   const pos = s.position;
   if (mode.withdraw) {
     if (!pos || pos.mia === 0n) out.notes.push('no unsold MIA to withdraw');
+    else if (pos.fillsLeft > 0n) {
+      out.notes.push(`${pos.fillsLeft} fills left after the next claim: claim, then withdraw`);
+      out.calls.push({ label: 'claim', contract: cfg.book, fn: 'claim', args: [], ...noOutflow(bot) });
+    }
     else if (s.frozen) out.notes.push('the book is in its freeze: no withdrawals until the clear');
     else out.calls.push({ label: 'withdraw', contract: cfg.book, fn: 'withdraw', args: [Cl.uint(pos.mia)], ...noOutflow(bot) });
     return out;

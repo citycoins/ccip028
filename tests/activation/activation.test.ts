@@ -2,6 +2,7 @@ import { test, expect } from 'vitest';
 import { initSimnet } from '@stacks/clarinet-sdk';
 import { Cl, cvToString } from '@stacks/transactions';
 import { readFileSync } from 'node:fs';
+import { track } from '../lib/coverage';
 
 const PROPOSAL = 'ccip028-activate-mia-fair-redemption';
 const BOOK = 'ccd015-redemption-book-mia-stx';
@@ -22,7 +23,8 @@ const PROPOSAL_CLARITY = 7;
 function ok(receipt: any) { expect(result(receipt)).toMatch(/^\(ok /); return receipt.result.value; }
 
 async function setup() {
-  const sim = await initSimnet('tests/.build/activation/Clarinet.toml', true, { trackCosts: process.env.TEST_COSTS === '1' });
+  const sim = await initSimnet('tests/.build/activation/Clarinet.toml', true, { trackCoverage: true, trackCosts: process.env.TEST_COSTS === '1' });
+  track(sim, 'activation');
   const accounts = sim.getAccounts();
   const deployer = accounts.get('deployer')!;
   const approvers: string[] = [];

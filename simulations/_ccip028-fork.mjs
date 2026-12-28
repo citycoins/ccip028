@@ -1,6 +1,6 @@
 // Shared mainnet-fork harness for the CCIP-028 / ccd015 / ccd016 sims (bounty mw4761).
 // Same model as stxer-ccip028-activation.mjs: unsigned simulated senders, never
-// broadcasts; book + vault + ccip028 deployed from exact repo bytes; CCIP-028
+// broadcasts; vault + book + ccip028 deployed from exact repo bytes; CCIP-028
 // enabled by 3 real approver signals on ccd001-direct-execute. No
 // SetContractCode, no governance bypass, no var-set.
 import fs from 'node:fs';
@@ -15,7 +15,7 @@ export { Cl };
 export { NODE };
 // Jing's deployer: the market, the router and the market keeper
 export const JING = 'SPV9K21TBFAK4KNRJXF5DFP8N7W46G4V9RCJDC22';
-// the CCIP-028 deployer (book, vault, proposal); DEPLOYER rehearses the real one
+// the CCIP-028 deployer (dev pay, vault, book, proposal); DEPLOYER rehearses the real one
 export const DEP = process.env.DEPLOYER || JING;
 export const DAO = 'SP8A9HZ3PKST0S42VM9523Z9NV42SZ026V4K39WH';
 export const BASE = `${DAO}.base-dao`, DIRECT = `${DAO}.ccd001-direct-execute`;
@@ -54,8 +54,8 @@ export function harness(outDir) {
       return cvToString(deserializeCV(r.Transaction.Ok.result));
     throw new Error(`Simulation engine: ${JSON.stringify(r)}`);
   }
-  h.read = async function read(label, contract, code, expected) {
-    const res = await submitSimulationSteps(h.sid, { steps: [{ Eval: [CALLER, '', contract, code] }] });
+  h.read = async function read(label, contract, code, expected, sender = CALLER) {
+    const res = await submitSimulationSteps(h.sid, { steps: [{ Eval: [sender, '', contract, code] }] });
     report.receipts.push({ label, ...res });
     const value = decode(res.steps[0]);
     if (expected !== undefined) check(label, value, expected);
@@ -133,7 +133,7 @@ export function harness(outDir) {
       await h.call(`${label}: approver signal ${i + 1}`, who, DIRECT, 'direct-execute', [Cl.principal(proposal)], `(ok u${i + 1})`);
     await h.read(`${label}: executed`, BASE, `(executed-at '${proposal})`, function recorded(v) { return v.startsWith('(some u'); });
   };
-  // deploy dev pay + book + vault + ccip028 (+ extra contracts) and run CCIP-028
+  // deploy dev pay + vault + book (its clear calls the vault) + ccip028 (+ extra contracts) and run CCIP-028
   h.setup = async function setup({ extra = [], offset = 600 } = {}) {
     const tip = (await h.json(`${NODE}/extended/v1/block?limit=1`)).results[0];
     // a parent older than real time (offset Stacks blocks) keeps live Lazer
@@ -141,7 +141,7 @@ export function harness(outDir) {
     const height = Number(process.env.SIM_BLOCK_HEIGHT || tip.height - offset);
     report.parentHeight = height;
     report.fixtures.push('Unsigned simulated senders; nothing is broadcast.');
-    const files = [[DEV_PAY_NAME, `contracts/extensions/${DEV_PAY_NAME}.clar`], [BOOK_NAME, `contracts/extensions/${BOOK_NAME}.clar`], [VAULT_NAME, `contracts/extensions/${VAULT_NAME}.clar`],
+    const files = [[DEV_PAY_NAME, `contracts/extensions/${DEV_PAY_NAME}.clar`], [VAULT_NAME, `contracts/extensions/${VAULT_NAME}.clar`], [BOOK_NAME, `contracts/extensions/${BOOK_NAME}.clar`],
       [PROPOSAL_NAME, `contracts/proposals/${PROPOSAL_NAME}.clar`]];
     let builder = SimulationBuilder.new({ stacksNodeAPI: NODE }).useBlockHeight(height).withSender(DEP);
     report.fixtures.push(routerV6Note(height));
@@ -160,7 +160,7 @@ export function harness(outDir) {
     const res = await getSimulationResult(h.sid);
     let n = 0;
     for (const step of res.steps) if (step.Result?.Transaction) check(`deploy #${n++}`, decode(step), function deployed(v) { return v === 'true' || v === '(ok true)'; });
-    check('deploy receipts (dev pay + book + vault + ccip028 + extra)', n, 4 + extra.length);
+    check('deploy receipts (dev pay + vault + book + ccip028 + extra)', n, 4 + extra.length);
     await h.signal3('CCIP-028', PROPOSAL);
     await h.read('vault is an extension', BASE, `(is-extension '${VAULT})`, 'true');
     await h.read('ccd013 is off', BASE, `(is-extension 'SP2PABAF9FTAJYNFZH93XENAJ8FVY99RRM50D2JG9.ccd013-burn-to-exit-mia)`, 'false');

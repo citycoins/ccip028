@@ -10,7 +10,8 @@
 //   1. the epoch has closed: fuel-fair-book (if the vault holds STX) and
 //      clear, unless NO_CLEAR=1 (then it waits for someone else to clear);
 //   2. sellers with at least MIN_CLAIM_USTX (default 1 STX) earned: claim-many,
-//      50 owners per transaction;
+//      50 owners per transaction. A seller more than 50 fills behind is claimed
+//      for again in the next round, until none is left;
 //   3. otherwise wait POLL_SECS (300).
 //
 // Sellers come from the book's own `deposit` events (Hiro API); a position
@@ -61,10 +62,10 @@ export async function plan(reader, caller, sellers, cfg = DEFAULTS) {
   }
   for (const who of sellers) {
     const pos = await readPosition(reader, who, cfg.book);
-    if (pos && pos.ustx >= cfg.minClaimUstx) out.claims.push({ owner: who, ustx: pos.ustx });
+    if (pos && (pos.ustx >= cfg.minClaimUstx || pos.fillsLeft > 0n)) out.claims.push({ owner: who, ustx: pos.ustx });
   }
   const total = out.claims.reduce((x, c) => x + c.ustx, 0n);
-  out.notes.push(`${sellers.length} sellers; ${out.claims.length} with ${fmt(cfg.minClaimUstx)} STX or more to claim, ${fmt(total)} STX in all`);
+  out.notes.push(`${sellers.length} sellers; ${out.claims.length} with ${fmt(cfg.minClaimUstx)} STX or more (or over 50 fills) to claim, ${fmt(total)} STX in all`);
   for (let i = 0; i < out.claims.length; i += BATCH) {
     const batch = out.claims.slice(i, i + BATCH);
     out.calls.push({ label: `claim-many ${i / BATCH + 1} (${batch.length})`, contract: cfg.book, fn: 'claim-many',

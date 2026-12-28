@@ -111,6 +111,18 @@ async function main() {
   await h.read('the developer-pay contract holds it', MIA, `(get-balance '${DEV_PAY})`, `(ok u${acquired})`);
   h.check('it left the book', h.uint(await h.read('book MIA after', MIA, `(get-balance '${BOOK})`)).toString(), (mia0 - acquired).toString());
   await h.call('pay-devs before the vesting block -> (err u15016)', CALLER, DEV_PAY, 'pay-devs', [], '(err u15016)');
+  // a developer proposes a post-quantum address: a test vector of the draft SIP
+  // (stacksgov/sips#287), version 23. Such an address cannot send a transaction
+  // before the SIP's hard fork, so its confirm is only evaluated here;
+  // tests/book/book.test.ts goes through the whole move.
+  const FRIEDGER = 'SP3ESHH5K4RDSN7Z0CE1X4S674FT85HZW7DAR1HT0', PQ = 'SQ18FJXVR1SANRV9CSNVQJHHGZHS0Y8JRWQWFGBQR';
+  await h.call('a developer proposes a post-quantum address', FRIEDGER, DEV_PAY, 'propose-friedger', [Cl.principal(PQ)]);
+  await h.read('it waits for the new address', DEV_PAY, '(get next-friedger (get-info))', `(some ${PQ})`);
+  await h.read('the current address stays until then', DEV_PAY, '(get friedger (get-info))', FRIEDGER);
+  await h.read('confirm as the post-quantum address would succeed', DEV_PAY, '(is-ok (confirm-friedger))', 'true', PQ);
+  await h.read('confirm as anyone else would not', DEV_PAY, '(is-ok (confirm-friedger))', 'false');
+  await h.call('the real MIA token pays a post-quantum address', SELLER, MIA, 'transfer', [Cl.uint(5), Cl.principal(SELLER), Cl.principal(PQ), Cl.none()]);
+  await h.read('it holds the MIA', MIA, `(get-balance '${PQ})`, '(ok u5)');
   const spent = want.fills.reduce((x, f, t) => x + (f * want.price) / PAR_SCALE, 0n);
   await h.read('owed = what the clear spent', BOOK, '(get owed-ustx (get-info))', `u${spent}`);
   await h.read('epoch 2 opens for a week', BOOK, '{ e: (get epoch (get-info)), c: (get closes-at (get-info)) }', `(tuple (c u${closes + 1008n}) (e u2))`);

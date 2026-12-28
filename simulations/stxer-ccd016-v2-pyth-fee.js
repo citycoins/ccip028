@@ -70,7 +70,7 @@ async function main() {
   assertVaultBindsLive(vaultSrc);
   for (const needle of ["(define-constant MAX_PYTH_FEE_BUDGET u10000000)", "(define-data-var pyth-fee-budget uint u0)", "(define-public (set-pyth-fee-budget"])
     if (!vaultSrc.includes(needle)) throw new Error(`vault source lacks ${needle}`);
-  const S = await liveSession({ deploys: [[BOOK, bookSrc], [VAULT, vaultSrc], [PROXY, PROXY_SRC]], patches: [[BASE_DAO, await patchedBaseDao(VAULT_ID, PROXY_ID)]], check });
+  const S = await liveSession({ deploys: [[VAULT, vaultSrc], [BOOK, bookSrc], [PROXY, PROXY_SRC]], patches: [[BASE_DAO, await patchedBaseDao(VAULT_ID, PROXY_ID)]], check });
   const { tx, ev } = S;
   const lz = S.started(await freshUpdate(Number(S.tip0.block_time)));
   const UPD = lz.cv, MID = lz.mid;

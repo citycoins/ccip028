@@ -12,7 +12,8 @@
     "test:vault": "vitest run --project vault --project vault-unit",
     "coverage": "python3 tests/coverage.py",
     "check": "python3 tests/build.py --check",
-    "fuzz:book": "bash tests/fuzz/run.sh book invariant",
+    "fuzz:book": "bash tests/fuzz/run.sh book invariant && bash tests/fuzz/run.sh book test && bash tests/fuzz/run.sh book-short invariant",
+    "fuzz:dev-pay": "bash tests/fuzz/run.sh dev-pay invariant && bash tests/fuzz/run.sh dev-pay test",
     "fuzz:vault": "bash tests/fuzz/run.sh vault invariant && bash tests/fuzz/run.sh vault test",
     "sim": "node simulations/run.mjs",
     "sim:activation": "node simulations/run.mjs stxer-ccip028-activation"

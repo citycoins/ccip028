@@ -13,9 +13,12 @@ from pathlib import Path
 TESTS = Path(__file__).resolve().parent
 PROJECTS = {
     'harness': 'harness/build.py',
+    'book-real': 'book/build.py',
     'activation': 'activation/build.py',
     'vault-unit': 'vault/unit/build.py',
     'fuzz-book': 'fuzz/book/build.py',
+    'fuzz-book-short': 'fuzz/book/build.py --short',
+    'fuzz-dev-pay': 'fuzz/dev-pay/build.py',
     'fuzz-vault': 'fuzz/vault/build.py',
 }
 
@@ -31,7 +34,8 @@ def main(args):
     check = '--check' in args
     names = [a for a in args if not a.startswith('--')] or list(PROJECTS)
     for name in names:
-        subprocess.run([sys.executable, str(TESTS / PROJECTS[name])], check=True)
+        script, *flags = PROJECTS[name].split()
+        subprocess.run([sys.executable, str(TESTS / script), *flags], check=True)
         if check:
             manifest = TESTS / '.build' / name / 'Clarinet.toml'
             result = subprocess.run([clarinet(), 'check', '--manifest-path', str(manifest)],

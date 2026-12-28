@@ -1,6 +1,7 @@
 import { test, expect } from 'vitest';
 import { initSimnet } from '@stacks/clarinet-sdk';
 import { Cl, cvToString } from '@stacks/transactions';
+import { track } from '../lib/coverage';
 
 const VAULT = 'ccd016-swap-vault-mia-v2';
 const UPDATE = Cl.buffer(new Uint8Array());
@@ -12,7 +13,8 @@ function ok(receipt: any) {
 }
 
 async function setup() {
-  const sim = await initSimnet('tests/.build/harness/Clarinet.toml', true, { trackCosts: process.env.TEST_COSTS === '1' });
+  const sim = await initSimnet('tests/.build/harness/Clarinet.toml', true, { trackCoverage: true, trackCosts: process.env.TEST_COSTS === '1' });
+  track(sim, 'vault');
   const accounts = sim.getAccounts();
   const dao = accounts.get('deployer')!;
   const caller = accounts.get('wallet_1')!;

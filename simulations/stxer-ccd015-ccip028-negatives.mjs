@@ -122,12 +122,12 @@ async function main() {
     'sim-neg-b-min-200k': `(try! (contract-call? '${BOOK} set-min-deposit u${M(200000)}))`,
   };
   let b = SimulationBuilder.new({ stacksNodeAPI: NODE }).useBlockHeight(height).withSender(DEP);
-  for (const n of [BOOK_NAME, VAULT_NAME, PROPOSAL_NAME]) b = b.addContractDeploy({ contract_name: n, source_code: sources[n] });
+  for (const n of [VAULT_NAME, BOOK_NAME, PROPOSAL_NAME]) b = b.addContractDeploy({ contract_name: n, source_code: sources[n] });
   for (const [n, body] of Object.entries(statics)) b = b.addContractDeploy({ contract_name: n, source_code: proposalSource(body) });
   sid = await b.run();
   report.simulationId = sid; report.url = `https://stxer.xyz/simulations/mainnet/${sid}`; report.forkHeight = height;
   console.log(report.url); save();
-  const names = [BOOK_NAME, VAULT_NAME, PROPOSAL_NAME, ...Object.keys(statics)];
+  const names = [VAULT_NAME, BOOK_NAME, PROPOSAL_NAME, ...Object.keys(statics)];
   const steps = (await getSimulationResult(sid)).steps.filter((s) => s.Result?.Transaction);
   names.forEach((n, i) => check(`deploy ${n}`, decode(steps[i]), (v) => v === 'true' || ok(v)));
   await read('Direct Execute enabled, not sunset', DIRECT, '(< block-height (var-get sunsetBlock))', 'true');
@@ -149,14 +149,14 @@ async function main() {
   const AMT = M(100000);
   for (const f of [F1, F2]) await call(`real MIA holder funds a fresh seller with 100000 MIA`, MIA_HOLDER, MIA, 'transfer', [u(AMT), P(MIA_HOLDER), P(f), Cl.none()], '(ok true)');
   await call('F1 deposits 100000 MIA into pool 10 (the 100000 MIA default minimum)', F1, BOOK, 'deposit', [u(10), u(AMT)]);
-  await read('F1 position', BOOK, `(get-position '${F1})`, `(some (tuple (mia u${AMT}) (pool u10) (ustx u0)))`);
+  await read('F1 position', BOOK, `(get-position '${F1})`, `(some (tuple (fills-left u0) (mia u${AMT}) (pool u10) (ustx u0)))`);
   await refused('transfer', 'F2 deposits 150000 MIA holding 100000', (l, c) => call(l, F2, BOOK, 'deposit', [u(10), u(M(150000))], c), '(err u1)');
   await refused('min', 'F2 deposits 1 micro-MIA under the minimum', (l, c) => call(l, F2, BOOK, 'deposit', [u(10), u(AMT - 1n)], c), '(err u15005)');
   await govern('sim-neg-b-min-200k');
   await read('min-deposit raised to 200000 MIA', BOOK, '(get min-deposit (get-info))', `u${M(200000)}`);
   await refused('min-total', 'F1 adds 1 micro-MIA, total still under the raised min', (l, c) => call(l, F1, BOOK, 'deposit', [u(10), u(1)], c), '(err u15005)');
   await call('F1 moves its 100000 MIA to pool 12 under the raised min (adds nothing): allowed', F1, BOOK, 'move', [u(12)]);
-  await read('F1 is in pool 12, amount unchanged', BOOK, `(get-position '${F1})`, `(some (tuple (mia u${AMT}) (pool u12) (ustx u0)))`);
+  await read('F1 is in pool 12, amount unchanged', BOOK, `(get-position '${F1})`, `(some (tuple (fills-left u0) (mia u${AMT}) (pool u12) (ustx u0)))`);
   for (const [who, label] of [[STRANGER, 'stranger'], [DEP, 'deployer'], [F1, 'seller']])
     await refused('recall', `${label} calls dao-recall-stx directly`, (l, c) => call(l, who, BOOK, 'dao-recall-stx', [], c), '(err u15000)');
   await call('F1 withdraws everything', F1, BOOK, 'withdraw', [u(AMT)]);

@@ -7,8 +7,8 @@
 > 50 pools non-empty.
 
 Every run forks the Stacks mainnet tip on [stxer](https://stxer.xyz), deploys the repository's
-developer pay, book, vault and proposal (checked against [`tests/source-hashes.json`](../tests/source-hashes.json):
-developer pay `bf7bd7f6…`, book `0eaeeaf6…`, vault `c300ab4a…`, proposal `a6adb9a7…`) and moves no real funds. The vault
+developer pay, vault, book and proposal, in that order (checked against [`tests/source-hashes.json`](../tests/source-hashes.json):
+developer pay `c18afc9f…`, vault `3cdbd6bd…`, book `7f7765f5…`, proposal `f2a19e0d…`) and moves no real funds. The vault
 runs against the LIVE Jing stack it binds: `markets-sbtc-stx-jing-v6-5` and
 `swap-router-sbtc-stx-jing-v6-1` (deployed bytes pinned; nothing of Jing is redeployed).
 
@@ -27,7 +27,61 @@ updates from the public faktory-dao route (`PYTH_API_KEY` uses Pyth directly). S
 `_env.mjs` (node, pins, Lazer), `_router-v6.mjs` (live router v6-1), `_ccip028-fork.mjs` (CCIP-028
 executed through the real DAO), `_vault-live-v6-5.mjs` / `_jing-live-v6-5.mjs` (vault harnesses).
 
-## Results (all sims 2026-12-21; current sources)
+## Rerun of the book runs (2026-12-27)
+
+The book now keeps one record per fill instead of P and S (`e5d148e9…`, see the
+[spec](../SPEC-ccd015-pool-book.md)), so its eight runs were repeated: **682/682 checks**. The vault runs
+below were not; the vault is unchanged. The result files in `results/` are still those of the 2026-12-21
+runs. Since then only comments changed in the four contracts (the book is now `7f7765f5…`); the
+code that ran is the same.
+
+| Flow | Checks | Mainnet fork |
+| --- | --- | --- |
+| CCIP-028 activation, a vault cycle and the first weekly clear | 71/71 | [stxer](https://stxer.xyz/simulations/mainnet/64e6a113c40d119e08cb8a41b9cd47d0) |
+| Book par check | 27/27 | [stxer](https://stxer.xyz/simulations/mainnet/d76702658a7833a321e2967df35c041b) |
+| Book: one week, five sellers in five pools | 110/110 | [stxer](https://stxer.xyz/simulations/mainnet/4efd83b95c7b16b4d0f4ce9db888bfc4) |
+| Low-P attack on the old book (474ef66) and this one | 106/106 | [stxer](https://stxer.xyz/simulations/mainnet/0c2b1c656fee19819c85660b78e0b3e6) |
+| Bots | 40/40 | [stxer](https://stxer.xyz/simulations/mainnet/b10b078510184c6b9b17d8fa09e571e7) |
+| Book costs at the worst case: 233 reads for a full clear, 305 for `claim-many` | 239/239 | [stxer](https://stxer.xyz/simulations/mainnet/0596012714cdc18ea2364bc8293c0f12) |
+| Book and proposal negative paths | 51/51 | [stxer](https://stxer.xyz/simulations/mainnet/17c9115c003f82c1c17e8ca4a74d7550) |
+| Book: DAO recall of its STX | 38/38 | [stxer](https://stxer.xyz/simulations/mainnet/fd5a80dc0e7fc1a990dd7a6a86901aeb) |
+
+## Rerun for PR 16 (2026-12-23; the product/sum book)
+
+**1,799/1,811 checks** in 23 runs with the vault deployed before the book; 21 runs pass. The activation
+and the one-week book run used book `e76bb7e5…`; the others used book `0fc80774…`, which
+differs only in a comment. The other two fail on live pool liquidity, and fail the same checks on the
+sources before PR 16 on the same day ([Zest leg](https://stxer.xyz/simulations/mainnet/0a2b103c8a108b10eca8946431d1e6d2),
+[fixes](https://stxer.xyz/simulations/mainnet/18aa4001dd4a2405996b57c65fb9ba11)).
+The result files in `results/` are still those of the 2026-12-21 runs below.
+
+| Flow | Checks | Mainnet fork |
+| --- | --- | --- |
+| CCIP-028 activation, a vault cycle and the first weekly clear | 71/71 | [stxer](https://stxer.xyz/simulations/mainnet/c46e3236e19bac769b9d5e621a28c4ad) |
+| CCIP-028 DAO recall of the vault's sBTC | 43/43 | [stxer](https://stxer.xyz/simulations/mainnet/60ec5cd9fd2670c404277932816b4350) |
+| Book par check | 27/27 | [stxer](https://stxer.xyz/simulations/mainnet/bf16af67ffa6729d9b40edd57f3f827d) |
+| Book: one week, five sellers in five pools; a developer proposes a post-quantum address | 110/110 | [stxer](https://stxer.xyz/simulations/mainnet/0a79a19c6bf8b8c6655e2d2559b4f5f7) |
+| Low-P attack (the old book is now the real 474ef66 source) | 107/107 | [stxer](https://stxer.xyz/simulations/mainnet/df1d5afdbc7235d52af61299d7682b6a) |
+| Bots | 40/40 | [stxer](https://stxer.xyz/simulations/mainnet/af1ba272a0799db9e8dbc830cdf6621f) |
+| Book costs at the worst case: 283 reads for a full clear, 356 for `claim-many` | 239/239 | [stxer](https://stxer.xyz/simulations/mainnet/a8c666865edfa69397efb5e1d8b6faf9) |
+| Book and proposal negative paths | 51/51 | [stxer](https://stxer.xyz/simulations/mainnet/0ecb7bf93caa0d4feab7d757306c75e7) |
+| Book: DAO recall of its STX | 38/38 | [stxer](https://stxer.xyz/simulations/mainnet/232b589895f8fd687f0a901c515cfa77) |
+| Vault: when funding restarts the window | 116/116 | [stxer](https://stxer.xyz/simulations/mainnet/11399417ba55dea56c2554f43faa6178), [stxer](https://stxer.xyz/simulations/mainnet/25beffc217222effa9ee6232233953c8), [stxer](https://stxer.xyz/simulations/mainnet/6ee5d4c9af0c61571e9097f93f649ae9), [stxer](https://stxer.xyz/simulations/mainnet/a49967ac1d694ba322a4828c52abaa9e) |
+| Vault: stale or high-rebate Lazer updates | 31/31 | [stxer](https://stxer.xyz/simulations/mainnet/654bbe7fb1c31bcd8521131d3bd70338) |
+| Vault: DAO `sweep` | 44/44 | [stxer](https://stxer.xyz/simulations/mainnet/69828961757e4edf2beb1ef5b4183cb5) |
+| Vault coverage | 113/113 | [stxer](https://stxer.xyz/simulations/mainnet/4ffe7de27cae6c7c9fac5b9caa3e52af) |
+| Vault happy path | 55/55 | [stxer](https://stxer.xyz/simulations/mainnet/7e319349a849c0345e89d9df96a97724) |
+| Vault parked on a full book | 174/174 | [stxer](https://stxer.xyz/simulations/mainnet/ff64ca3deb5acc9397db4f9eb222c199) |
+| Vault clock without keys | 96/96 | [stxer](https://stxer.xyz/simulations/mainnet/cfdf9d0eb506ff171acb2fb601e08975) |
+| Vault Pyth fee budget | 65/65 | [stxer](https://stxer.xyz/simulations/mainnet/900d14d42d58dc4417da08a27e318f5b) |
+| Vault maker spread | 59/59 | [stxer](https://stxer.xyz/simulations/mainnet/7c7fb7b57e07b6669e21abfcce9b155a) |
+| Vault negative paths | 123/123 | [stxer](https://stxer.xyz/simulations/mainnet/a535442bca0538b44735806b55fbf9fb) |
+| Vault emergency sale on DIA | 42/42 | [stxer](https://stxer.xyz/simulations/mainnet/f2857cc38c369e91dd42f0a9ad16a6bf) |
+| Vault emergency sale on the native RFQ price | 41/41 | [stxer](https://stxer.xyz/simulations/mainnet/07101d3bc2424967603c25bd411ff06b) |
+| **Vault: Zest leg. Fails on live liquidity** | 32/33 | [stxer](https://stxer.xyz/simulations/mainnet/d4d125afc4312930a6c62849c14b2c92) |
+| **Vault fixes. The L-1 partial sale fails on live liquidity** | 82/93 | [stxer](https://stxer.xyz/simulations/mainnet/7b3363ade4313175c5ed9e2508add4dd) |
+
+## Results (2026-12-21; sources before PR 16, 35b5d38)
 
 **1,799/1,802 checks** in 23 runs; 22 runs pass. The Zest leg fails on live mainnet liquidity (below), not on the sources.
 

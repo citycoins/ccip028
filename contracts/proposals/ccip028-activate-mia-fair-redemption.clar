@@ -1,7 +1,7 @@
-;; CCIP-028: activate the STX redemption book and sBTC -> STX vault.
-;; Deploy book, vault and this proposal from the SAME address, in that order.
-;; Execution is only through the existing mainnet base-dao. No tokenholder vote.
-;; CCD001 retains its own approver threshold and sunset; this proposal changes neither.
+;; CCIP-028: activate the STX redemption book and the sBTC -> STX vault.
+;; Deploy dev pay, vault, book and this proposal from the same address, in that order.
+;; Runs only through base-dao; CCD001's approver threshold and sunset are unchanged.
+;; No tokenholder vote.
 (impl-trait 'SP8A9HZ3PKST0S42VM9523Z9NV42SZ026V4K39WH.proposal-trait.proposal-trait)
 
 (define-constant DAO 'SP8A9HZ3PKST0S42VM9523Z9NV42SZ026V4K39WH.base-dao)
@@ -10,8 +10,8 @@
 
 (define-public (execute (sender principal))
   (begin
-    ;; base-dao.execute calls proposals as-contract. A direct call, including
-    ;; one from the deployer or an approver, must not initialize anything.
+    ;; base-dao.execute calls proposals as-contract; a direct call must not initialize
+    ;; anything
     (asserts! (and (is-eq contract-caller DAO) (is-eq tx-sender DAO))
       ERR_UNAUTHORIZED
     )
@@ -20,15 +20,12 @@
       ERR_BOOK_ALREADY_INITIALIZED
     )
 
-    ;; Only the vault needs extension authority to withdraw treasury sBTC.
-    ;; The book burns MIA it owns; neither it nor this proposal needs a
-    ;; permanent entry in base-dao's Extensions map.
+    ;; only the vault needs to be an extension, to withdraw the treasury's sBTC
     (try! (contract-call? 'SP8A9HZ3PKST0S42VM9523Z9NV42SZ026V4K39WH.base-dao
       set-extension .ccd016-swap-vault-mia-v2 true
     ))
-    ;; ccd013 pays first come, first served from the rewards treasury that
-    ;; dao-recall-stx and the vault's STX exit refill: turn it off so the book
-    ;; is the only redemption path and returned STX stays parked
+    ;; ccd013 would pay out the STX that dao-recall-stx and the vault's sweep return to
+    ;; the rewards treasury: turn it off, so the book is the only redemption path
     (try! (contract-call? 'SP8A9HZ3PKST0S42VM9523Z9NV42SZ026V4K39WH.base-dao
       set-extension
       'SP2PABAF9FTAJYNFZH93XENAJ8FVY99RRM50D2JG9.ccd013-burn-to-exit-mia false
@@ -38,8 +35,7 @@
       set-allowed 'SM3VDXK3WZZSA84XXFKAFAF15NNZX32CTSG82JFQ4.sbtc-token true
     ))
 
-    ;; Freeze the existing vault's launch settings explicitly. Pyth is free
-    ;; at activation: no fee subsidy is withdrawn from the treasury.
+    ;; the vault's launch settings; the Pyth fee is 0, so no STX is kept back for it
     (try! (contract-call? .ccd016-swap-vault-mia-v2 set-window-blocks u288))
     (try! (contract-call? .ccd016-swap-vault-mia-v2 set-leeway-bps u1000))
     (try! (contract-call? .ccd016-swap-vault-mia-v2 set-slippage-bps u100))
@@ -50,10 +46,8 @@
     (try! (contract-call? .ccd016-swap-vault-mia-v2 set-no-pyth-slippage-bps u1000))
     (try! (contract-call? .ccd016-swap-vault-mia-v2 set-pyth-fee-budget u0))
 
-    ;; 10,000 MIA, in the token's six-decimal units: about 44% of holder
-    ;; wallets can deposit (100,000 MIA would admit 24%). Par is
-    ;; computed from the actual backing/supply by CCD015, never supplied by
-    ;; the executor.
+    ;; 10,000 MIA (6 decimals): about 44% of holder wallets can deposit. The book
+    ;; computes par itself.
     (try! (contract-call? .ccd015-redemption-book-mia-stx set-min-deposit u10000000000))
     (try! (contract-call? .ccd015-redemption-book-mia-stx update-par))
     (try! (contract-call? .ccd015-redemption-book-mia-stx set-paused false))
@@ -63,8 +57,7 @@
       vault: .ccd016-swap-vault-mia-v2,
       approved-by: sender,
     })
-    ;; Funding, swaps and the book's weekly clear are separate permissionless calls.
-    ;; No reward balance or fresh oracle update is required for activation.
+    ;; funding, swaps and the weekly clear are separate calls, open to anyone
     (ok true)
   )
 )
