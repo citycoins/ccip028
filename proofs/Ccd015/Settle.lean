@@ -11,6 +11,8 @@ structure Paid (s s' : State) (q : Principal) (a : Nat) : Prop where
   map : s'.map = s.map
   ft : s'.ft = s.ft
   clock : s'.burnHeight = s.burnHeight
+  /-- No MIA was sent. -/
+  moved : s'.moved = s.moved
   stx : ∀ p, s'.stx p = if p = q then s.stx q + a else if p = book then s.stx book - a else s.stx p
 
 def heldValue (src : Option Nat) (st : Pool) (m u left : Nat) : Value :=
@@ -96,7 +98,7 @@ theorem settle_run (d : Nat) (u v : Principal) {s : State} {b : Abs} {O pend M :
       by_cases h0 : w.2 = 0
       · run_step [h0]
         simp only [heldValue, Pool.value, h0, Nat.sub_zero, and_true]
-        refine ⟨rfl, rfl, rfl, rfl, fun p => ?_⟩
+        refine ⟨rfl, rfl, rfl, rfl, rfl, fun p => ?_⟩
         by_cases e : p = q
         · subst e; simp
         · rw [ite_eq_right e]; by_cases e' : p = book
@@ -108,7 +110,7 @@ theorem settle_run (d : Nat) (u v : Principal) {s : State} {b : Abs} {O pend M :
         case neg => run_step [h0, h1, h2, h3, hq', hq]; exact fun a => h3 (room a)
         run_step [h0, h1, h2, h3, hq', hq, hs2]
         simp only [heldValue, Pool.value, and_true]
-        refine ⟨rfl, rfl, rfl, rfl, fun p => ?_⟩
+        refine ⟨rfl, rfl, rfl, rfl, rfl, fun p => ?_⟩
         simp only [State.addMoved, State.moveStx, State.setStx, State.clearMoved]
         by_cases e : p = q
         · simp [e]

@@ -8,14 +8,14 @@ set_option maxRecDepth 20000
 variable (o : World)
 
 theorem frozen_run (d : Nat) (u v : Principal) {s : State} {b : Abs} (h : Rep s.var s.map b) :
-    (callN (world ++ o) (d + 1) false ⟨u, v, book⟩ book "is-frozen" [] s).Runs False fun r s' => (∃ x, r = .bool x) ∧ s' = s := by
+    (callN (world ++ o) (d + 1) false ⟨u, v, book⟩ book "is-frozen" [] s).Runs (s.burnHeight + 144 ≤ maxUint) fun r s' => (∃ x, r = .bool x) ∧ s' = s := by
   obtain ⟨n, hn⟩ := h.closes
   obtain ⟨m, hm⟩ := h.epoch
   simp only [clar_find] at *
   by_cases c0 : 0 < m
   case neg => run_step [hm, c0]; exact ⟨⟨_, rfl⟩, rfl⟩
   by_cases c1 : s.burnHeight + 144 ≤ maxUint
-  case neg => run_step [hn, hm, c0, c1]; exact fun h => h
+  case neg => run_step [hn, hm, c0, c1]; exact c1
   by_cases c2 : n ≤ s.burnHeight + 144
   · run_step [hn, hm, c0, c1, c2]; exact ⟨⟨_, rfl⟩, rfl⟩
   · run_step [hn, hm, c0, c1, c2]; exact ⟨⟨_, rfl⟩, rfl⟩

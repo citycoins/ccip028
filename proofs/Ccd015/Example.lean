@@ -4,7 +4,7 @@ import Ccd015.Paid
 # A run, so that the theorems aren't about nothing
 
 Lean runs the real book and token here, each time that it builds this file: two sellers put 1 and 2 million MIA into the pool at 10 % under par, the book has the STX for half
-of it, `clear` sells half of both positions, and a stranger claims for the first seller. The steps are those of `Reached`. The vault and the first MIA token are stand-ins.
+of it, `clear` sells half of both positions, and a stranger claims for the first seller, or the first seller moves the rest to another pool. The steps are those of `Reached`. The vault and the first MIA token are stand-ins.
 -/
 namespace Ccd015.Example
 open Clarity
@@ -56,5 +56,9 @@ def claimed : Option (Value × Nat × Option Value) := do
 -- the book owes both sellers 2,700 STX in total, which it has, and holds the 1.5 million MIA that weren't sold
 #guard (match sold.map fun s => (s.stx book, s.ft mia "miamicoin" book, s.map book "pools" (.uint 10), s.map book "fills" (fillKey 10 0)) with
   | some (2700000000, 1500000000000, some p, some f) => p == Pool.value { mia := 1500000000000, fills := 1, sellers := 2, owed := 2700000000 } && f == Fill.value { before := 3000000000000, after := 1500000000000, ustx := 2700000000 }
+  | _ => false)
+-- instead of that, the first seller moves to the pool at 12 % under par: the same 900 STX, the unsold half is in the new pool, and the seller's own MIA balance is still 0
+#guard (match (do let (v, t) ← tx alice "move" [.uint 12] (← sold); return (v, t.stx alice, t.ft mia "miamicoin" alice, t.map book "positions" (.principal alice), t.map book "pools" (.uint 12))) with
+  | some (.uint 500000000000, 900000000, 0, some v, some p) => v == (Pos.value { amount := 500000000000, next := 0, pool := 12 }) && p == Pool.value { mia := 500000000000, fills := 0, sellers := 1, owed := 0 }
   | _ => false)
 end Ccd015.Example

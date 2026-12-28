@@ -24,6 +24,9 @@ The first build also builds lean-clarity. There is no `sorry`, and the theorems 
 | **Rounding, one fill** | `fill_loss`: rounding down in one fill leaves less than one unit per seller with nobody, for the uSTX of the fill and for the micro-MIA that stay. This is no bound on the total over many fills, see below. | `Model.lean` |
 | **50 fills at a time** | `share_split`: catching up in pieces gives the same as all fills at once. A sold-out position may skip later fills. | `Moves.lean` |
 | **Leaving** | `every_seller_can_leave`: in every reachable state, if the book is paused or there is no freeze, at most (open fills) / 50 + 1 claims and one `withdraw` give a seller the whole share: all the STX, and all the unsold MIA. | `Leave.lean` |
+| **Deposit** | `deposit_works`: `deposit` returns `ok` whenever its own rules allow it (`MayDeposit`): not paused, par set, a pool below 50, at most 10 million MIA that the seller has, at least the minimum deposit with what is there already, at most 50 fills behind, and no unsold MIA in another pool. All the seller's MIA is then in that pool, exactly the new amount left the seller, and the STX earned so far is paid. | `Enter.lean` |
+| **Move** | `move_works`: `move` returns `ok` whenever its own rules allow it (`MayMove`): not paused, another pool below 50, something unsold, at most 50 fills behind, and in a freeze only to a cheaper pool. All the unsold MIA is then in the new pool, the STX earned so far is paid, and nobody's own MIA balance is changed. | `Enter.lean` |
+| **Nobody else** | `Placed`: a deposit or a move changes no other seller's position and no fill. The position starts at the pool's next fill, so no earlier fill counts for it. | `Placed.lean` |
 | **`clear` works** | `clear_always_works`: if the book isn't paused, an epoch has started and its window is over, `clear` returns `ok`, whoever sends it, also if the vault has no STX to give. `sellers_cannot_block`: no call of a seller (`deposit`, `withdraw`, `move` and the claims) changes that. | `ClearAlways.lean` |
 | **DAO only** | `book_dao_only`: `set-paused`, `dao-recall-stx`, `set-min-deposit` and `update-par` fail and change nothing, unless the DAO is the sender or the caller is an extension that is enabled. | `DaoOnly.lean` |
 
@@ -53,15 +56,17 @@ anything, other contracts were deployed, and time passed.
 
 ## What is assumed
 
-- **Sizes** (`Small`), for payment and leaving: the seller's position, the pool's MIA before each fill, the STX of each fill, and the number of fills are below 10^19. In millionths, that is
-  10 trillion MIA or STX, over 1,000 times the most that the tests use (8 billion MIA). "Cover" needs no such limit: if a number is too large, the call aborts and changes nothing.
+- **Sizes** (`Small`), for payment, leaving, deposits and moves: the seller's position, the pool's MIA before each fill, the STX of each fill, and the number of fills are below 10^19. In millionths, that is
+  10 trillion MIA or STX, over 1,000 times the most that the tests use (8 billion MIA). For a deposit and a move, the new pool's count of sellers is below 10^19 too. "Cover" needs no such limit: if a number is too large, the call aborts and changes nothing.
   `clear` has its own limits (`Sizes`): par and the supplies of MIA and STX are at most 10^19, and the counters and the clock at most 10^38.
 - **The vault is there** (`VaultUp`), for `clear`: the vault and the market are deployed, and the vault's sBTC fits 128 bits.
-- **The token** is the deployed `miamicoin-token-v2`, and the DAO core is the deployed `base-dao`. For payment, cover and leaving, nothing is assumed of any other contract, including the vault, the
+- **The token** is the deployed `miamicoin-token-v2`, and the DAO core is the deployed `base-dao`. For payment, cover, leaving, deposits and moves, nothing is assumed of any other contract, including the vault, the
   developer pay and the treasuries.
 - **For `clear`, the developer pay and the vault**, the contracts that they call are the deployed ones too: sBTC, the Jing market v6-5 and its RFQ desk, the DIA and Pyth Lazer oracles, and the rewards
   treasury, and for `update-par` the first MIA token. Their sources are in `mainnet/`, unchanged. The router, and the pools it trades with, can be any code.
 - **The DAO** itself, and the extensions that it enables, can do all that the DAO-only functions do.
+- **A transaction starts with nothing sent**, for deposits and moves. The VM adds up what a sender sends of a token in one transaction, and that sum has to fit 128 bits. In the model it would go on
+  over transactions, so the theorems say `s.moved = []`. No state is left out by that (`Reached.fresh`).
 - **The sender** of a transaction is never the book. A contract can't sign one.
 - **STX** that the book has doesn't get less, except through its own transfers. The book never stacks.
 - **The chain**: what accounts have of a token, and of STX, adds up to at most the supply, which fits 128 bits. Deployments and calls keep that, and it's proved in lean-clarity.
@@ -75,7 +80,6 @@ anything, other contracts were deployed, and time passed.
 
 ## What isn't proved
 
-- That `deposit` and `move` **succeed**. It's proved that they keep every seller covered, but not when they return `ok`.
 - That the price of `clear` is the right one, beyond its cost being within the budget.
 - That the vault sells at a good price, so what the checks on the oracle price and the floors are worth. Nor that the market gives back what the vault placed there.
 - That the vault's settings stay within their limits, or that the DAO chooses good ones.
