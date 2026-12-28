@@ -16,8 +16,8 @@ structure MiaMoved (s s' : State) (src : Principal) (a : Nat) : Prop where
 
 variable (o : World)
 
-theorem transfer_run (d : Nat) (src v dst : Principal) (a : Nat) (s : State) :
-    (callN (world ++ o) (d + 1) true ⟨src, v, book⟩ mia "transfer" [.uint a, .principal src, .principal dst, .none] s).Runs
+theorem transfer_run {me : Principal} (d : Nat) (src v dst : Principal) (a : Nat) (s : State) :
+    (callN (world ++ o) (d + 1) true ⟨src, v, me⟩ mia "transfer" [.uint a, .principal src, .principal dst, .none] s).Runs
       (s.ft mia "miamicoin" dst + a ≤ maxUint ∧ tooMuchMoved s src mia "miamicoin" a = false)
       fun r s' => (r = .ok (.bool true) ∧ MiaMoved s s' src a ∧ src ≠ dst ∧ a ≤ s.ft mia "miamicoin" src ∧
           ∀ p, s'.ft mia "miamicoin" p = if p = dst then s.ft mia "miamicoin" dst + a else if p = src then s.ft mia "miamicoin" src - a else s.ft mia "miamicoin" p) ∨

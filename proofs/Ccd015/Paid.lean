@@ -62,10 +62,18 @@ theorem Claimed.small {s s' b b' q x} (h : Claimed s s' b b' q x) {O M} (hc : Co
   · rw [h.only.fills, (hr y hy).1] at hi; rw [e, (hr y hy).1]; exact hs.fill x i hx hi
   · rw [h.only.fills, (hr y hy).1]; exact hs.fills x hx
 
+/-- What `q` has in the book after all claims: the unsold MIA `m`, up to date with the pool `p`. Rest after all claims. -/
+def CaughtUp (t : State) (q : Principal) (p m : Nat) : Prop :=
+  ∃ b O M, Good t b O 0 M ∧ M + b.unowned ≤ t.ft mia "miamicoin" book ∧ Small b q ∧ b.pos q = if m = 0 then none else some ⟨m, (b.now p).fills, p⟩
+
+theorem Claimed.caught {s t : State} {b b' : Abs} {q x} (c : Claimed s t b b' q x) {O M O' M'} (hc : Core b O M) (hx : b.pos q = some x) (hs : Small b q) (g : Good t b' O' 0 M')
+    (gf : M' + b'.unowned ≤ t.ft mia "miamicoin" book) (hl : b.left x = 0) : CaughtUp t q x.pool (b.pays x).1 :=
+  ⟨b', O', M', g, gf, c.small hc hx hs, by rw [c.pos, c.only.fills, Abs.rest, hl, Nat.sub_zero]⟩
+
 /-- Claims in a row pay the whole share. -/
 theorem claims_all (d : Nat) (u q : Principal) (hu : u ≠ book) : ∀ (k : Nat) {s : State} {b : Abs} {O M : Nat} {x : Pos}, b.left x ≤ 50 * k → Reached o s → Good s b O 0 M →
     M + b.unowned ≤ s.ft mia "miamicoin" book → b.pos q = some x → Small b q →
-    ∃ n t, n ≤ k + 1 ∧ Claims o d u q n s (b.share x.pool q).2 t ∧ t.stx q = s.stx q + (b.share x.pool q).2 ∧ Reached o t := by
+    ∃ n t, n ≤ k + 1 ∧ Claims o d u q n s (b.share x.pool q).2 t ∧ t.stx q = s.stx q + (b.share x.pool q).2 ∧ Reached o t ∧ CaughtUp t q x.pool (b.share x.pool q).1 := by
   intro k
   induction k with
   | zero =>
@@ -74,7 +82,7 @@ theorem claims_all (d : Nat) (u q : Principal) (hu : u ≠ book) : ∀ (k : Nat)
     have hr' := hr.call (d + 6) u book "claim-for" [.principal q] hu
     rw [e] at hr'
     rw [share_all h.core hx (by omega)]
-    exact ⟨1, t, Nat.le_refl _, .claim (r := 0) e .done, by rw [c.stx, ite_eq_left rfl], hr'⟩
+    exact ⟨1, t, Nat.le_refl _, .claim (r := 0) e .done, by rw [c.stx, ite_eq_left rfl], hr', c.caught h.core hx hs g gf (by omega)⟩
   | succ k ih =>
     intro s b O M x hl hr h hf hx hs
     obtain ⟨t, b', O', M', e, g, gf, c⟩ := claim_paid o d u h hf hr.inv.2 hx hs
@@ -83,7 +91,7 @@ theorem claims_all (d : Nat) (u q : Principal) (hu : u ≠ book) : ∀ (k : Nat)
     have one : t.stx q = s.stx q + (b.pays x).2 := by rw [c.stx, ite_eq_left rfl]
     by_cases h0 : b.left x = 0
     · rw [share_all h.core hx h0]
-      exact ⟨1, t, by omega, .claim (r := 0) e .done, one, hr'⟩
+      exact ⟨1, t, by omega, .claim (r := 0) e .done, one, hr', c.caught h.core hx hs g gf h0⟩
     have hp : (b.pays x).1 ≠ 0 := fun e => h0 (left_zero e)
     have hpos := c.pos
     simp only [Abs.rest, hp, ite_false] at hpos
@@ -132,9 +140,8 @@ theorem every_seller_can_be_paid {s : State} (h : Reached o s) :
   refine ⟨?_, ?_⟩
   · obtain ⟨t, _, _, _, e, _, _, c⟩ := claim_paid o d u g hf hb hx hs
     exact ⟨t, e, by rw [c.stx, ite_eq_left rfl]⟩
-  · refine claims_all o d u q hu _ ?_ h g hf hx hs
-    simp only [Abs.left, fillsLeft]
-    split <;> omega
+  · obtain ⟨n, t, h1, h2, h3, h4, -⟩ := claims_all o d u q hu (((b.now x.pool).fills - x.next) / 50) (by simp only [Abs.left, fillsLeft]; split <;> omega) h g hf hx hs
+    exact ⟨n, t, h1, h2, h3, h4⟩
 
 /-- **The book is never short.** In every state that the chain can get to: the unclaimed STX of the sellers of each pool add up to at most what the pool owes, their unsold MIA to at most what the
 pool has, what all pools owe is in the book, and so is their MIA together with the MIA that is left to burn. -/

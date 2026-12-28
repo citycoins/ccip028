@@ -150,7 +150,7 @@ theorem clear_pay (d : Nat) (u v : Principal) (s0 : State) {s : State} {b : Abs}
     simp only [clearEnv, clar_find] at key ⊢
     run_may [c1]
     exact key
-  have key := transfer_run o (d + 4) book book devPay dev s.clearMoved
+  have key := transfer_run o (me := book) (d + 4) book book devPay dev s.clearMoved
   rw [clearPay_cut]
   simp only [clearPay, clearTail, clearRest, Book.«clear»]
   simp only [clearEnv, clar_find] at key ⊢
@@ -225,7 +225,7 @@ theorem clear_rest (d : Nat) (u v : Principal) (x : Bool) (s0 : State) {s : Stat
   case neg => run_may [h1, h2, h3, c2, c3]; exact .inl ⟨⟨_, rfl⟩, rfl⟩
   run_may [h1, h2, h3, c2, c3]
   generalize hy : callN _ _ _ _ _ "find-level" _ _ = y
-  rcases (k2 _).use hy with ⟨r, t, rfl, rfl, B, hB, rfl⟩ | ⟨e, t, rfl⟩ | ⟨w, rfl⟩
+  rcases (k2 _).may.use hy with ⟨r, t, rfl, rfl, B, hB, rfl⟩ | ⟨e, t, rfl⟩ | ⟨w, rfl⟩
   rotate_left
   · run_may
   · run_may
@@ -269,7 +269,7 @@ theorem clear_rest (d : Nat) (u v : Principal) (x : Bool) (s0 : State) {s : Stat
     · run_may
     run_may [↓stopFold]
     generalize hy : foldVals _ _ _ _ _ _ = y
-    rcases fold.use hy with ⟨r, t1, rfl, b', rfl, hr, hc, e1, e2, e3, e4, e5, e6⟩ | ⟨e, t, rfl⟩ | ⟨w, rfl⟩
+    rcases fold.may.use hy with ⟨r, t1, rfl, b', rfl, hr, hc, e1, ⟨e2, -⟩, e3, e4, e5, e6⟩ | ⟨e, t, rfl⟩ | ⟨w, rfl⟩
     rotate_left
     · run_may
     · run_may

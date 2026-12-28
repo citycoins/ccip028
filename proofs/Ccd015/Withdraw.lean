@@ -20,6 +20,20 @@ theorem frozen_run (d : Nat) (u v : Principal) {s : State} {b : Abs} (h : Rep s.
   · run_step [hn, hm, c0, c1, c2]; exact ⟨⟨_, rfl⟩, rfl⟩
   · run_step [hn, hm, c0, c1, c2]; exact ⟨⟨_, rfl⟩, rfl⟩
 
+/-- No freeze now: no epoch has started, or the window closes in more than 144 Bitcoin blocks. -/
+def Unfrozen (s : State) : Prop := s.var book "epoch" = some (.uint 0) ∨ ∃ n, s.var book "closes-at" = some (.uint n) ∧ s.burnHeight + 144 < n
+
+theorem unfrozen_run (d : Nat) (u v : Principal) {s : State} {b : Abs} (h : Rep s.var s.map b) (hf : Unfrozen s) (ht : s.burnHeight + 144 ≤ maxUint) :
+    callN (world ++ o) (d + 1) false ⟨u, v, book⟩ book "is-frozen" [] s = .ok (.bool false) s := by
+  obtain ⟨m, hm⟩ := h.epoch
+  rcases hf with h0 | ⟨n, hn, c2⟩
+  · simp only [clar_find] at *
+    run_step [h0]
+  · simp only [clar_find] at *
+    by_cases c0 : 0 < m
+    · run_step [hn, hm, c0, ht, Nat.not_le.2 c2]
+    · run_step [hm, c0]
+
 clar_stop "ccd015-redemption-book-mia-stx.is-frozen"
 
 /-- An abort inside `as-contract?` is one outside, or an error of the allowance check. -/
@@ -82,7 +96,7 @@ theorem withdraw_run (d : Nat) (u v : Principal) {s : State} (h : Inv s) (a : Na
     all_goals
       by_cases c3 : a ≤ (b.pays x).1
       case neg => run_step [c3]; exact .inl ⟨⟨_, rfl⟩, rfl⟩
-      have tr := transfer_run o (d + 4) book book u a t.clearMoved
+      have tr := transfer_run o (me := book) (d + 4) book book u a t.clearMoved
       simp only [clar_find] at tr
       have hr1 : ∀ t1 : State, MiaMoved t.clearMoved t1 book a → Rep (t1.addMoved t).var (t1.addMoved t).map b := fun t1 mv => hr.congr mv.var mv.map
       have a0 := h.core.owed.one x.pool
@@ -218,7 +232,7 @@ theorem move_run (d : Nat) (u v : Principal) {s : State} (h : Inv s) (pool : Nat
     · run_step [c6]; exact .inl ⟨⟨_, rfl⟩, rfl⟩
     all_goals
       run_step [c6]
-      have tr := transfer_run o (d + 4) book book u (b.pays x).1 t.clearMoved
+      have tr := transfer_run o (me := book) (d + 4) book book u (b.pays x).1 t.clearMoved
       simp only [clar_find] at tr
       have hr1 : ∀ t1 : State, MiaMoved t.clearMoved t1 book (b.pays x).1 → Rep (t1.addMoved t).var (t1.addMoved t).map b := fun t1 mv => hr.congr mv.var mv.map
       have a0 := h.core.owed.one x.pool
@@ -241,7 +255,7 @@ theorem move_run (d : Nat) (u v : Principal) {s : State} (h : Inv s) (pool : Nat
       have m3 : t1.stxMoved = [] := mv.others.2
       simp only [clar_find] at m1 m2 m3
       run_step [m1, m2, m3]
-      have key := transfer_run o (d + 4) u v book (b.pays x).1 (t1.addMoved t)
+      have key := transfer_run o (me := book) (d + 4) u v book (b.pays x).1 (t1.addMoved t)
       simp only [clar_find] at key
       generalize hy : callN _ _ _ _ _ "transfer" _ _ = y
       rcases Out.Runs.use hy key with ⟨r, t2, rfl, ⟨rfl, mv', -, -, hft'⟩ | ⟨⟨e, rfl⟩, rfl, -⟩⟩ | ⟨⟨e, t', rfl⟩, -⟩

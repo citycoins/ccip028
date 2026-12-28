@@ -257,7 +257,7 @@ theorem deposit_run (d : Nat) (u v : Principal) {s : State} (h : Inv s) (hu : u 
     by_cases c7 : n3 ≤ 0 + a
     case neg => run_step [h3, c6, c7]; exact .inl ⟨⟨_, rfl⟩, rfl⟩
     run_step [h3, c6, c7]
-    have key := transfer_run o (d + 4) u v book a t
+    have key := transfer_run o (me := book) (d + 4) u v book a t
     simp only [clar_find] at key
     generalize hy : callN _ _ _ _ _ "transfer" _ _ = y
     rcases Out.Runs.use hy key with ⟨r, t1, rfl, ⟨rfl, mv, -, -, hft⟩ | ⟨⟨e, rfl⟩, rfl, -⟩⟩ | ⟨⟨e, t, rfl⟩, -⟩
@@ -301,7 +301,7 @@ theorem deposit_run (d : Nat) (u v : Principal) {s : State} (h : Inv s) (hu : u 
     clear hy key
     simp only [heldValue]
     have h3' : t.var book "min-deposit" = some (.uint n3) := by rw [pd.var]; exact h3
-    have key := transfer_run o (d + 4) u v book a t
+    have key := transfer_run o (me := book) (d + 4) u v book a t
     simp only [clar_find] at h3' key
     by_cases c9 : (b.pays x).1 = 0
     · rw [c9]
