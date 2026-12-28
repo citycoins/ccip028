@@ -107,4 +107,42 @@ theorem paid_le {L : List Nat} {l fill price budget : Nat} (h : (L.map (sold q l
   refine Nat.le_trans (sum_scale (sold q l fill) price 100000000 (by omega) L) ?_
   exact (Nat.div_le_iff_le_mul_add_pred (by omega)).2 (by omega)
 end
+
+/-- The fill `f` paid at most the price `p`, in uSTX per micro-MIA times 10^8, as `par-scaled` is. -/
+def Fill.AtMost (p : Nat) (f : Fill) : Prop := f.ustx * 100000000 ≤ (f.before - f.after) * p
+theorem Fill.AtMost.mono {p p' : Nat} {f : Fill} (h : f.AtMost p) (hp : p ≤ p') : f.AtMost p' := Nat.le_trans h (Nat.mul_le_mul_left _ hp)
+
+/-- The records `b'` have the fills of `b`, and maybe more. The new ones paid at most the price `p`. -/
+structure MoreFills (p : Nat) (b b' : Abs) : Prop where
+  count : ∀ q, (b.now q).fills ≤ (b'.now q).fills
+  old : ∀ q i, i < (b.now q).fills → b'.fill q i = b.fill q i
+  new : ∀ q i f, (b.now q).fills ≤ i → i < (b'.now q).fills → b'.fill q i = some f → f.AtMost p
+
+theorem MoreFills.refl (p : Nat) (b : Abs) : MoreFills p b b := ⟨fun _ => Nat.le_refl _, fun _ _ _ => rfl, fun _ _ _ h1 h2 => absurd h1 (Nat.not_le.2 h2)⟩
+theorem MoreFills.mono {p p' : Nat} {b b' : Abs} (h : MoreFills p b b') (hp : p ≤ p') : MoreFills p' b b' := ⟨h.count, h.old, fun q i f h1 h2 h3 => (h.new q i f h1 h2 h3).mono hp⟩
+theorem MoreFills.trans {p : Nat} {a b c : Abs} (h : MoreFills p a b) (h' : MoreFills p b c) : MoreFills p a c where
+  count q := Nat.le_trans (h.count q) (h'.count q)
+  old q i hi := by rw [h'.old q i (Nat.lt_of_lt_of_le hi (h.count q)), h.old q i hi]
+  new q i f h1 h2 h3 := by
+    by_cases c : i < (b.now q).fills
+    · exact h.new q i f h1 c (by rw [← h'.old q i c]; exact h3)
+    · exact h'.new q i f (Nat.not_lt.1 c) h2 h3
+/-- One fill of `f` micro-MIA at the price `p`. -/
+theorem MoreFills.sell {b : Abs} {q f p : Nat} (hf : f ≤ (b.now q).mia) : MoreFills p b (b.sell q f (f * p / 100000000)) := by
+  have hat : ∀ q', ((b.sell q f (f * p / 100000000)).now q').fills = if q' = q then (b.now q).fills + 1 else (b.now q').fills := by
+    intro q'; simp only [Abs.now, Abs.sell]; split <;> rfl
+  refine ⟨fun q' => ?_, fun q' i hi => ?_, fun q' i g h1 h2 h3 => ?_⟩
+  · rw [hat]; split
+    · rename_i e; rw [e]; exact Nat.le_succ _
+    · exact Nat.le_refl _
+  · simp only [Abs.sell]; rw [ite_eq_right]; rintro ⟨rfl, rfl⟩; exact Nat.lt_irrefl _ hi
+  · rw [hat] at h2
+    split at h2
+    · rename_i e; subst e
+      have : i = (b.now q').fills := by omega
+      simp only [Abs.sell] at h3; rw [ite_eq_left ⟨trivial, this⟩] at h3
+      obtain rfl := Option.some.inj h3
+      show f * p / 100000000 * 100000000 ≤ ((b.now q').mia - ((b.now q').mia - f)) * p
+      rw [Nat.sub_sub_self hf]; exact Nat.div_mul_le_self ..
+    · exact absurd h1 (Nat.not_le.2 h2)
 end Ccd015

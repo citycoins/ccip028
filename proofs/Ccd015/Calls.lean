@@ -223,6 +223,10 @@ clar_stop "miamicoin-token-v2.transfer" "miamicoin-token-v2.burn"
 def Ends (s : State) (r : Value) (s' : State) : Prop := (∃ e, r = .err e) ∧ s' = s ∨ Inv s'
 /-- The same for a call with the rules `P`: only if they hold, it ends without an error. -/
 def EndsBy (P : Prop) (s : State) (r : Value) (s' : State) : Prop := (∃ e, r = .err e) ∧ s' = s ∨ Inv s' ∧ P
+/-- The same for a call that, without an error, ends in a state with `P`. -/
+def EndsWith (P : State → Prop) (s : State) (r : Value) (s' : State) : Prop := (∃ e, r = .err e) ∧ s' = s ∨ Inv s' ∧ P s'
+theorem EndsWith.ends {P : State → Prop} {s s' : State} {r : Value} (h : EndsWith P s r s') : Ends s r s' := h.imp id And.left
+theorem EndsWith.imp {P Q : State → Prop} {s s' : State} {r : Value} (hi : ∀ t, P t → Q t) (h : EndsWith P s r s') : EndsWith Q s r s' := Or.imp id (fun k => ⟨k.1, hi _ k.2⟩) h
 theorem EndsBy.ends {P : Prop} {s s' : State} {r : Value} (h : EndsBy P s r s') : Ends s r s' := h.imp id And.left
 
 theorem Inv.log {s : State} {v : Value} (h : Inv s) : Inv (s.log v) := by

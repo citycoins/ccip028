@@ -268,14 +268,14 @@ def FillsFit (b : Abs) (q : Nat → Nat) (l fill price a x : Nat) (ps : List Nat
   (∀ p ∈ ps, sold q l fill p * price ≤ maxUint ∧ (b.now p).fills + 1 ≤ maxUint ∧ (b.now p).owed + paid q l fill price p ≤ maxUint) ∧
     a + (ps.map (sold q l fill)).sum ≤ maxUint ∧ x + (ps.map (paid q l fill price)).sum ≤ maxUint
 
-/-- **The whole clear**: the pools `ps` sell what `sold` says, one after the other, and every pool stays covered. -/
+/-- **The whole clear**: the pools `ps` sell what `sold` says, one after the other, and every pool stays covered. Earlier fills stay as they are, and the new ones are at `price`. -/
 theorem fill_fold (d : Nat) (u v : Principal) (l fill price : Nat) (q : Nat → Nat) : ∀ (ps : List Nat) (s : State) (b : Abs) (O M a x : Nat),
     Rep s.var s.map b → Core b O M → ps.Pairwise (fun x y => y < x) → (∀ p ∈ ps, sellN (b.now p).mia = q p) → (l ∈ ps → fill ≤ (b.now l).mia) →
     (foldVals (callN (world ++ o) (d + 2)) ⟨u, v, book⟩ "fill-step" (ps.map .uint) (soldValue l fill price a x) s).Runs (FillsFit b q l fill price a x ps)
       fun r s' => ∃ b', r = soldValue l fill price (a + (ps.map (sold q l fill)).sum) (x + (ps.map (paid q l fill price)).sum) ∧ Rep s'.var s'.map b' ∧
         Core b' (O + (ps.map (paid q l fill price)).sum) (M - (ps.map (sold q l fill)).sum) ∧ s'.stx = s.stx ∧ OnlyMaps s s' ∧
-        b'.owed = b.owed ∧ b'.spent = b.spent ∧ b'.unowned = b.unowned ∧ b'.par = b.par
-  | [], s, b, O, M, a, x, h, hc, _, _, _ => ⟨b, rfl, h, hc, rfl, ⟨rfl, rfl, rfl, rfl⟩, rfl, rfl, rfl, rfl⟩
+        b'.owed = b.owed ∧ b'.spent = b.spent ∧ b'.unowned = b.unowned ∧ b'.par = b.par ∧ MoreFills price b b'
+  | [], s, b, O, M, a, x, h, hc, _, _, _ => ⟨b, rfl, h, hc, rfl, ⟨rfl, rfl, rfl, rfl⟩, rfl, rfl, rfl, rfl, .refl _ _⟩
   | p :: ps, s, b, O, M, a, x, h, hc, ho, hq, hl => by
     simp only [List.map_cons, foldVals, List.sum_cons]
     generalize hy : callN _ _ _ _ _ _ _ _ = y
@@ -325,5 +325,6 @@ theorem fill_fold (d : Nat) (u v : Principal) (l fill price : Nat) (q : Nat → 
       rw [← hf', ← hx, e1.symm]
       unfold OnlyMaps
       rw [e2.symm, e3.symm, e4.symm, e5.symm]
-      rw [← Nat.add_assoc, ← Nat.add_assoc, ← Nat.add_assoc, ← Nat.sub_sub]; exact fun _ _ h => h
+      rw [← Nat.add_assoc, ← Nat.add_assoc, ← Nat.add_assoc, ← Nat.sub_sub]
+      exact fun _ _ ⟨b', k1, k2, k3, k4, k5, k6, k7, k8, k9, k⟩ => ⟨b', k1, k2, k3, k4, k5, k6, k7, k8, k9, (MoreFills.sell hle).trans k⟩
 end Ccd015

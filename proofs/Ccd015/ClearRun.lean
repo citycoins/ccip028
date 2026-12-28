@@ -62,7 +62,7 @@ theorem Sold.done {s : State} {b : Abs} {O S M A : Nat} (h : Sold s b O S M A) (
 theorem clear_end (d : Nat) (u v : Principal) (s0 : State) {s : State} {b : Abs} {O S M A : Nat} (h : Sold s b O S M A) (hm : M - A ≤ s.ft mia "miamicoin" book)
     (dev burned bought closed : Nat) (l fill price B par : Nat) (a : Found) (budget : Nat) (x : Bool) :
     (closeCall .pub s0 (eval ⟨callN (world ++ o) (d + 5), (world ++ o).fit⟩ ⟨u, v, book⟩
-      (clearEnv dev burned b.unowned bought closed S A (soldValue l fill price A S) (a.value B par) budget x) clearEnd s)).May (Ends s0) := by
+      (clearEnv dev burned b.unowned bought closed S A (soldValue l fill price A S) (a.value B par) budget x) clearEnd s)).May (EndsWith (·.map book = s.map book) s0) := by
   obtain ⟨n3, h3⟩ := h.rep.closes
   obtain ⟨n5, h5⟩ := h.rep.burned
   have h7 := h.rep.owed
@@ -92,7 +92,7 @@ theorem clear_end (d : Nat) (u v : Principal) (s0 : State) {s : State} {b : Abs}
     case neg => run_may [c1, c2, h5, h7, h8, c3, c4, c5, c6, c7]
     run_may [c1, c2, h5, h7, h8, h3, c3, c4, c5, c6, c7]
     have hr := other (n := "closes-at") (by simp) (other (n := "epoch") (by simp) ((other (n := "total-bought-mia") (by simp) (hr.setOwed (b.owed + S)) (bought + A)).setSpent (b.spent + S)) (closed + 1)) (s.burnHeight + 1008)
-    refine .inr (Inv.log (h.done hm ?_ rfl rfl))
+    refine .inr ⟨Inv.log (h.done hm ?_ rfl rfl), rfl⟩
     first | exact hr | (simp only [c2] at hr; exact hr)
 theorem Sold.moved {s t : State} {b : Abs} {O S M A : Nat} (h : Sold s b O S M A) {src a} (mv : MiaMoved s.clearMoved t src a) : Sold (t.addMoved s) b O S M A :=
   ⟨h.rep.congr (s' := t.addMoved s) mv.var mv.map, h.core, h.owed, by show _ ≤ t.stx book; rw [mv.stx]; exact h.stx, h.spent, h.par⟩
@@ -101,7 +101,7 @@ theorem Sold.moved {s t : State} {b : Abs} {O S M A : Nat} (h : Sold s b O S M A
 theorem clear_burn (d : Nat) (u v : Principal) (s0 : State) {s : State} {b : Abs} {O S M A : Nat} (h : Sold s b O S M A) (dev burned : Nat)
     (hm : M - A + (burned + b.unowned) ≤ s.ft mia "miamicoin" book) (bought closed : Nat) (l fill price B par : Nat) (a : Found) (budget : Nat) (x : Bool) :
     (closeCall .pub s0 (eval ⟨callN (world ++ o) (d + 5), (world ++ o).fit⟩ ⟨u, v, book⟩
-      (clearEnv dev burned b.unowned bought closed S A (soldValue l fill price A S) (a.value B par) budget x) clearBurn s)).May (Ends s0) := by
+      (clearEnv dev burned b.unowned bought closed S A (soldValue l fill price A S) (a.value B par) budget x) clearBurn s)).May (EndsWith (·.map book = s.map book) s0) := by
   by_cases c1 : 0 < burned + b.unowned
   case neg =>
     rw [clearBurn_cut]
@@ -130,6 +130,7 @@ theorem clear_burn (d : Nat) (u v : Principal) (s0 : State) {s : State} {b : Abs
   have m2 : t1.nftMoved = [] := mv.others.1
   have m3 : t1.stxMoved = [] := mv.others.2
   have key := clear_end o d u v s0 (h.moved mv) (by show _ ≤ t1.ft mia "miamicoin" book; rw [ft1]; omega) dev burned bought closed l fill price B par a budget x
+  rw [show (t1.addMoved s).map book = s.map book from congrFun mv.map book] at key
   simp only [clearEnv, clar_find] at m1 m2 m3 key
   run_may [m1, m2, m3]
   exact key
@@ -141,7 +142,7 @@ abbrev devPay : Principal := .contract 32153036021279864200481066319758226432430
 theorem clear_pay (d : Nat) (u v : Principal) (s0 : State) {s : State} {b : Abs} {O S M A : Nat} (h : Sold s b O S M A) (dev burned : Nat)
     (hm : M - A + (burned + b.unowned) + dev ≤ s.ft mia "miamicoin" book) (bought closed : Nat) (l fill price B par : Nat) (a : Found) (budget : Nat) (x : Bool) :
     (closeCall .pub s0 (eval ⟨callN (world ++ o) (d + 5), (world ++ o).fit⟩ ⟨u, v, book⟩
-      (clearEnv dev burned b.unowned bought closed S A (soldValue l fill price A S) (a.value B par) budget x) clearPay s)).May (Ends s0) := by
+      (clearEnv dev burned b.unowned bought closed S A (soldValue l fill price A S) (a.value B par) budget x) clearPay s)).May (EndsWith (·.map book = s.map book) s0) := by
   by_cases c1 : 0 < dev
   case neg =>
     rw [clearPay_cut]
@@ -170,6 +171,7 @@ theorem clear_pay (d : Nat) (u v : Principal) (s0 : State) {s : State} {b : Abs}
   have m2 : t1.nftMoved = [] := mv.others.1
   have m3 : t1.stxMoved = [] := mv.others.2
   have key := clear_burn o d u v s0 (h.moved mv) dev burned (by show _ ≤ t1.ft mia "miamicoin" book; rw [ft1]; omega) bought closed l fill price B par a budget x
+  rw [show (t1.addMoved s).map book = s.map book from congrFun mv.map book] at key
   simp only [clearEnv, clar_find] at m1 m2 m3 key
   run_may [m1, m2, m3]
   exact key
@@ -177,7 +179,7 @@ theorem clear_pay (d : Nat) (u v : Principal) (s0 : State) {s : State} {b : Abs}
 theorem clear_tail (d : Nat) (u v : Principal) (s0 : State) {s : State} {b : Abs} {O S M A : Nat} (h : Sold s b O S M A) (hm : M + b.unowned ≤ s.ft mia "miamicoin" book) (hA : A ≤ M)
     (l fill price B par : Nat) (a : Found) (budget : Nat) (x : Bool) :
     (closeCall .pub s0 (eval ⟨callN (world ++ o) (d + 5), (world ++ o).fit⟩ ⟨u, v, book⟩
-      [("res", soldValue l fill price A S), ("found", a.value B par), ("budget", .uint budget), ("fueled", .bool x)] clearTail s)).May (Ends s0) := by
+      [("res", soldValue l fill price A S), ("found", a.value B par), ("budget", .uint budget), ("fueled", .bool x)] clearTail s)).May (EndsWith (·.map book = s.map book) s0) := by
   have k1 := fun a b => min_run o (d + 4) u v a b s
   obtain ⟨n2, h2⟩ := h.rep.epoch
   obtain ⟨n4, h4⟩ := h.rep.bought
@@ -198,9 +200,20 @@ theorem clear_tail (d : Nat) (u v : Principal) (s0 : State) {s : State} {b : Abs
   case neg => run_may [c2, h9, c3]
   run_may [c2, h9, c3]
   exact clear_pay o d u v s0 h dev (A - dev) (by omega) n4 n2 l fill price B par a budget x
+/-- The fills are in the maps, so a state with the same maps has the same fills. -/
+theorem MoreFills.same {p : Nat} {a b b' : Abs} {v v' m m'} (h : MoreFills p a b) (r : Rep v m b) (r' : Rep v' m' b') (e : m' book = m book) : MoreFills p a b' := by
+  have : b = { b with pool := b'.pool, fill := b'.fill, pos := b'.pos } := r.unique
+    ⟨by rw [← e]; exact r'.pool, by rw [← e]; exact r'.fill, by rw [← e]; exact r'.pos, r.owed, r.spent, r.unowned, r.par, r.paused, r.minDeposit, r.epoch, r.closes, r.bought, r.burned⟩
+  have e1 : b'.fill = b.fill := by rw [this]
+  have e2 : ∀ q, b'.now q = b.now q := fun q => by unfold Abs.now; rw [this]
+  exact ⟨fun q => by rw [e2]; exact h.count q, fun q i hi => by rw [e1]; exact h.old q i hi, fun q i f h1 h2 h3 => h.new q i f h1 (by rw [← e2]; exact h2) (by rw [← e1]; exact h3)⟩
+/-- All earlier fills are in `t` as they were in `s`, and new ones paid at most the par of `s`. -/
+def AtPar (s t : State) : Prop := ∀ b b', Rep s.var s.map b → Rep t.var t.map b' → MoreFills b.par b b'
+theorem AtPar.refl (s : State) : AtPar s s := fun _ _ h h' => h.unique h' ▸ .refl _ _
+
 /-- **`clear` after the vault's call**, from any state for which the property holds. -/
 theorem clear_rest (d : Nat) (u v : Principal) (x : Bool) (s0 : State) {s : State} (h : Inv s) :
-    (closeCall .pub s0 (eval ⟨callN (world ++ o) (d + 5), (world ++ o).fit⟩ ⟨u, v, book⟩ [("fueled", .bool x)] clearRest s)).May (Ends s0) := by
+    (closeCall .pub s0 (eval ⟨callN (world ++ o) (d + 5), (world ++ o).fit⟩ ⟨u, v, book⟩ [("fueled", .bool x)] clearRest s)).May (EndsWith (AtPar s) s0) := by
   obtain ⟨b, O, M, h, hm⟩ := h
   have k1 := budget_run o (d + 4) u v h.rep
   have k2 := fun budget => level_run o (d + 1) u v h.rep budget
@@ -237,7 +250,7 @@ theorem clear_rest (d : Nat) (u v : Principal) (x : Bool) (s0 : State) {s : Stat
     dsimp only at ha; subst ha
     simp only [Found.value, soldValue, clar_find] at key ⊢
     run_may
-    exact key
+    exact key.imp fun _ _ => EndsWith.imp fun t' e b1 b2 r1 r2 => h.rep.unique r1 ▸ (MoreFills.refl _ b).same h.rep r2 e
   · obtain ⟨l, hl⟩ := Option.ne_none_iff_exists'.1 ha
     obtain ⟨hl1, hl2, hl3⟩ := ok l hl
     have hsum := paid_le (Nat.le_trans hl3 hB)
@@ -269,7 +282,7 @@ theorem clear_rest (d : Nat) (u v : Principal) (x : Bool) (s0 : State) {s : Stat
     · run_may
     run_may [↓stopFold]
     generalize hy : foldVals _ _ _ _ _ _ = y
-    rcases fold.may.use hy with ⟨r, t1, rfl, b', rfl, hr, hc, e1, ⟨e2, -⟩, e3, e4, e5, e6⟩ | ⟨e, t, rfl⟩ | ⟨w, rfl⟩
+    rcases fold.may.use hy with ⟨r, t1, rfl, b', rfl, hr, hc, e1, ⟨e2, -⟩, e3, e4, e5, e6, more⟩ | ⟨e, t, rfl⟩ | ⟨w, rfl⟩
     rotate_left
     · run_may
     · run_may
@@ -281,5 +294,5 @@ theorem clear_rest (d : Nat) (u v : Principal) (x : Bool) (s0 : State) {s : Stat
       (by rw [e5, e2]; exact hm) hA l fill (priceN b.par l) B b.par ⟨cum, some l, fill, done⟩ (t.stx book - b.owed) x
     simp only [Found.value, soldValue, clar_find] at key
     simp only [Nat.zero_add]
-    exact key
+    exact key.imp fun _ _ => EndsWith.imp fun t' e b1 b2 r1 r2 => h.rep.unique r1 ▸ (more.mono (priceN_le _ _)).same hr r2 e
 end Ccd015
