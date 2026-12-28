@@ -83,6 +83,8 @@ anything, other contracts were deployed, and time passed.
 ## What isn't proved
 
 - That `claim-many` succeeds. It keeps every seller covered, and `claim-for` for each seller is proved to pay.
+- That the book refuses a deposit, move, withdrawal or `clear` that breaks its rules. The theorems say when these calls work, not that they fail otherwise.
+  So the freeze, the pause, the weekly window, the 10M MIA limit per deposit and the minimum deposit are only covered by the tests.
 - That the price of `clear` is the right one, beyond its cost being within the budget.
 - That the vault sells at a good price, so what the checks on the oracle price and the floors are worth. Nor that the market gives back what the vault placed there.
 - That the vault's settings stay within their limits, or that the DAO chooses good ones.
