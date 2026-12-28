@@ -88,9 +88,9 @@
 ))
 ;; one call applies up to 50 fills to a position
 (define-constant FILL_STEPS (list
-  u0 u1 u2 u3 u4 u5 u6 u7 u8 u9 u10 u11 u12 u13 u14 u15 u16 u17 u18 u19 u20 u21
-  u22 u23 u24 u25 u26 u27 u28 u29 u30 u31 u32 u33 u34 u35 u36 u37 u38 u39 u40
-  u41 u42 u43 u44 u45 u46 u47 u48 u49
+  u0 u1 u2 u3 u4 u5 u6 u7 u8 u9 u10 u11 u12 u13 u14 u15 u16 u17 u18 u19 u20
+  u21 u22 u23 u24 u25 u26 u27 u28 u29 u30 u31 u32 u33 u34 u35 u36 u37 u38
+  u39 u40 u41 u42 u43 u44 u45 u46 u47 u48 u49
 ))
 ;; a clear skips pools under 1 MIA, so crumbs alone never set the price
 (define-constant MIN_POOL_MIA MICRO_CITYCOINS)
@@ -331,7 +331,9 @@
       (asserts! (<= amount (get mia held)) ERR_INVALID_AMOUNT)
       (let ((total (- (get mia held) amount)))
         ;; leave nothing or at least min-deposit
-        (asserts! (or (is-eq total u0) (>= total (var-get min-deposit))) ERR_BELOW_MIN_DEPOSIT)
+        (asserts! (or (is-eq total u0) (>= total (var-get min-deposit)))
+          ERR_BELOW_MIN_DEPOSIT
+        )
         (try! (as-contract? ((with-ft MIA_TOKEN_V2 "miamicoin" amount))
           (try! (contract-call? MIA_TOKEN_V2 transfer amount current-contract owner
             none
@@ -682,9 +684,8 @@
 ;; What fuel-fair-book would push: the vault's STX above its Pyth fee reserve.
 (define-private (get-vault-ustx)
   (sub-floor (stx-get-balance .ccd016-swap-vault-mia-v2)
-    (get pyth-fee-budget
-      (contract-call? .ccd016-swap-vault-mia-v2 get-config)
-    ))
+    (get pyth-fee-budget (contract-call? .ccd016-swap-vault-mia-v2 get-config))
+  )
 )
 
 (define-private (claim-step
@@ -894,7 +895,9 @@
           )
           (map-set pools pool state)
         )
-        (write-position owner pool amount (- (get fills state) (get fills-left held)))
+        (write-position owner pool amount
+          (- (get fills state) (get fills-left held))
+        )
       )
       (begin
         (match from
@@ -979,7 +982,10 @@
 ;; is bought at its price. It may fill partly. Under MIN_CLEAR_USTX nothing is bought.
 (define-private (find-level (budget uint))
   (fold find-step POOLS_CHEAPEST_FIRST {
-    budget-scaled: (if (< budget MIN_CLEAR_USTX) u0 (* budget PAR_SCALE)),
+    budget-scaled: (if (< budget MIN_CLEAR_USTX)
+      u0
+      (* budget PAR_SCALE)
+    ),
     par: (var-get par-scaled),
     cum: u0,
     level: none,
