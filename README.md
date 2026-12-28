@@ -47,7 +47,14 @@ citycoins/protocol `main` (`1f72c8d`).
 
 ## Status
 
-Ready for mainnet deployment (pending the deployer choice and the governance discussion):
+**Under review. Don't deploy these contracts yet.** Still open before deployment:
+
+- an independent review of the book's accounting, which now keeps one record per fill
+  ([#16](https://github.com/citycoins/ccip028/pull/16));
+- the final epoch length, freeze and price step (see "Not done yet" in the [spec](SPEC-ccd015-pool-book.md));
+- the deployer choice and the governance discussion.
+
+Checked so far:
 
 - `npm test`: the local suites on the pinned sources (vault `3cdbd6bd…`, book `7f7765f5…` (pool book prototype),
   developer pay `c18afc9f…`, proposal `f2a19e0d…`), compiled as Clarity 7 in Epoch 4.1: from Bitcoin block 979,500
