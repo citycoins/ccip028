@@ -206,7 +206,7 @@ theorem finish_new (d : Nat) (u v : Principal) {s : State} {b : Abs} (h : Rep s.
   all_goals
     simp only [Pool.value] at *
     run_step [h0, hn, c1, Nat.le_of_lt, c2, c3]
-    first | exact ⟨wr, rfl, rfl⟩ | (intro h; omega) | (trace_state; sorry)
+    first | exact ⟨wr, rfl, rfl⟩ | (intro h; omega)
 
 /-- `finish` for a seller who goes from the pool `p` to another one. -/
 theorem finish_move (d : Nat) (u v : Principal) {s : State} {b : Abs} (h : Rep s.var s.map b) (q : Principal) (p pool : Nat) (hp : p ≠ pool) (st : Pool)

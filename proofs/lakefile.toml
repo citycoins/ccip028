@@ -18,6 +18,12 @@ path = "mainnet"
 text = true
 filter.extension = ["clar"]
 
+[[input_dir]]
+name = "example"
+path = "example"
+text = true
+filter.extension = ["clar"]
+
 [[lean_lib]]
 name = "Ccd015"
-needs = ["book", "mainnet"]
+needs = ["book", "mainnet", "example"]

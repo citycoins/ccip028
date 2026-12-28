@@ -6,12 +6,15 @@ import Ccd015.ClearCall
 import Ccd015.Clear
 import Ccd015.ClearRun
 import Ccd015.Contracts
+import Ccd015.Example
 import Ccd015.Finish
 import Ccd015.Level
 import Ccd015.Mild
 import Ccd015.Model
 import Ccd015.Moves
 import Ccd015.Others
+import Ccd015.Paid
+import Ccd015.Reach
 import Ccd015.Runs
 import Ccd015.Settle
 import Ccd015.State
