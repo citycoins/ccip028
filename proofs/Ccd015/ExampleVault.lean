@@ -20,7 +20,8 @@ def deployed : Option State := every.foldlM (fun s c => match deploy every 30 c 
 /-- A `uint` in a data variable. -/
 def held (s : State) (p : Principal) (n : String) : Bool := match s.var p n with | some (.uint _) => true | _ => false
 -- the conditions of `anyone_takes` and of `VaultUp` hold after deployment
-#guard (deployed.map fun s => held s vault "pyth-fee-budget" && held s vault "max-chunk-sats" && held s market "min-token-x-deposit" && held s market "min-token-y-deposit" && held s market "current-cycle") == some true
+#guard (deployed.map fun s => held s vault "pyth-fee-budget" && held s vault "max-chunk-sats" && held s market "min-token-x-deposit" && held s market "min-token-y-deposit" && held s market "current-cycle"
+  && s.var vault "batch-start" == some .none) == some true
 
 /-- 2,700 STX arrive in the vault, not in the book, and the week is over. -/
 def later (s : State) : State :=

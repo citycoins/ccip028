@@ -12,9 +12,9 @@ The governance discussion is [citycoins/governance#53](https://github.com/cityco
 
 | Deploy order | Source | SHA-256 | Purpose |
 | --- | --- | --- | --- |
-| 1. Developer pay | `contracts/extensions/ccd015-dev-pay-mia.clar` | `c18afc9f68cae130115ebcc84e5e25234526b9a934acac269235147133cc8d81` | Receives the first 20M MIA the book buys; from Bitcoin block 1,006,600 pays them half to each developer. No admin (each developer can move their own payout address: propose, then confirm), not a DAO extension |
-| 2. Vault | `contracts/extensions/ccd016-swap-vault-mia-v2.clar` | `3cdbd6bd793aa95fc8ad5ee60225dd3d9bdbc5be79c2ec18264ea09bfcc05df3` | Converts treasury sBTC through Jing and forwards STX only to the book. Deployed before the book: the book's `clear` calls its `fuel-fair-book` |
-| 3. Book | `contracts/extensions/ccd015-redemption-book-mia-stx.clar` | `7f7765f56cf705b0873869b92afee51b49f2a8be68c077128344bfa76c757d94` | Buys MIA from 50 price pools at or below par in a weekly uniform-price auction; sends the first 20M MIA to the developer-pay contract and burns the rest |
+| 1. Developer pay | `contracts/extensions/ccd015-dev-pay-mia.clar` | `43285f0de1809ee443a94c0d64f367b67bb4ff44b3e07f457ec4f433e5164fec` | Receives the first 20M MIA the book buys; from Bitcoin block 1,006,600 pays them half to each developer. No admin (each developer can move their own payout address: propose, then confirm), not a DAO extension |
+| 2. Vault | `contracts/extensions/ccd016-swap-vault-mia-v2.clar` | `d4f6c546c34e90e47f289f03e7bce8d7113d77c5fa7cd2b06505615cf8657b57` | Converts treasury sBTC through Jing and forwards STX only to the book. Deployed before the book: the book's `clear` calls its `fuel-fair-book` |
+| 3. Book | `contracts/extensions/ccd015-redemption-book-mia-stx.clar` | `a66563d6b4a2ce7450eac4f05ba8fbc3ea2e9cdf8a21a28f7ee1c685732692a6` | Buys MIA from 50 price pools at or below par in a weekly uniform-price auction; sends the first 20M MIA to the developer-pay contract and burns the rest |
 | 4. Proposal | `contracts/proposals/ccip028-activate-mia-fair-redemption.clar` | `f2a19e0d5ab21c72bacc98513bde54a7ad8860860b160a7b3173b6b3230a5d1a` | Activates the book and vault through the existing DAO |
 
 All four deploy as **Clarity 7**. Epoch 4.1 activates at Bitcoin block 979,500 and from then on
@@ -48,8 +48,8 @@ book.
   post-condition on the seller's MIA (and the book's) for it, as for a deposit: a contract the
   seller calls cannot move their position unseen. Sellers claim their STX at any time, or anyone claims for them (`claim-for`,
   `claim-many`: the STX only goes to the owner).
-- Cost: a clear that fills all 50 pools uses 0.94% of a tenure's read limit, its largest share,
-  and `claim-many` for 50 sellers 1.19% (mainnet fork; see the spec's Costs section). The cost
+- Cost: a clear that fills all 50 pools uses under 0.8% of every tenure limit, and `claim-many`
+  for 50 sellers 1.02% of the read limit (see the spec's Costs section). The cost
   grows with the pools filled, not with the number of sellers.
 - `dao-recall-stx` sends the unspent budget, never sellers' unclaimed STX, to the rewards
   treasury. The book never sends STX to the mining treasury.

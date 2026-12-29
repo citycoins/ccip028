@@ -64,7 +64,11 @@
 (define-public (propose-rapha (next principal))
   (begin
     (asserts! (is-eq contract-caller (var-get dev-rapha)) ERR_NOT_DEV)
-    (var-set next-rapha (if (is-eq next contract-caller) none (some next)))
+    (var-set next-rapha
+      (if (is-eq next contract-caller)
+        none
+        (some next)
+      ))
     (ok (print {
       notification: "propose-rapha",
       payload: {
@@ -77,7 +81,9 @@
 
 (define-public (confirm-rapha)
   (begin
-    (asserts! (is-eq (some contract-caller) (var-get next-rapha)) ERR_NOT_PROPOSED)
+    (asserts! (is-eq (some contract-caller) (var-get next-rapha))
+      ERR_NOT_PROPOSED
+    )
     (var-set dev-rapha contract-caller)
     (var-set next-rapha none)
     (ok (print {
@@ -91,7 +97,11 @@
 (define-public (propose-friedger (next principal))
   (begin
     (asserts! (is-eq contract-caller (var-get dev-friedger)) ERR_NOT_DEV)
-    (var-set next-friedger (if (is-eq next contract-caller) none (some next)))
+    (var-set next-friedger
+      (if (is-eq next contract-caller)
+        none
+        (some next)
+      ))
     (ok (print {
       notification: "propose-friedger",
       payload: {
@@ -104,7 +114,9 @@
 
 (define-public (confirm-friedger)
   (begin
-    (asserts! (is-eq (some contract-caller) (var-get next-friedger)) ERR_NOT_PROPOSED)
+    (asserts! (is-eq (some contract-caller) (var-get next-friedger))
+      ERR_NOT_PROPOSED
+    )
     (var-set dev-friedger contract-caller)
     (var-set next-friedger none)
     (ok (print {

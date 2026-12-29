@@ -153,7 +153,8 @@ theorem place_costs (d : Nat) (ctx : Ctx) (args : List Value) {s : State} {keep 
 
 /-! ## `router-swap` -/
 
-theorem cap_one (p : Principal) (n : String) (a k : Nat) : capFt p n [.ft p n a, .stx k] = a := by simp [capFt]
+theorem cap_one (p : Principal) (n : String) (a k : Nat) : capFt p n [.ft p n a, .stx k] = a := by simp [capFt, Allowance.ftLimit]
+theorem cap_stx (p : Principal) (n : String) (a k : Nat) : capStx [.ft p n a, .stx k] = k := by simp [capStx, Allowance.stxLimit]
 
 /-- One chunk at most. -/
 theorem chunk_small (d : Nat) (u v : Principal) (bal : Value) {s : State} {c : Nat} (hc : s.var vault "max-chunk-sats" = some (.uint c)) :
@@ -232,7 +233,7 @@ theorem router_costs (d : Nat) (ctx : Ctx) (args : List Value) {s : State} {keep
       · by_cases hs : a + 2 * m ≤ maxUint
         · refine purse_block o h10.purse (vs := [.principal sbtc, .uint (a + 2 * m), .uint keep]) ?_ fun as e => ?_
           · simp [evalArgs, eval, evalOp, bind_ok, lookup, arith, step, h2m, hs]; rfl
-          · cases e; exact ⟨rfl, by simp only [capStx]; omega, .inl (by show 0 + capFt sbtc "sbtc-token" [.ft sbtc "sbtc-token" (a + 2 * m), .stx keep] ≤ _; rw [cap_one]; omega)⟩
+          · cases e; exact ⟨rfl, by rw [cap_stx]; omega, .inl (by show 0 + capFt sbtc "sbtc-token" [.ft sbtc "sbtc-token" (a + 2 * m), .stx keep] ≤ _; rw [cap_one]; omega)⟩
         · simp [evalArgs, eval, evalOp, lookup, arith, step, h2m, hs, Out.Then, Out.bind]
       · simp [evalArgs, eval, evalOp, lookup, arith, step, h2m, Out.Then, Out.bind]
     · cases am <;> first

@@ -1,8 +1,8 @@
 # Proofs: every seller of the pool book can be paid and can leave, and nobody can block `clear`
 
 Lean 4 proofs about the book (`ccd015-redemption-book-mia-stx.clar`), the developer pay (`ccd015-dev-pay-mia.clar`) and the swap vault (`ccd016-swap-vault-mia-v2.clar`) in
-`contracts/extensions`, made with [lean-clarity](https://github.com/jakob-btc/lean-clarity) 0.4.0. Lean reads the Clarity source itself when it builds, so a change to a contract makes the proofs
-run again on the new code. `sha256` of the book's source that they were written for: `7f7765f56cf705b08738…`.
+`contracts/extensions`, made with [lean-clarity](https://github.com/jakob-btc/lean-clarity) 0.5.0. Lean reads the Clarity source itself when it builds, so a change to a contract makes the proofs
+run again on the new code. `sha256` of the book's source that they were written for: `a66563d6b4a2ce7450ea…`.
 
 ```sh
 cd proofs && lake build
@@ -63,7 +63,7 @@ anything, other contracts were deployed, and time passed.
   10 trillion MIA or STX, over 1,000 times the most that the tests use (8 billion MIA). For a deposit and a move, the new pool's count of sellers is below 10^19 too. "Cover", the two rows about rounding and par, and the refusals need no such limit: if a number is too large, the call aborts and changes nothing.
   For `withdraw`, leaving and moves, the Bitcoin block height plus 144 has to fit 128 bits.
   `clear` has its own limits (`Sizes`): par and the supplies of MIA and STX are at most 10^19, and the counters and the clock at most 10^38.
-- **The vault is there** (`VaultUp`), for `clear`: the vault and the market are deployed, and the vault's sBTC fits 128 bits.
+- **The vault is there** (`VaultUp`), for `clear`: the vault and the market are deployed (so the vault's settings and its batch clock have values), and the vault's sBTC fits 128 bits.
 - **The token** is the deployed `miamicoin-token-v2`, and the DAO core is the deployed `base-dao`. For payment, cover, leaving, deposits and moves, nothing is assumed of any other contract, including the vault, the
   developer pay and the treasuries.
 - **For `clear`, the developer pay and the vault**, the contracts that they call are the deployed ones too: sBTC, the Jing market v6-5 and its RFQ desk, the DIA and Pyth Lazer oracles, and the rewards
@@ -81,7 +81,7 @@ anything, other contracts were deployed, and time passed.
 - **Post-conditions** aren't modelled. `move` sends the MIA to the seller and straight back, so a wallet transaction in deny mode needs a post-condition for that MIA. Without it the transaction fails,
   although `move` itself returns `ok`.
 - The book is at the placeholder address `SP000000000000000000002Q6VF78`, with the vault and the developer pay next to it, because it isn't deployed yet.
-- The model is lean-clarity's reading of Clarity. [Its own list](https://github.com/jakob-btc/lean-clarity/blob/v0.4.0/docs/model.md) says what is tested against the real VM, and what is left out.
+- The model is lean-clarity's reading of Clarity. [Its own list](https://github.com/jakob-btc/lean-clarity/blob/v0.5.0/docs/model.md) says what is tested against the real VM, and what is left out.
 - If the call depth that a theorem is given runs out, the run is "stuck" and says nothing. The payment theorem holds for every depth from 6 on.
 
 ## Known and intended: `update-par` can change par in the freeze

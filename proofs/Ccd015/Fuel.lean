@@ -19,9 +19,10 @@ clarity_found all Mia
 clarity_found all Dao
 variable (o : World)
 
-/-- The vault and the market are deployed, and the balances of sBTC, free and locked together, fit in a `uint`. -/
+/-- The vault and the market are deployed (so `batch-start` is `none` or a block), and the balances of sBTC, free and locked together, fit in a `uint`. -/
 structure VaultUp (s : State) (keep : Nat) : Prop where
   keep : s.var vault "pyth-fee-budget" = some (.uint keep)
+  start : s.var vault "batch-start" = some .none ∨ ∃ n, s.var vault "batch-start" = some (.some (.uint n))
   market : ∃ c, s.var market "current-cycle" = some (.uint c)
   sbtc : s.ft sbtc "sbtc-token" vault + s.ft sbtc "sbtc-token-locked" vault ≤ maxUint
 
@@ -101,9 +102,14 @@ theorem fuel_run (d : Nat) (u v : Principal) {s : State} {keep : Nat} (h : Vault
     have e' : keep + a - a = keep := by omega
     rw [ha] at c1
     obtain ⟨x, t, close, e2⟩ := close_run o d u v (s := ((s.clearMoved.setStx vault keep).setStx book (s.stx book + a)).moveStx vault a |>.addMoved s) (keep := keep)
-      ⟨hk, h.market, h.sbtc⟩
-    simp only [clar_find] at hk ha c3 close e2 ⊢
-    run_step [hk, ha, c1, c2, c3, c4, c5, c6, c7, e, e']
+      ⟨hk, h.start, h.market, h.sbtc⟩
+    rcases h.start with hs | ⟨n, hs⟩
+    · -- no batch: `close-if-empty` isn't called
+      simp only [clar_find] at hk ha c3 hs ⊢
+      run_step [hk, ha, hs, c1, c2, c3, c4, c5, c6, c7, e, e']
+      exact ⟨_, _, rfl, rfl, rfl⟩
+    simp only [clar_find] at hk ha c3 close e2 hs ⊢
+    run_step [hk, ha, hs, c1, c2, c3, c4, c5, c6, c7, e, e']
     generalize hy : callN _ _ _ _ _ "close-if-empty" _ _ = y
     obtain rfl := hy.symm.trans close
     run_step

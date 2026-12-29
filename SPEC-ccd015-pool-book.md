@@ -242,7 +242,7 @@ Errors:
 
 ## Verification on the branch
 
-- `npm test`: 131/131. The book suite has 100% lines, branches and functions (coverage gate):
+- `npm test`: 133/133. The book suite has 100% lines, branches and functions (coverage gate):
   epochs, freeze, pause, uniform clearing (full, partial, cap below `cum`, nothing), claims,
   recall, fills that leave 1 micro-MIA, more than 50 fills to catch up, the smallest par, and par
   guards.
@@ -312,10 +312,10 @@ Errors:
 
 ## Costs
 
-`clear` reads every pool once to find the clearing pool, then reads and writes each pool it fills
-(the pool entry, which also carries its seller count and what it owes them) and writes one fill
-record. About 3 reads and 2 writes per filled pool, so the worst case is
-all 50 pools filled. The walk reads par once, not once per pool. `claim-many` pays each seller
+`clear` reads every pool once, for the clearing pool and for the fills, then writes each pool it
+fills (the pool entry, which also carries its seller count and what it owes them) and one fill
+record. A write counts as a read too, so that is about 3 reads and 2 writes per filled pool, and
+the worst case is all 50 pools filled. The walk reads par once, not once per pool. `claim-many` pays each seller
 and lowers `owed-ustx` once for the whole batch, so a claim costs the seller's position, its pool,
 one record per fill they missed and the STX transfer. Keeping the developer pay in its own contract adds no state to the book: the
 clear that crosses 20M MIA costs the same as any other (one MIA transfer more while under the
@@ -343,13 +343,23 @@ clear and 356 for `claim-many`; the fill records save one read per pool filled a
 In return a claim always walks its 50 steps, also for one fill: `claim-many` went from 1.7M to 6.9M
 runtime, 0.14% of the limit. A seller who claims late costs one read per fill missed.
 
-- Reads are the binding dimension; runtime stays under 0.3%. Against the older 15,000-read limit
+The table is from before `clear` read each pool once instead of twice, and before `fuel-fair-book`
+skipped the market calls of its "is the vault empty?" check when no batch is open. The same cases
+in simnet, before and after:
+
+| Call | Reads | Writes | Read bytes | Runtime | Largest share |
+| --- | --- | --- | --- | --- | --- |
+| `clear`, all 50 pools sell out | 241 → 188 | 110 | 82,839 → 78,015 | 798,171 → 1,001,126 | 0.80% (reads) → 0.73% (writes) |
+| `clear`, 26 pools, STX from the vault, no batch open | 191 → 142 | 64 → 63 | 571,327 → 78,018 | 1,097,872 → 795,619 | 0.64% → 0.47% (reads) |
+| `fuel-fair-book`, no batch open | 27 → 7 | 2 → 1 | 525,296 → 34,165 | 540,848 → 45,666 | 0.26% (read bytes) → 0.02% (reads) |
+
+- Reads and writes are the binding dimensions; runtime stays under 0.3%. Against the older 15,000-read limit
   that the simulator still reports, a full clear is 1.6%.
 - Default miners stop adding contract calls to a block at 25% of the remaining tenure budget, so
   a full clear and a `claim-many` after one fill fit in any block that has room for a contract call.
   The worst `claim-many` (9.18%) needs about 37% of the tenure budget left; smaller batches need less.
 - `tests/book/costs.test.ts` repeats the worst cases in simnet on every `npm test`, and fails above
-  2% of any limit, above 250 reads or 120 writes for a full clear, and above 315 reads or 160
+  2% of any limit, above 200 reads or 120 writes for a full clear, and above 315 reads or 160
   writes for `claim-many`; `claim-many` for sellers 50 fills behind may use 10%.
 
 ## Not done yet

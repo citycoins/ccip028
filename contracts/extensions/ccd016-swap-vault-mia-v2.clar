@@ -374,8 +374,9 @@
     (try! (as-contract? ((with-stx amount))
       (try! (stx-transfer? amount current-contract STX_FAIR_BOOK))
     ))
-    ;; the market may have sold everything without an exit call
-    (close-if-empty)
+    ;; the market may have sold everything without an exit call; without a batch
+    ;; there is nothing to close, so skip the market calls
+    (and (is-some (var-get batch-start)) (close-if-empty))
     (ok (print {
       notification: "fuel-fair-book",
       payload: {

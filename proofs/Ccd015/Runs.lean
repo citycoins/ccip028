@@ -59,6 +59,8 @@ simproc_decl runRuns (Out.Runs _ _ _) := fun e => do
 
 /-- Leave a `fold` alone, for a lemma about it. -/
 simproc_decl stopFold (foldVals _ _ _ _ _ _) := fun e => return .done { expr := e }
+/-- The same for a `map`. -/
+simproc_decl stopMap (mapVals _ _ _ _ _) := fun e => return .done { expr := e }
 
 /-- One step of a run, as `clar_step`, for the goals `x.Runs A Q` too. -/
 syntax "run_step" ("[" (Lean.Parser.Tactic.simpStar <|> Lean.Parser.Tactic.simpErase <|> Lean.Parser.Tactic.simpLemma),* "]")? : tactic
