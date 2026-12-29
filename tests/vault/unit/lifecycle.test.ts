@@ -54,6 +54,22 @@ it('fuel-fair-book preserves fee reserve and recall returns sBTC to the treasury
  expect(sim.getAssetsMap().get('STX')!.get(cp('vault'))).toBe(123n);
  expect(balance(cp('treasury'))).toBe(10000n);
 });
+it('fuel-fair-book closes a sold-out batch, and leaves an open or a missing one alone',async()=>{
+ // Arrange
+ const {call,read,sim,admin,cp,fund}=await boot();
+ const pay=()=>ok(sim.transferSTX(1000n,cp('vault'),admin));
+ const start=()=>(read('vault','get-clock') as any).value['batch-start'].type;
+ // Act, assert: no batch yet
+ pay();ok(call('vault','fuel-fair-book'));
+ expect(start()).toBe('none');
+ // a batch with sBTC left stays open
+ fund(10000);pay();ok(call('vault','fuel-fair-book'));
+ expect(start()).toBe('some');
+ // the market sold the rest without an exit call
+ ok(call('token','reset-balance',[Cl.principal(cp('vault')),u(0)]));
+ pay();ok(call('vault','fuel-fair-book'));
+ expect(start()).toBe('none');
+});
 
 it.each([1000000,5000])('jing-take respects chunk sizing and clears the clock only when empty (cap %i)',async(cap)=>{
  // Arrange

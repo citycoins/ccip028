@@ -88,9 +88,9 @@
 ))
 ;; one call applies up to 50 fills to a position
 (define-constant FILL_STEPS (list
-  u0 u1 u2 u3 u4 u5 u6 u7 u8 u9 u10 u11 u12 u13 u14 u15 u16 u17 u18 u19 u20 u21
-  u22 u23 u24 u25 u26 u27 u28 u29 u30 u31 u32 u33 u34 u35 u36 u37 u38 u39 u40
-  u41 u42 u43 u44 u45 u46 u47 u48 u49
+  u0 u1 u2 u3 u4 u5 u6 u7 u8 u9 u10 u11 u12 u13 u14 u15 u16 u17 u18 u19 u20
+  u21 u22 u23 u24 u25 u26 u27 u28 u29 u30 u31 u32 u33 u34 u35 u36 u37 u38
+  u39 u40 u41 u42 u43 u44 u45 u46 u47 u48 u49
 ))
 ;; a clear skips pools under 1 MIA, so crumbs alone never set the price
 (define-constant MIN_POOL_MIA MICRO_CITYCOINS)
@@ -331,7 +331,9 @@
       (asserts! (<= amount (get mia held)) ERR_INVALID_AMOUNT)
       (let ((total (- (get mia held) amount)))
         ;; leave nothing or at least min-deposit
-        (asserts! (or (is-eq total u0) (>= total (var-get min-deposit))) ERR_BELOW_MIN_DEPOSIT)
+        (asserts! (or (is-eq total u0) (>= total (var-get min-deposit)))
+          ERR_BELOW_MIN_DEPOSIT
+        )
         (try! (as-contract? ((with-ft MIA_TOKEN_V2 "miamicoin" amount))
           (try! (contract-call? MIA_TOKEN_V2 transfer amount current-contract owner
             none
@@ -447,17 +449,20 @@
         no-stx false
       ))
       (budget (get-budget))
+      (closed (var-get epoch))
     )
     (asserts! (not (var-get paused)) ERR_PAUSED)
-    (asserts! (> (var-get epoch) u0) ERR_PAR_NOT_SET)
+    (asserts! (> closed u0) ERR_PAR_NOT_SET)
     (asserts! (>= burn-block-height (var-get closes-at)) ERR_WINDOW_OPEN)
     (let (
-        (found (find-level budget))
+        ;; each pool is read once, for both walks
+        (entries (map get-pool-entry POOLS_CHEAPEST_FIRST))
+        (found (find-level budget entries))
         (res (match (get level found)
-          level (fold fill-step POOLS_CHEAPEST_FIRST {
+          level (fold fill-step entries {
             level: level,
             fill: (get fill found),
-            price: (pool-price level),
+            price: (price-at (get par found) level),
             acquired: u0,
             spent: u0,
           })
@@ -471,7 +476,7 @@
         ))
         (acquired (get acquired res))
         (spent (get spent res))
-        (closed (var-get epoch))
+        (next-closes-at (+ burn-block-height EPOCH_LENGTH))
         ;; the first 20M MIA go to developer pay, the rest is burned
         (bought (var-get total-bought-mia))
         (to-dev (min-of acquired (- DEV_MIA_TOTAL (min-of bought DEV_MIA_TOTAL))))
@@ -503,7 +508,7 @@
       (var-set total-bought-mia (+ bought acquired))
       (var-set total-spent-ustx (+ (var-get total-spent-ustx) spent))
       (var-set epoch (+ closed u1))
-      (var-set closes-at (+ burn-block-height EPOCH_LENGTH))
+      (var-set closes-at next-closes-at)
       (print {
         notification: "clear",
         payload: {
@@ -516,7 +521,7 @@
           to-dev: to-dev,
           unowned-burned: unowned,
           spent: spent,
-          next-closes-at: (var-get closes-at),
+          next-closes-at: next-closes-at,
         },
       })
       (ok {
@@ -597,14 +602,14 @@
 (define-read-only (preview-clear)
   (let (
       (budget (+ (get-budget) (get-vault-ustx)))
-      (found (find-level budget))
+      (found (find-level budget (map get-pool-entry POOLS_CHEAPEST_FIRST)))
     )
     {
       budget: budget,
       clearing-pool: (get level found),
       acquired: (get cum found),
       price-scaled: (match (get level found)
-        level (pool-price level)
+        level (price-at (get par found) level)
         u0
       ),
     }
@@ -682,9 +687,8 @@
 ;; What fuel-fair-book would push: the vault's STX above its Pyth fee reserve.
 (define-private (get-vault-ustx)
   (sub-floor (stx-get-balance .ccd016-swap-vault-mia-v2)
-    (get pyth-fee-budget
-      (contract-call? .ccd016-swap-vault-mia-v2 get-config)
-    ))
+    (get pyth-fee-budget (contract-call? .ccd016-swap-vault-mia-v2 get-config))
+  )
 )
 
 (define-private (claim-step
@@ -734,6 +738,13 @@
 
 (define-private (get-pool-mia (pool uint))
   (get mia (get-pool-state pool))
+)
+
+(define-private (get-pool-entry (pool uint))
+  {
+    pool: pool,
+    state: (get-pool-state pool),
+  }
 )
 
 ;; what a clear can buy from a pool: all its MIA, or nothing under MIN_POOL_MIA
@@ -894,7 +905,9 @@
           )
           (map-set pools pool state)
         )
-        (write-position owner pool amount (- (get fills state) (get fills-left held)))
+        (write-position owner pool amount
+          (- (get fills state) (get fills-left held))
+        )
       )
       (begin
         (match from
@@ -977,9 +990,25 @@
 
 ;; The clearing pool: the most expensive one the budget reaches when all cheaper MIA
 ;; is bought at its price. It may fill partly. Under MIN_CLEAR_USTX nothing is bought.
-(define-private (find-level (budget uint))
-  (fold find-step POOLS_CHEAPEST_FIRST {
-    budget-scaled: (if (< budget MIN_CLEAR_USTX) u0 (* budget PAR_SCALE)),
+(define-private (find-level
+    (budget uint)
+    (entries (list 50
+      {
+        pool: uint,
+        state: {
+          mia: uint,
+          fills: uint,
+          sellers: uint,
+          owed: uint,
+        },
+      }
+    ))
+  )
+  (fold find-step entries {
+    budget-scaled: (if (< budget MIN_CLEAR_USTX)
+      u0
+      (* budget PAR_SCALE)
+    ),
     par: (var-get par-scaled),
     cum: u0,
     level: none,
@@ -989,7 +1018,15 @@
 )
 
 (define-private (find-step
-    (pool uint)
+    (entry {
+      pool: uint,
+      state: {
+        mia: uint,
+        fills: uint,
+        sellers: uint,
+        owed: uint,
+      },
+    })
     (acc {
       budget-scaled: uint,
       par: uint,
@@ -1000,7 +1037,8 @@
     })
   )
   (let (
-      (q (sellable (get-pool-mia pool)))
+      (pool (get pool entry))
+      (q (sellable (get mia (get state entry))))
       (price (price-at (get par acc) pool))
       (cum (get cum acc))
     )
@@ -1036,7 +1074,15 @@
 
 ;; Cheaper pools fill completely, the clearing pool by `fill`, all at one price.
 (define-private (fill-step
-    (pool uint)
+    (entry {
+      pool: uint,
+      state: {
+        mia: uint,
+        fills: uint,
+        sellers: uint,
+        owed: uint,
+      },
+    })
     (acc {
       level: uint,
       fill: uint,
@@ -1045,10 +1091,11 @@
       spent: uint,
     })
   )
-  (if (< pool (get level acc))
+  (if (< (get pool entry) (get level acc))
     acc
     (let (
-        (state (get-pool-state pool))
+        (pool (get pool entry))
+        (state (get state entry))
         (q (sellable (get mia state)))
         (f (if (is-eq pool (get level acc))
           (get fill acc)

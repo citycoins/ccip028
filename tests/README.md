@@ -5,9 +5,9 @@ All suites test the current production sources, pinned in
 
 | Contract | SHA-256 |
 | --- | --- |
-| `contracts/extensions/ccd015-dev-pay-mia.clar` | `c18afc9f…` |
-| `contracts/extensions/ccd015-redemption-book-mia-stx.clar` | `7f7765f5…` |
-| `contracts/extensions/ccd016-swap-vault-mia-v2.clar` | `3cdbd6bd…` |
+| `contracts/extensions/ccd015-dev-pay-mia.clar` | `43285f0d…` |
+| `contracts/extensions/ccd015-redemption-book-mia-stx.clar` | `a66563d6…` |
+| `contracts/extensions/ccd016-swap-vault-mia-v2.clar` | `d4f6c546…` |
 | `contracts/proposals/ccip028-activate-mia-fair-redemption.clar` | `f2a19e0d…` |
 
 A changed contract fails every build until its pin is updated there.
@@ -49,19 +49,22 @@ test it, on a second copy of the proposal that it deploys itself, which the repo
 | | [`book/fill-records-adversarial.test.ts`](book/fill-records-adversarial.test.ts) (16) | written without looking at `fill-records.test.ts`, checked from raw storage with its own replay of the fills ([`lib/book-world.ts`](lib/book-world.ts)): twins who claim after every fill or after 49, 50, 51, 99, 100 and 101 get the same; the same owner twice in `claim-many`; pools sold to exactly 0, left and joined again; recalls between fills; par, pause and minimum changes while 70 fills behind; contracts as sellers; 8 billion MIA against 270M STX clears; pools at 1 MIA; random calls with sellers hundreds of fills behind (`SEEDS`, `STEPS`) |
 | | [`book/bots-catch-up.test.ts`](book/bots-catch-up.test.ts) (2) | the bots' own planning code with sellers over 50 fills behind: `claim-bot` claims again until they have caught up, `redeem-arb --withdraw` claims before it withdraws (project `book-real`) |
 | | [`book/stx-rounding.test.ts`](book/stx-rounding.test.ts) (4) | swarm sw_afpxtya5: sellers of a pool that had almost sold out are paid what a clear spent (they were paid 0), a leftover under 1 MIA locks no STX, and a 495M STX clear does not overflow (project `book-real`) |
+| | [`book/refusal-boundaries.test.ts`](book/refusal-boundaries.test.ts) (6) | swarm sw_796r3y5q: the exact limits of the weekly window (a `clear` one block early is refused), the freeze, the notice after a pause, the minimum deposit, 10M MIA per deposit and the 50 pools, each with its error number; a refused call undoes the STX that it paid out or pulled from the vault; a withdrawal while paused in a freeze pays everything (project `book-real`) |
+| | [`book/planted-bugs.test.ts`](book/planted-bugs.test.ts) (5) | swarm sw_796r3y5q: five small bugs that all the tests before let through. A new par never moves the close; a late `clear` still opens a whole new week; a pause leaves the close alone, only its end can move it; a top-up has to bring the whole position to the minimum; `claim-many` pays all of 50 owners (project `book-real`) |
 | | [`book/sellerless-pool-dust.test.ts`](book/sellerless-pool-dust.test.ts) (1) | the reporter's test of bounty mxy6oap1 #8, on the fixed book |
-| | [`book/costs.test.ts`](book/costs.test.ts) (2) | execution cost at the worst case, all 50 pools non-empty: a clear that fills every pool (under 250 reads and 120 writes: par is read once per walk), a partial and an empty clear and `claim-many` for 50 sellers (under 315 reads and 160 writes: `owed-ustx` is updated once per batch), each under 2% of every epoch 4.x tenure limit; `claim-many` for 50 sellers who each missed 50 fills, under 10% (cost tracking always on) |
+| | [`book/costs.test.ts`](book/costs.test.ts) (3) | execution cost at the worst case, all 50 pools non-empty: a clear that fills every pool (under 200 reads and 120 writes: each pool and par are read once), a partial and an empty clear and `claim-many` for 50 sellers (under 315 reads and 160 writes: `owed-ustx` is updated once per batch), each under 2% of every epoch 4.x tenure limit; `claim-many` for 50 sellers who each missed 50 fills, under 10%; a clear with the vault's STX makes no market call while no batch is open (cost tracking always on) |
 | vault | [`vault/harness.test.ts`](vault/harness.test.ts) (27) | when funding restarts the window (bounty mw4761 H2, incl. the 72-sat dust line), rejecting updates with an elevated taker rebate, Zest split legs (v6-1 route), split fallback venue |
 | | [`vault/runtime.test.mjs`](vault/runtime.test.mjs) (1) | one long walk through every vault entry point and guard |
 | vault unit | [`vault/unit/dust-allowance-sweep.test.ts`](vault/unit/dust-allowance-sweep.test.ts) (19) | dust line (3/36/71/72 sats, 73 rejected), router allowance `amount + 2 × min-x` (exact boundary, one sat over rolls back), splits that sell nothing (`u16050`, cooldown kept), `sweep` |
 | | [`vault/unit/floor.test.ts`](vault/unit/floor.test.ts) (6) | a router that ignores the minimum it was given: `router-swap`, `router-swap-split` and `router-swap-split-dia` accept a payment at the exact floor and refuse 1 uSTX less (`u16047`, everything undone, cooldown kept), for a full and a partial sale |
-| | [`vault/unit/lifecycle.test.ts`](vault/unit/lifecycle.test.ts) (15) | setter authority and caps, patience vs elapsed phase, DIA fallback, fuel, recall, take chunking, DAO reclaim |
+| | [`vault/unit/lifecycle.test.ts`](vault/unit/lifecycle.test.ts) (16) | setter authority and caps, patience vs elapsed phase, DIA fallback, fuel, recall, take chunking, DAO reclaim |
 | | [`vault/unit/properties.test.ts`](vault/unit/properties.test.ts) (6) | Rendezvous-generated inputs, 2 seeds × 500 runs (`RV_RUNS`): dust/close, config bounds, sweep |
 | fuzz book | [`fuzz/book/invariants.clar`](fuzz/book/invariants.clar) | 10 invariants: MIA and STX conserved (the book's MIA is exactly its pools' plus the leftovers waiting to be burned; `clear` pulls STX from a stand-in vault), MIA nobody owns stays under 1 MIA, developer pay capped (what the book sent = what the developer-pay contract holds + paid out; `rv-pay-devs` reaches its `pay-devs`), nothing stranded in a pool without sellers, sellers' STX covered (balance and positions), positions within pools, burns (bought and ownerless MIA) match the token, state well-formed, a pool has exactly the fill records it counts, sellers are not paid too little (what is owed exceeds the positions by rounding only) (epochs 0 blocks, no freeze, so `clear` stays reachable) |
 | | [`fuzz/book/properties.clar`](fuzz/book/properties.clar) | 4 properties: a clear does what `preview-clear` showed, at one price, cheapest pools first, within the budget and buying all it reaches; more STX never buys less MIA or lowers the price; a seller's call changes nobody else's position; a claim pays exactly what `get-position` showed, a second one nothing |
 | fuzz book-short | [`fuzz/book/short.clar`](fuzz/book/short.clar) | the same 10 invariants and one more (what `get-position` shows follows from the fill records) on a build that applies 3 fills per call instead of 50, so sellers fall behind the limit all the time; in the normal build none ever does |
 | fuzz dev-pay | [`fuzz/dev-pay/checks.clar`](fuzz/dev-pay/checks.clar) | 1 invariant (a proposed address is never the current one) and 3 properties: `pay-devs` pays out everything, half each; for each developer, only the current address proposes, only the proposed one confirms, and the other half never changes |
 | fuzz vault | [`fuzz/vault/harness.clar`](fuzz/vault/harness.clar) | 16 invariants (floors, patience, STX/sBTC destinations and conservation, fees, fuel, clock, treasury flows incl. `sweep`, config, resting peg) and 10 properties (router/split/DIA/take floors, placement, recall, funding clock incl. the real-batch restart, fee payer, fuel, patience); expected values come from the settings and constants, not the vault's own helpers |
+| clairvoyance | [`clairvoyance/`](clairvoyance/README.md) | 14 statements that Clairvoyance proves for one call each: who may change the developers' addresses, the smallest deposit and the vault's settings, within which limits, and that nothing else changes. Not part of `npm test` |
 
 ## Layout
 
@@ -78,11 +81,12 @@ tests/
                       the harness with the book's production dust limits (`book-real`)
   vault/              vault tests on the harness; unit/ = vault against minimal mocks
   fuzz/               run.sh; book/, dev-pay/ and vault/ Rendezvous harnesses
+  clairvoyance/       run.sh, build.py and the statements that Clairvoyance proves
   coverage.py         merges the LCOV reports
 ```
 
 Generated projects (`harness`, `book-real`, `activation`, `vault-unit`, `fuzz-book`,
-`fuzz-book-short`, `fuzz-dev-pay`, `fuzz-vault`), logs and reports go to `tests/.build/` (ignored).
+`fuzz-book-short`, `fuzz-dev-pay`, `fuzz-vault`, `clairvoyance`), logs and reports go to `tests/.build/` (ignored).
 
 ## Worlds and what they don't cover
 

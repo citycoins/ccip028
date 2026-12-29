@@ -76,8 +76,8 @@
       (opened (rv-open))
       (joined (is-ok (rv-join pool amount)))
       (less (mod budget u200000000000))
-      (low (find-level less))
-      (high (find-level (+ less (mod extra u100000000000))))
+      (low (find-level less (map get-pool-entry POOLS_CHEAPEST_FIRST)))
+      (high (find-level (+ less (mod extra u100000000000)) (map get-pool-entry POOLS_CHEAPEST_FIRST)))
     )
     (asserts! (<= (get cum low) (get cum high)) (err u920))
     (match (get level low) level
