@@ -1,7 +1,7 @@
 # Proofs: every seller of the pool book can be paid and can leave, and nobody can block `clear`
 
 Lean 4 proofs about the book (`ccd015-redemption-book-mia-stx.clar`), the developer pay (`ccd015-dev-pay-mia.clar`) and the swap vault (`ccd016-swap-vault-mia-v2.clar`) in
-`contracts/extensions`, made with [lean-clarity](https://github.com/jakob-btc/lean-clarity) 0.4.0. Lean reads the Clarity source itself when it builds, so a change to a contract makes the proofs
+`contracts/extensions`, made with [lean-clarity](https://github.com/jakob-btc/lean-clarity) 0.5.0. Lean reads the Clarity source itself when it builds, so a change to a contract makes the proofs
 run again on the new code. `sha256` of the book's source that they were written for: `a66563d6b4a2ce7450ea…`.
 
 ```sh
@@ -81,7 +81,7 @@ anything, other contracts were deployed, and time passed.
 - **Post-conditions** aren't modelled. `move` sends the MIA to the seller and straight back, so a wallet transaction in deny mode needs a post-condition for that MIA. Without it the transaction fails,
   although `move` itself returns `ok`.
 - The book is at the placeholder address `SP000000000000000000002Q6VF78`, with the vault and the developer pay next to it, because it isn't deployed yet.
-- The model is lean-clarity's reading of Clarity. [Its own list](https://github.com/jakob-btc/lean-clarity/blob/v0.4.0/docs/model.md) says what is tested against the real VM, and what is left out.
+- The model is lean-clarity's reading of Clarity. [Its own list](https://github.com/jakob-btc/lean-clarity/blob/v0.5.0/docs/model.md) says what is tested against the real VM, and what is left out.
 - If the call depth that a theorem is given runs out, the run is "stuck" and says nothing. The payment theorem holds for every depth from 6 on.
 
 ## Known and intended: `update-par` can change par in the freeze
