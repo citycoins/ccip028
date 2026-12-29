@@ -88,6 +88,7 @@ test('ccd015 pool book: epochs, freeze, uniform-price clearing, claims and the c
   eq(w.num('epoch'), 1n);
   let closesAt = w.num('closes-at');
   eq(closesAt, h0 + 1008n);
+  sim.mineEmptyBurnBlocks(1); // in the same block, a new week would end at the same close
   ok(gov('update-par')); // a refresh does not move the close
   eq(w.num('closes-at'), closesAt);
   const par = read('get-par-scaled').value as bigint;

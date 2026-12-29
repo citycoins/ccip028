@@ -92,6 +92,7 @@ theorem May.upto {x y : Out Value} (h : x.Upto y) (hy : y.May Q) : x.May Q := by
   rcases h with ⟨w, rfl⟩ | rfl
   · trivial
   · exact hy
+theorem May.imp {R : Value → State → Prop} {x : Out Value} (h : x.May Q) (hi : ∀ v s, Q v s → R v s) : x.May R := by cases x <;> first | exact hi _ _ h | exact h | trivial
 theorem Runs.may {A : Prop} {x : Out Value} (h : x.Runs A Q) : x.May Q := by cases x <;> first | exact h | trivial
 end Out
 

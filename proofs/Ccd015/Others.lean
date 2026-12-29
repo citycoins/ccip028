@@ -71,8 +71,6 @@ theorem Inv.op {ctx : Ctx} (hw : ctx.sender ≠ book) (hc : ctx.self ≠ book) {
 
 /-! ## Calls -/
 
-theorem _root_.Clarity.Out.May.imp {Q R : Value → State → Prop} {x : Out Value} (h : x.May Q) (hi : ∀ v s, Q v s → R v s) : x.May R := by
-  cases x <;> first | exact hi _ _ h | trivial | exact h.elim
 theorem _root_.Clarity.Out.May.thn {Q : Value → State → Prop} {P : State → Prop} {x : Out Value} (h : x.May Q) (hi : ∀ v s, Q v s → P s) : x.Then P := by
   cases x <;> first | exact hi _ _ h | trivial | exact h.elim
 

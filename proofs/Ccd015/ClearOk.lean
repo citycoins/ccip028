@@ -250,7 +250,7 @@ theorem clear_rest_ok (d : Nat) (u v : Principal) (x : Bool) (s0 : State) {s : S
     have hone : ∀ p, (b.now p).mia ≤ M ∧ (b.now p).owed ≤ O := fun p => ⟨h.core.mia.one p, h.core.owed.one p⟩
     have hpart : ∀ p ∈ pools, paid (fun p => sellN (b.now p).mia) l a.fill (priceN b.par l) p ≤ 10 ^ 19 := fun p hp =>
       Nat.le_trans (one_of_sum hp) (by omega)
-    obtain ⟨r, t1, fold, b', rfl, hr, hc, e1, ⟨e2, f1, f2, f3⟩, e3, e4, e5, e6⟩ := fold.must
+    obtain ⟨r, t1, fold, b', rfl, hr, hc, e1, ⟨e2, f1, f2, f3⟩, e3, e4, e5, e6, -⟩ := fold.must
       ⟨fun p hp => ⟨mul (Nat.le_trans (hle p) (by have := (hone p).1; omega)) (Nat.le_trans (priceN_le _ _) hz.par), by have := hz.fills p; omega, by have := (hone p).2; have := hpart p hp; omega⟩,
         by omega, by omega⟩
     clear hpart hle hone

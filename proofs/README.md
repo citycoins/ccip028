@@ -21,9 +21,11 @@ The first build also builds lean-clarity. There is no `sorry`, and the theorems 
 | **All calls** | `all_keep`: no call breaks this, to any function of any contract, from any contract and any sender but the book, also while the book itself waits for the vault. | `Book.lean` |
 | **Budget** | `clear` never spends more than the STX in the book that nobody is owed (`paid_le`, `clear_rest`). | `Level.lean`, `ClearRun.lean` |
 | **One fill** | `SumAtMost.fill`: if positions add up to at most `mia-before`, their shares add up to at most `ustx`, and what they keep to at most `mia-after`. | `Model.lean` |
-| **Rounding, one fill** | `fill_loss`: rounding down in one fill leaves less than one unit per seller with nobody, for the uSTX of the fill and for the micro-MIA that stay. This is no bound on the total over many fills, see below. | `Model.lean` |
+| **Rounding, one fill** | `fill_loss`: rounding down in one fill leaves less than one unit per seller with nobody, for the uSTX of the fill and for the micro-MIA that stay. The next row has the total over many fills. | `Model.lean` |
+| **Rounding, all fills** | `rounding_loss`: in every reachable state, a seller with `n` open fills, at least one, has lost less than `n · (1 + p)` uSTX to rounding. `p` is the highest price of these fills in uSTX per micro-MIA, and the micro-MIA lost to rounding are counted at that price. `rounding` says the same for any row of fills, and claims in between don't add to it, because `n` counts fills. | `Rounding.lean` |
+| **Never above par** | `clear_at_par`: whoever calls `clear`, and whether it works or fails, each new fill paid at most the par that the book had before, and no earlier fill changes. `fills_only_clear`: no other function of the book writes fills. So `p` above is at most the highest par of these clears. At a par of 0.00204249 STX per MIA, rounding costs a seller less than 1.0021 uSTX per fill. | `Rounding.lean` |
 | **50 fills at a time** | `share_split`: catching up in pieces gives the same as all fills at once. A sold-out position may skip later fills. | `Moves.lean` |
-| **Leaving** | `every_seller_can_leave`: in every reachable state, if the book is paused or there is no freeze, at most (open fills) / 50 + 1 claims and one `withdraw` give a seller the whole share: all the STX, and all the unsold MIA. | `Leave.lean` |
+| **Leaving** | `every_seller_can_leave`: in every reachable state, if the book is paused or there is no freeze, at most (open fills) / 50 + 1 claims and then one `withdraw` give a seller with unsold MIA the whole share: all the STX, and all that MIA. The freeze must not start before the `withdraw`. A seller whose MIA is all sold needs only the claims: there is nothing left to withdraw, and `withdraw` returns an error. | `Leave.lean` |
 | **Deposit** | `deposit_works`: `deposit` returns `ok` whenever its own rules allow it (`MayDeposit`): not paused, par set, a pool below 50, at most 10 million MIA that the seller has, at least the minimum deposit with what is there already, at most 50 fills behind, and no unsold MIA in another pool. All the seller's MIA is then in that pool, exactly the new amount left the seller, and the STX earned so far is paid. | `Enter.lean` |
 | **Move** | `move_works`: `move` returns `ok` whenever its own rules allow it (`MayMove`): not paused, another pool below 50, something unsold, at most 50 fills behind, and in a freeze only to a cheaper pool. All the unsold MIA is then in the new pool, the STX earned so far is paid, and nobody's own MIA balance is changed. | `Enter.lean` |
 | **Nobody else** | `Placed`: a deposit or a move changes no other seller's position and no fill. The position starts at the pool's next fill, so no earlier fill counts for it. | `Placed.lean` |
@@ -48,7 +50,7 @@ The first build also builds lean-clarity. There is no `sorry`, and the theorems 
 | **What anyone can take** | `anyone_takes`: one call by anyone else takes at most two oracle fee budgets of STX and at most `max-chunk-sats` plus twice the market's minimum of sBTC, whatever the router does. Two functions are different on purpose: `fuel-fair-book` sends the STX to the book, and `jing-place` offers the sBTC on the market in the vault's name. | `VaultSafe.lean` |
 | **Where it goes** | `vault_blocks`: the list of all twelve `as-contract?` blocks, with the assets each allows and the one call it makes: to the market, the router, the rewards treasury or the book, or for the price. | `Blocks.lean` |
 | **Allowances hold** | `block_caps`: an `as-contract?` block never takes more STX or tokens from its contract than it allows, whatever is called inside. This is about any contract, not only the vault. | `Flow.lean` |
-| **To the book** | `fuel_run`: `fuel-fair-book` leaves exactly the fee budget in the vault, sends the rest to the book, and never aborts. | `Fuel.lean` |
+| **To the book** | `fuel_run`: with more STX in the vault than the fee budget, `fuel-fair-book` leaves exactly that budget and sends the rest to the book. Otherwise it returns an error and changes nothing. It never aborts. | `Fuel.lean` |
 
 "Reachable" (`Reached` in `Reach.lean`) means: the book was deployed on a chain on which anything may have happened before, and then, in any order and any number of times, anyone called
 anything, other contracts were deployed, and time passed.
@@ -58,7 +60,8 @@ anything, other contracts were deployed, and time passed.
 ## What is assumed
 
 - **Sizes** (`Small`), for payment, leaving, deposits and moves: the seller's position, the pool's MIA before each fill, the STX of each fill, and the number of fills are below 10^19. In millionths, that is
-  10 trillion MIA or STX, over 1,000 times the most that the tests use (8 billion MIA). For a deposit and a move, the new pool's count of sellers is below 10^19 too. "Cover" needs no such limit: if a number is too large, the call aborts and changes nothing.
+  10 trillion MIA or STX, over 1,000 times the most that the tests use (8 billion MIA). For a deposit and a move, the new pool's count of sellers is below 10^19 too. "Cover", the two rows about rounding and par, and the refusals need no such limit: if a number is too large, the call aborts and changes nothing.
+  For `withdraw`, leaving and moves, the Bitcoin block height plus 144 has to fit 128 bits.
   `clear` has its own limits (`Sizes`): par and the supplies of MIA and STX are at most 10^19, and the counters and the clock at most 10^38.
 - **The vault is there** (`VaultUp`), for `clear`: the vault and the market are deployed (so the vault's settings and its batch clock have values), and the vault's sBTC fits 128 bits.
 - **The token** is the deployed `miamicoin-token-v2`, and the DAO core is the deployed `base-dao`. For payment, cover, leaving, deposits and moves, nothing is assumed of any other contract, including the vault, the
@@ -81,15 +84,21 @@ anything, other contracts were deployed, and time passed.
 - The model is lean-clarity's reading of Clarity. [Its own list](https://github.com/jakob-btc/lean-clarity/blob/v0.4.0/docs/model.md) says what is tested against the real VM, and what is left out.
 - If the call depth that a theorem is given runs out, the run is "stuck" and says nothing. The payment theorem holds for every depth from 6 on.
 
+## Known and intended: `update-par` can change par in the freeze
+
+The DAO and any extension that it has enabled can call `update-par` at any time, also in the freeze. The caller can't choose par: it's always the treasury's STX divided by the MIA supply. It reprices every pool, and the next `clear` pays by the new par. So a seller who can't leave any more may be
+paid by another par than the one they saw. `update-par` usually raises par: MIA that is bought and burned leaves less MIA for the same treasury. Lowering par would require a vote, and it's assumed that the book
+would then be replaced. The contract has no check against a lower par.
+
+**This isn't a finding for a bounty**, whether par goes up or down, and whether the DAO or an enabled extension calls it. A way for anyone else to call `update-par` would be one.
+
 ## What isn't proved
 
 - That `claim-many` succeeds. It keeps every seller covered, and `claim-for` for each seller is proved to pay.
 - Which error a refused call returns. The theorems say that it fails, and the tests check the number.
-- That the price of `clear` is the right one, beyond its cost being within the budget.
+- That the price of `clear` is the right one, beyond being at most par and its cost being within the budget.
 - That the vault sells at a good price, so what the checks on the oracle price and the floors are worth. Nor that the market gives back what the vault placed there.
 - That the vault's settings stay within their limits, or that the DAO chooses good ones.
-- A bound on what rounding costs over many fills. It is a little more than 1 uSTX per seller and fill, because a micro-MIA that is lost to rounding would also have earned STX in later fills.
-  The fuzz tests measure it. The theorems about payment and cover aren't affected: they are about the rounded amounts that the book really pays.
 
 ## Licence
 
