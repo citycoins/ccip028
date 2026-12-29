@@ -146,10 +146,11 @@ theorem place_costs (d : Nat) (ctx : Ctx) (args : List Value) {s : State} {keep 
   refine then_let (q1 _ (by decide) _ _ h1) fun am t2 h2 => ?_
   refine then_seq (q1 _ (by decide) _ _ h2) fun _ t3 h3 => ?_
   refine then_seq (q1 _ (by decide) _ _ h3) fun _ t4 h4 => ?_
+  refine then_seq (q1 _ (by decide) _ _ h4) fun _ t5 h5 => ?_
   -- the deposit: no STX, and any amount of sBTC
-  refine then_seq (Q := fun _ => Purse s keep (s.ft sbtc "sbtc-token" vault)) (fin_try (fin_of (purse_block o h4 (vs := [.principal sbtc, am]) rfl fun as e => ?_))) fun _ t5 h5 => ?_
+  refine then_seq (Q := fun _ => Purse s keep (s.ft sbtc "sbtc-token" vault)) (fin_try (fin_of (purse_block o h5 (vs := [.principal sbtc, am]) rfl fun as e => ?_))) fun _ t6 h6 => ?_
   · cases am <;> first | (cases e; exact ⟨rfl, Nat.le_refl _, .inr (Nat.le_refl _)⟩) | cases e
-  exact quiet_then o Purse.quiet (d + 1) _ _ _ (by decide) h5
+  exact quiet_then o Purse.quiet (d + 1) _ _ _ (by decide) h6
 
 /-! ## `router-swap` -/
 

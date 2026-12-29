@@ -35,6 +35,23 @@
       set-allowed 'SM3VDXK3WZZSA84XXFKAFAF15NNZX32CTSG82JFQ4.sbtc-token true
     ))
 
+    ;; An earlier version of this proposal is on mainnet with a signal that cannot be
+    ;; withdrawn, and its vault would take the treasury's sBTC. It runs only while its
+    ;; book has no par: set one, so it can never run. Par would also open that book, so
+    ;; pause it first. Its vault stays off, even if that proposal has already run.
+    (try! (contract-call?
+      'SP287ZSWRHF9NJEM0RE4SC5E9X6MVQCA8DTTQCC1P.ccd015-redemption-book-mia-stx
+      set-paused true
+    ))
+    (try! (contract-call?
+      'SP287ZSWRHF9NJEM0RE4SC5E9X6MVQCA8DTTQCC1P.ccd015-redemption-book-mia-stx
+      update-par
+    ))
+    (try! (contract-call? 'SP8A9HZ3PKST0S42VM9523Z9NV42SZ026V4K39WH.base-dao
+      set-extension
+      'SP287ZSWRHF9NJEM0RE4SC5E9X6MVQCA8DTTQCC1P.ccd016-swap-vault-mia-v2 false
+    ))
+
     ;; the vault's launch settings; the Pyth fee is 0, so no STX is kept back for it
     (try! (contract-call? .ccd016-swap-vault-mia-v2 set-window-blocks u288))
     (try! (contract-call? .ccd016-swap-vault-mia-v2 set-leeway-bps u1000))

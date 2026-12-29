@@ -51,12 +51,17 @@
 (define-constant ERR_COOLDOWN (err u16044))
 (define-constant ERR_BELOW_FLOOR (err u16047))
 (define-constant ERR_NOTHING_SOLD (err u16050))
+(define-constant ERR_TOP_UP_TOO_SMALL (err u16051))
 ;; what a router sale may lose to rounding: 2 sats on each of 4 legs, and 2 on each
 ;; of up to 32 Zest bins. Also the dust line: so little cannot be sold, so it counts
 ;; as empty and joins the next batch.
 (define-constant ROUTER_SLACK_SATS u72)
 ;; least a fund must bring to restart a window that still holds sBTC
 (define-constant MIN_RESTART_SATS u500000)
+;; least jing-place adds to an ask: each call can cost an oracle fee, so a top-up has
+;; to bring more than that. The largest fee budget, 10 STX, was worth about 3,600 sats
+;; in December 2026.
+(define-constant MIN_TOP_UP_SATS u10000)
 (define-constant ERR_UPDATE_REQUIRED (err u16045))
 ;; the update is older than the market's 30 s grace, which raises the rebate the
 ;; vault pays
@@ -392,7 +397,8 @@
 ;; Rest the whole sBTC balance on the Jing market at mid + spread, off while the mid is
 ;; under the current mid * (1 - leeway). Anyone. While bids rest, the market holds it as
 ;; pending until a later update settles it. Adds to a resting or parked ask and renews
-;; its floor.
+;; its floor. Less than MIN_TOP_UP_SATS is not added: it waits for more sBTC or for the
+;; end of the window.
 (define-public (jing-place (update (buff 8192)))
   (let (
       (floor (ask-of (try! (vault-mid update (var-get pyth-fee-budget)))))
@@ -401,6 +407,9 @@
     )
     (asserts! (window-open) ERR_WINDOW_CLOSED)
     (try! (check-amount amount amount))
+    (asserts! (or (>= amount MIN_TOP_UP_SATS) (is-eq (market-total) u0))
+      ERR_TOP_UP_TOO_SMALL
+    )
     (try! (as-contract? ((with-ft SBTC_TOKEN ASSET_SBTC amount))
       (try! (contract-call? JING_MARKET deposit-token-x amount floor
         (some (var-get maker-spread-bps)) SBTC_TOKEN ASSET_SBTC

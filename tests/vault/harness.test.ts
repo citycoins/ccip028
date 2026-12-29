@@ -400,3 +400,55 @@ test('router-swap-split and -dia forward the fallback venue (bounty mwofjt42)', 
     { zest: floorOut(4_000n, LIMIT), dlmm: floorOut(6_000n, LIMIT), xyk: 0n, velar: 0n },
     floorOut(6_000n, LIMIT), TICKS, Cl.some(Cl.uint(1)));
 });
+
+// swarm sw_796r3y5q (Pearl Djinn): 1-sat top-ups could make the vault pay the Pyth fee again and again.
+for (const location of ['resting', 'parked', 'pending']) {
+  test(`jing-place adds nothing under 10,000 sats to an ask that is ${location}`, async function () {
+    // Arrange: 1M sats on the market, 1 sat in the wallet, window open.
+    const w = await setup();
+    const give = (amount: number) => ok(w.call('mock-ft', 'mint', [Cl.uint(amount), w.cp(VAULT)]));
+    if (location === 'pending') {
+      ok(w.fund(1n));
+      ok(w.call('mock-ft', 'mint', [Cl.uint(1_000_000), Cl.principal(w.dao)]));
+      ok(w.call('v6-market', 'test-fund-pending', [w.cp(VAULT), Cl.uint(1_000_000)], w.dao));
+    } else {
+      ok(w.fund(1_000_000n));
+      ok(w.vault('jing-place', [UPDATE]));
+      if (location === 'parked') ok(w.call('v6-market', 'test-park', [w.cp(VAULT)]));
+      give(1);
+    }
+    const field = { resting: 'jing-resting', parked: 'jing-parked', pending: 'jing-escrowed' }[location]!;
+    expect(w.status()[field]).toEqual(Cl.uint(1_000_000));
+
+    // Act / assert: 1 and 9,999 sats are refused and change nothing.
+    for (const more of [0, 9_998]) {
+      if (more > 0) give(more);
+      const before = w.snapshot();
+      expect(cvToString(w.vault('jing-place', [UPDATE]).result)).toBe('(err u16051)');
+      expect(w.snapshot()).toEqual(before);
+    }
+    // 10,000 sats are added.
+    give(1);
+    ok(w.vault('jing-place', [UPDATE]));
+    expect(w.ft(VAULT)).toBe(0n);
+    expect(w.ft('v6-market')).toBe(1_010_000n);
+  });
+}
+
+test('jing-place still places a first ask under 10,000 sats, and what it does not add is sold after the window', async function () {
+  const w = await setup();
+  ok(w.sim.transferSTX(1_000_000_000n, w.principal('mock-router'), w.dao));
+  ok(w.fund(9_999n));
+  ok(w.vault('jing-place', [UPDATE]));
+  expect(w.status()['jing-resting']).toEqual(Cl.uint(9_999));
+  ok(w.fund(5_000n));
+  expect(cvToString(w.vault('jing-place', [UPDATE]).result)).toBe('(err u16051)');
+  expect(w.ft(VAULT)).toBe(5_000n);
+
+  w.sim.mineEmptyBurnBlocks(289);
+  ok(w.vault('jing-reclaim', [Cl.some(UPDATE)]));
+  expect(w.ft(VAULT)).toBe(14_999n);
+  ok(w.vault('router-swap', [UPDATE]));
+  expect(w.ft(VAULT)).toBe(0n);
+  expect(w.stx(VAULT)).toBeGreaterThan(0n);
+});

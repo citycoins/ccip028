@@ -1,6 +1,7 @@
 // CCIP-028 on a mainnet fork: activation, one vault cycle (Jing maker window,
 // router swap, fuel-fair-book), then the pool book's first weekly clear and
-// a claim made for the seller by a stranger (claim-for).
+// a claim made for the seller by a stranger (claim-for). Also: activation shuts
+// off the earlier deployment, whose proposal already has a live signal.
 // Mainnet-fork only: unsigned simulated senders, never broadcasts transactions.
 // Exact repository source bytes; no SetContractCode, governance bypass or var-set.
 import fs from 'node:fs';
@@ -24,6 +25,9 @@ const MARKET = `${JING}.markets-sbtc-stx-jing-v6-5`;
 const BOOK_NAME = 'ccd015-redemption-book-mia-stx', VAULT_NAME = 'ccd016-swap-vault-mia-v2', DEV_PAY_NAME = 'ccd015-dev-pay-mia';
 const PROPOSAL_NAME = 'ccip028-activate-mia-fair-redemption';
 const BOOK = `${DEP}.${BOOK_NAME}`, VAULT = `${DEP}.${VAULT_NAME}`, PROPOSAL = `${DEP}.${PROPOSAL_NAME}`, DEV_PAY = `${DEP}.${DEV_PAY_NAME}`;
+// the earlier CCIP-028 deployment: same contract names, never to be activated
+const EARLIER = 'SP287ZSWRHF9NJEM0RE4SC5E9X6MVQCA8DTTQCC1P';
+const EARLIER_BOOK = `${EARLIER}.${BOOK_NAME}`, EARLIER_VAULT = `${EARLIER}.${VAULT_NAME}`, EARLIER_PROPOSAL = `${EARLIER}.${PROPOSAL_NAME}`;
 const APPROVERS = ['SP7DGES13508FHRWS1FB0J3SZA326FP6QRMB6JDE', 'SP3YYGCGX1B62CYAH4QX7PQE63YXG7RDTXD8BQHJQ',
   'SPN4Y5QPGQA8882ZXW90ADC2DHYXMSTN8VAR8C3X', 'SP2R0DQYR7XHD161SH2GK49QRP1YSV7HE9JSG7W6G', 'SP372JVX6EWE2M0XPA84MWZYRRG2M6CAC4VVC12V1'];
 const CALLER = 'SP102V8P0F7JX67ARQ77WEA3D3CFB5XW39REDT0AM';
@@ -106,6 +110,8 @@ async function main() {
   await read('live signal threshold', DIRECT, '(get-signals-required)', 'u3');
   for (const who of APPROVERS) await read(`real approver ${who}`, DIRECT, `(is-approver '${who})`, 'true');
   await read('sunset and current height', DIRECT, '{ sunset: (var-get sunsetBlock), height: block-height, open: (< block-height (var-get sunsetBlock)) }', function open(v) { return v.includes('(open true)'); });
+  const earlierSignals = uint(await read('live signals of the earlier proposal: at least 1, under 3', DIRECT, `(get-signals '${EARLIER_PROPOSAL})`, function some(v) { return uint(v) >= 1n && uint(v) < 3n; }));
+  await read('the earlier book has no par: its proposal could run', EARLIER_BOOK, '(get-par-scaled)', 'u0');
   for (const [index, who] of APPROVERS.slice(0, 3).entries()) {
     await call(`approver signal ${index + 1}`, who, DIRECT, 'direct-execute', [Cl.principal(PROPOSAL)], `(ok u${index + 1})`);
     await read(`vault enabled after signal ${index + 1}`, BASE, `(is-extension '${VAULT})`, index === 2 ? 'true' : 'false');
@@ -117,6 +123,19 @@ async function main() {
   check('par near 2042 STX per 1M MIA (within 2%)', Number(par) / 1e6, function near(v) { return Math.abs(v - 2042) / 2042 < 0.02; });
   await read('book unpaused', BOOK, '(get paused (get-info))', 'false');
   await read('book minimum deposit 10,000 MIA', BOOK, '(get min-deposit (get-info))', 'u10000000000');
+  // the earlier deployment: par set (its proposal refuses that), book paused, vault off
+  await read('the earlier book has the same par', EARLIER_BOOK, '(get-par-scaled)', await read('par-scaled at activation', BOOK, '(get-par-scaled)'));
+  await read('the earlier book is paused', EARLIER_BOOK, '(get paused (get-info))', 'true');
+  let signals = earlierSignals;
+  for (const who of APPROVERS) {
+    if (await read(`${who} has signalled the earlier proposal?`, DIRECT, `(has-signalled '${EARLIER_PROPOSAL} '${who})`) === 'true') continue;
+    const last = signals === 2n;
+    await call(`earlier proposal, signal ${signals + 1n}${last ? ': the threshold, and it cannot run' : ''}`, who, DIRECT, 'direct-execute', [Cl.principal(EARLIER_PROPOSAL)], last ? '(err u28001)' : `(ok u${signals + 1n})`);
+    if (last) break;
+    signals += 1n;
+  }
+  await read('the earlier proposal has not run', BASE, `(executed-at '${EARLIER_PROPOSAL})`, 'none');
+  await read('the earlier vault is not an extension', BASE, `(is-extension '${EARLIER_VAULT})`, 'false');
   await read('treasury allows sBTC', TREASURY, `(is-allowed '${SBTC})`, 'true');
   await read('10% leeway active', VAULT, '(get leeway-bps (get-config))', 'u1000');
   await read('zero Pyth fee budget', VAULT, '(get pyth-fee-budget (get-config))', 'u0');
@@ -128,6 +147,7 @@ async function main() {
     report.fixtures.push(`Real holder ${SBTC_HOLDER} transfers ${topup} sats into rewards treasury on the fork.`);
     await call('fund treasury from real sBTC holder', SBTC_HOLDER, SBTC, 'transfer', [Cl.uint(topup), Cl.principal(SBTC_HOLDER), Cl.principal(TREASURY), Cl.none()]);
   }
+  await call('the earlier vault cannot take the treasury sBTC -> (err u2000)', CALLER, EARLIER_VAULT, 'fund-from-treasury', [], '(err u2000)');
   // pool book: the seller deposits into the cheapest pool (49, 51% of par),
   // so the vault's proceeds buy as much of it as they can at one price
   const miaAmount = 100000000000n, POOL = 49n;

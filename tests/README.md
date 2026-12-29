@@ -7,8 +7,8 @@ All suites test the current production sources, pinned in
 | --- | --- |
 | `contracts/extensions/ccd015-dev-pay-mia.clar` | `43285f0d…` |
 | `contracts/extensions/ccd015-redemption-book-mia-stx.clar` | `a66563d6…` |
-| `contracts/extensions/ccd016-swap-vault-mia-v2.clar` | `d4f6c546…` |
-| `contracts/proposals/ccip028-activate-mia-fair-redemption.clar` | `f2a19e0d…` |
+| `contracts/extensions/ccd016-swap-vault-mia-v2.clar` | `d885c176…` |
+| `contracts/proposals/ccip028-activate-mia-fair-redemption.clar` | `c1871389…` |
 
 A changed contract fails every build until its pin is updated there.
 
@@ -41,7 +41,7 @@ test it, on a second copy of the proposal that it deploys itself, which the repo
 
 | Suite | Files | What it covers |
 | --- | --- | --- |
-| activation | [`activation/activation.test.ts`](activation/activation.test.ts) (12) | CCIP-028 through the real base-dao / ccd001-direct-execute / rewards treasury (mainnet requirements): who may execute, 3-of-5 signals, sunset, replay, atomic rollback, funding → swap → book → burn, DAO recalls, a non-extension contract relaying the vault's DAO-only calls (refused for any signer) |
+| activation | [`activation/activation.test.ts`](activation/activation.test.ts) (14) | CCIP-028 through the real base-dao / ccd001-direct-execute / rewards treasury (mainnet requirements): who may execute, 3-of-5 signals, sunset, replay, atomic rollback, funding → swap → book → burn, DAO recalls, a non-extension contract relaying the vault's DAO-only calls (refused for any signer), shutting off the earlier deployment (its exact mainnet sources in `activation/fixtures`), before and after its own proposal has run |
 | book | [`book/book.test.ts`](book/book.test.ts) (7) | every book line, branch and function (coverage gate): epochs, freeze, pause, uniform-price clearing (full, partial, nothing), claims, recall, fills that leave 1 micro-MIA, more than 50 fills to catch up, the smallest par, the first 20M MIA sent to the developer-pay contract and its `pay-devs` (vesting, the split, a single micro-MIA, MIA sent to it directly); regression: 51 sellers cannot crowd out a newcomer or leave in the freeze |
 | | [`book/ownerless-mia.test.ts`](book/ownerless-mia.test.ts) (4) | the book with its production dust limits (1 MIA per pool, 1 STX per clear; project `book-real`): MIA that rounding leaves to nobody never sets the price, whether the last seller takes everything, keeps 1 micro-MIA or has not claimed; a last withdrawal moves exactly the seller's MIA; the 1 STX minimum; `preview-clear` counts the vault's STX |
 | | [`book/fill-records.test.ts`](book/fill-records.test.ts) (6) | the accounting itself (project `book-real`): a seller who missed 55 fills is refused changes (`u15037`), then paid in two claims exactly what a weekly claimer gets; a sold-out seller joins the same pool again after 52 more fills; fill numbers go on after a pool was emptied; three random runs against exact shares |
@@ -53,7 +53,7 @@ test it, on a second copy of the proposal that it deploys itself, which the repo
 | | [`book/planted-bugs.test.ts`](book/planted-bugs.test.ts) (5) | swarm sw_796r3y5q: five small bugs that all the tests before let through. A new par never moves the close; a late `clear` still opens a whole new week; a pause leaves the close alone, only its end can move it; a top-up has to bring the whole position to the minimum; `claim-many` pays all of 50 owners (project `book-real`) |
 | | [`book/sellerless-pool-dust.test.ts`](book/sellerless-pool-dust.test.ts) (1) | the reporter's test of bounty mxy6oap1 #8, on the fixed book |
 | | [`book/costs.test.ts`](book/costs.test.ts) (3) | execution cost at the worst case, all 50 pools non-empty: a clear that fills every pool (under 200 reads and 120 writes: each pool and par are read once), a partial and an empty clear and `claim-many` for 50 sellers (under 315 reads and 160 writes: `owed-ustx` is updated once per batch), each under 2% of every epoch 4.x tenure limit; `claim-many` for 50 sellers who each missed 50 fills, under 10%; a clear with the vault's STX makes no market call while no batch is open (cost tracking always on) |
-| vault | [`vault/harness.test.ts`](vault/harness.test.ts) (27) | when funding restarts the window (bounty mw4761 H2, incl. the 72-sat dust line), rejecting updates with an elevated taker rebate, Zest split legs (v6-1 route), split fallback venue |
+| vault | [`vault/harness.test.ts`](vault/harness.test.ts) (31) | when funding restarts the window (bounty mw4761 H2, incl. the 72-sat dust line), rejecting updates with an elevated taker rebate, Zest split legs (v6-1 route), split fallback venue, `jing-place` adding nothing under 10,000 sats to a resting, parked or pending ask (swarm sw_796r3y5q) |
 | | [`vault/runtime.test.mjs`](vault/runtime.test.mjs) (1) | one long walk through every vault entry point and guard |
 | vault unit | [`vault/unit/dust-allowance-sweep.test.ts`](vault/unit/dust-allowance-sweep.test.ts) (19) | dust line (3/36/71/72 sats, 73 rejected), router allowance `amount + 2 × min-x` (exact boundary, one sat over rolls back), splits that sell nothing (`u16050`, cooldown kept), `sweep` |
 | | [`vault/unit/floor.test.ts`](vault/unit/floor.test.ts) (6) | a router that ignores the minimum it was given: `router-swap`, `router-swap-split` and `router-swap-split-dia` accept a payment at the exact floor and refuse 1 uSTX less (`u16047`, everything undone, cooldown kept), for a full and a partial sale |

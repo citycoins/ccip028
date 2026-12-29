@@ -114,6 +114,61 @@ test('a separately deployed copy cannot reinitialize an already active book', as
   expect(w.read(BOOK, 'get-par-scaled')).toEqual(snapshot);
 });
 
+// The earlier deployment (exact mainnet sources, see build.py). On mainnet its proposal has one signal.
+const EARLIER = { book: 'earlier-book', vault: 'earlier-vault', proposal: 'earlier-proposal' };
+
+test('activation shuts off the earlier deployment: its proposal can never run', async function () {
+  const w = await setup();
+  expect(result(w.signal(w.approvers[0], EARLIER.proposal))).toBe('(ok u1)');
+  expect(cvToString(w.read(EARLIER.book, 'get-par-scaled'))).toBe('u0');
+  w.activate();
+  // par is set, which its proposal refuses, and the book is paused, so that nobody can sell into it
+  expect(w.read(EARLIER.book, 'get-par-scaled')).toEqual(w.read(BOOK, 'get-par-scaled'));
+  expect(w.read(EARLIER.book, 'get-info').value.paused).toEqual(Cl.bool(true));
+  const mia = 100000000000n;
+  ok(w.call('mock-mia', 'mint', [Cl.uint(mia), Cl.principal(w.stranger)]));
+  expect(result(w.call(EARLIER.book, 'place-offer', [Cl.uint(mia), Cl.uint(1)]))).toBe('(err u15007)');
+
+  // the two missing signals: the third fails, whoever sends it, and is not counted
+  expect(result(w.signal(w.approvers[1], EARLIER.proposal))).toBe('(ok u2)');
+  for (const who of w.approvers.slice(2)) expect(result(w.signal(who, EARLIER.proposal))).toBe('(err u28001)');
+  expect(cvToString(w.read(DIRECT, 'get-signals', [w.cp(EARLIER.proposal)]))).toBe('u2');
+  expect(cvToString(w.read(BASE_DAO, 'executed-at', [w.cp(EARLIER.proposal)]))).toBe('none');
+
+  // so its vault gets nothing, and the sBTC goes to the vault of this proposal
+  ok(w.call('mock-ft', 'mint', [Cl.uint(100000), Cl.principal(TREASURY)]));
+  expect(w.extension(EARLIER.vault)).toBe('false');
+  expect(result(w.call(EARLIER.vault, 'fund-from-treasury'))).toBe('(err u2000)');
+  ok(w.call(VAULT, 'fund-from-treasury'));
+  expect(w.ft(`${w.deployer}.${VAULT}`)).toBe(100000n);
+});
+
+test('activation also shuts off the earlier deployment if its proposal ran first (control: its vault takes the sBTC)', async function () {
+  const w = await setup();
+  const earlierVault = `${w.deployer}.${EARLIER.vault}`;
+  for (const who of w.approvers.slice(0, 3)) ok(w.signal(who, EARLIER.proposal));
+  // control: without this proposal, anyone moves the treasury's sBTC into the earlier vault
+  ok(w.call('mock-ft', 'mint', [Cl.uint(100000), Cl.principal(TREASURY)]));
+  ok(w.call(EARLIER.vault, 'fund-from-treasury'));
+  expect(w.ft(earlierVault)).toBe(100000n);
+  const mia = 100000000000n;
+  ok(w.call('mock-mia', 'mint', [Cl.uint(mia), Cl.principal(w.stranger)]));
+  ok(w.call(EARLIER.book, 'place-offer', [Cl.uint(mia), Cl.uint(1)]));
+
+  w.activate();
+  expect(w.extension(EARLIER.vault)).toBe('false');
+  expect(w.extension(VAULT)).toBe('true');
+  ok(w.call('mock-ft', 'mint', [Cl.uint(50000), Cl.principal(TREASURY)]));
+  expect(result(w.call(EARLIER.vault, 'fund-from-treasury'))).toBe('(err u2000)');
+  expect(w.ft(earlierVault)).toBe(100000n);
+  ok(w.call(VAULT, 'fund-from-treasury'));
+  expect(w.ft(`${w.deployer}.${VAULT}`)).toBe(50000n);
+  // whoever sold into the earlier book gets the MIA back while it is paused
+  expect(result(w.call(EARLIER.book, 'cross-book'))).toBe('(err u15007)');
+  ok(w.call(EARLIER.book, 'cancel-offer'));
+  expect(w.read('mock-mia', 'get-balance', [Cl.principal(w.stranger)]).value).toEqual(Cl.uint(mia));
+});
+
 test('the existing Direct Execute sunset still prevents activation', async function () {
   const w = await setup();
   ok(w.signal(w.approvers[0]));

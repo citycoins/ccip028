@@ -242,7 +242,7 @@ Errors:
 
 ## Verification on the branch
 
-- `npm test`: 144/144. The book suite has 100% lines, branches and functions (coverage gate):
+- `npm test`: 150/150. The book suite has 100% lines, branches and functions (coverage gate):
   epochs, freeze, pause, uniform clearing (full, partial, cap below `cum`, nothing), claims,
   recall, fills that leave 1 micro-MIA, more than 50 fills to catch up, the smallest par, and par
   guards.
@@ -297,7 +297,7 @@ Errors:
 - `npm run check` and the root `clarinet check` pass.
 - stxer mainnet forks (CCIP-028 executed by 3 real approvers; see
   [the sims README](simulations/README-ccip028-simulations.md)):
-  - activation, a vault cycle on the live Jing stack, and the first weekly clear: 71/71;
+  - activation, a vault cycle on the live Jing stack, and the first weekly clear: 80/80 (2026-12-30);
   - a week with five sellers in five pools: uniform price, a pro-rata marginal pool, the freeze,
     a recall that leaves the sellers' STX, one `claim-many` for everyone, and a bait contract's `move` aborted by deny-mode post-conditions: 110/110;
   - the low-P attack on the old product/sum book (474ef66) and this one side by side: there P falls to
@@ -364,4 +364,6 @@ vault is empty even when no batch was open. In simnet, before and after that cha
 ## Not done yet
 
 - An independent review of the fill records, which replaced the product/sum code.
-- Decide `EPOCH_LENGTH`, `FREEZE_LENGTH` and the step size (1%, 50 pools down to 51% of par).
+
+`EPOCH_LENGTH` (1,008 blocks), `FREEZE_LENGTH` (144 blocks) and the step size (1%, 50 pools down to 51% of par) are
+final since 2026-12-30.

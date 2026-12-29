@@ -51,20 +51,18 @@ citycoins/protocol `main` (`1f72c8d`).
 
 - an independent review of the book's accounting, which now keeps one record per fill
   ([#16](https://github.com/citycoins/ccip028/pull/16));
-- the final epoch length, freeze and price step (see "Not done yet" in the [spec](SPEC-ccd015-pool-book.md));
-- whether the vault's `jing-place` gets a minimum top-up;
-- the deployer choice and the governance discussion.
+- the deployer choice and the CCIP text ([governance#57](https://github.com/citycoins/governance/pull/57)).
 
 The [launch list](README-ccip028-activation.md#before-the-launch) has the details, the deadline and a warning about the earlier deployment.
 
 Checked so far:
 
-- `npm test`: the local suites on the pinned sources (vault `d4f6c546…`, book `a66563d6…`,
-  developer pay `43285f0d…`, proposal `f2a19e0d…`), compiled as Clarity 7 in Epoch 4.1: from Bitcoin block 979,500
+- `npm test`: the local suites on the pinned sources (vault `d885c176…`, book `a66563d6…`,
+  developer pay `43285f0d…`, proposal `c1871389…`), compiled as Clarity 7 in Epoch 4.1: from Bitcoin block 979,500
   mainnet deploys every new contract as Clarity 7. The sources needed no change for it.
-- `clarinet check`: the four contracts compile as Clarity 7 against the live mainnet contracts.
-- `npm run sim` (2026-12-29): 23 mainnet-fork runs, 1,802/1,810 checks (21 runs pass; the Zest leg and one partial-sale
-  scenario fail on live pool liquidity, not on the sources) against the live Jing market v6-5
+- `clarinet check` (Clarinet 4.3.0 or later): the four contracts compile as Clarity 7 against the live mainnet contracts.
+- `npm run sim` (2026-12-30): 23 mainnet-fork runs, 1,822/1,829 checks (22 runs pass; the Zest leg fails
+  on live pool liquidity, not on the sources) against the live Jing market v6-5
   and router v6-1, with expression and branch coverage from their traces (vault: every
   function-body line). [simulations/README-ccip028-simulations.md](simulations/README-ccip028-simulations.md)
   also lists what today's mainnet state means for keepers (Zest pool 3 is still empty).
