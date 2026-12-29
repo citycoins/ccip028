@@ -1,6 +1,6 @@
-# Spec: ccd015 pool book (prototype)
+# Spec: ccd015 pool book
 
-Status: prototype on branch `feat/book-pools`. Source
+Status: in `main`, not deployed; see "Not done yet". Source
 `contracts/extensions/ccd015-redemption-book-mia-stx.clar` (3.0.0), pinned in
 `tests/source-hashes.json`, with the vault (`ccd016-swap-vault-mia-v2`) and the CCIP-028
 proposal that activates both.
@@ -242,7 +242,7 @@ Errors:
 
 ## Verification on the branch
 
-- `npm test`: 133/133. The book suite has 100% lines, branches and functions (coverage gate):
+- `npm test`: 144/144. The book suite has 100% lines, branches and functions (coverage gate):
   epochs, freeze, pause, uniform clearing (full, partial, cap below `cum`, nothing), claims,
   recall, fills that leave 1 micro-MIA, more than 50 fills to catch up, the smallest par, and par
   guards.
@@ -322,20 +322,20 @@ clear that crosses 20M MIA costs the same as any other (one MIA transfer more wh
 cap). The number of sellers does not matter, and a partial fill costs the same as a sell-out.
 
 Measured on a mainnet fork with real MIA
-([stxer](https://stxer.xyz/simulations/mainnet/0596012714cdc18ea2364bc8293c0f12),
+([stxer](https://stxer.xyz/simulations/mainnet/4c6f2d74ee937088b772e28b199c2688), 2026-12-29,
 `simulations/stxer-ccd015-pool-costs.mjs`), against the epoch 4.x tenure limits (runtime
 5,000,000,000; 30,000 reads; 200 MB read; 15,000 writes; 15 MB written):
 
 | Call | Reads | Writes | Read bytes | Write bytes | Runtime | Largest share |
 | --- | --- | --- | --- | --- | --- | --- |
-| `clear`, all 50 pools sell out | 233 | 107 | 100,731 | 12,541 | 812,054 | 0.78% (reads) |
-| `clear`, 49 pools sell out, pool 0 partly | 233 | 107 | 100,731 | 12,541 | 812,846 | 0.78% (reads) |
-| `clear`, all pools empty | 77 | 5 | 84,507 | 90 | 296,906 | 0.26% (reads) |
-| `claim-many`, 50 sellers, one fill each | 305 | 151 | 56,777 | 7,096 | 6,898,439 | 1.02% (reads) |
+| `clear`, all 50 pools sell out | 180 | 107 | 87,027 | 12,541 | 1,006,129 | 0.71% (writes) |
+| `clear`, 49 pools sell out, pool 0 partly | 180 | 107 | 87,027 | 12,541 | 1,006,921 | 0.71% (writes) |
+| `clear`, all pools empty | 75 | 5 | 76,571 | 90 | 411,963 | 0.25% (reads) |
+| `claim-many`, 50 sellers, one fill each | 305 | 151 | 53,041 | 7,096 | 6,894,703 | 1.02% (reads) |
 | `claim-many`, 50 sellers, 50 fills each (simnet) | 2,755 | 151 | 385,665 | 11,908 | 13,261,667 | 9.18% (reads) |
-| `deposit`, new position | 15 | 4 | 49,694 | 218 | 69,861 | 0.05% (reads) |
-| `move` (MIA out and back; one-week fork) | 23 | 7 | 60,346 | 334 | 202,832 | 0.08% (reads) |
-| `claim-for`, one seller (activation fork) | 11 | 4 | 39,529 | 158 | 176,124 | 0.04% (reads) |
+| `deposit`, new position | 15 | 4 | 45,958 | 218 | 66,125 | 0.05% (reads) |
+| `move` (MIA out and back; one-week fork, 2026-12-27) | 23 | 7 | 60,346 | 334 | 202,832 | 0.08% (reads) |
+| `claim-for`, one seller (activation fork) | 11 | 4 | 35,793 | 158 | 172,388 | 0.04% (reads) |
 
 Before this branch's cost pass (the PR 15 merge) a full clear took 476 reads and 157 writes and
 `claim-many` 703 reads and 249 writes. The product/sum book that followed took 283 reads for a full
@@ -343,9 +343,8 @@ clear and 356 for `claim-many`; the fill records save one read per pool filled a
 In return a claim always walks its 50 steps, also for one fill: `claim-many` went from 1.7M to 6.9M
 runtime, 0.14% of the limit. A seller who claims late costs one read per fill missed.
 
-The table is from before `clear` read each pool once instead of twice, and before `fuel-fair-book`
-skipped the market calls of its "is the vault empty?" check when no batch is open. The same cases
-in simnet, before and after:
+`clear` used to read each pool twice, and `fuel-fair-book` used to call the market to see whether the
+vault is empty even when no batch was open. In simnet, before and after that change:
 
 | Call | Reads | Writes | Read bytes | Runtime | Largest share |
 | --- | --- | --- | --- | --- | --- |
@@ -354,7 +353,7 @@ in simnet, before and after:
 | `fuel-fair-book`, no batch open | 27 → 7 | 2 → 1 | 525,296 → 34,165 | 540,848 → 45,666 | 0.26% (read bytes) → 0.02% (reads) |
 
 - Reads and writes are the binding dimensions; runtime stays under 0.3%. Against the older 15,000-read limit
-  that the simulator still reports, a full clear is 1.6%.
+  that the simulator still reports, a full clear is 1.2%.
 - Default miners stop adding contract calls to a block at 25% of the remaining tenure budget, so
   a full clear and a `claim-many` after one fill fit in any block that has room for a contract call.
   The worst `claim-many` (9.18%) needs about 37% of the tenure budget left; smaller batches need less.

@@ -31,12 +31,28 @@ at `SP8A9HZ3PKST0S42VM9523Z9NV42SZ026V4K39WH`, and the live Jing
 has to be deployed first. The hashes are pinned in `tests/source-hashes.json`; the tests and
 simulations refuse other bytes.
 
-## The book: price pools (prototype)
+## Before the launch
+
+Status on 2026-12-29. A deployed contract can't be changed, so these have to be settled **before the deploy**:
+
+- [ ] The epoch length (1,008 blocks), the freeze (144 blocks) and the pool step (1% of par, 50 pools).
+- [ ] The independent review of the book's fill records.
+- [ ] Whether `jing-place` gets a minimum top-up. Without one, anyone can add 1 sat again and again, and the vault
+  pays a Pyth fee each time. This costs nothing while the Pyth fee and the vault's fee budget are 0, as at launch.
+- [ ] The deployer. All four names must be free there.
+- [ ] The CCIP text in the governance repository, with the final hashes.
+
+**The earlier deployment must not be activated.** `SP287ZSWRHF9NJEM0RE4SC5E9X6MVQCA8DTTQCC1P` has an older vault, book and
+proposal under the same names, so it can't be the deployer again. Its proposal already has **one of the three signals**
+(`SPN4Y5Q…`), and Direct Execute can't take a signal back. Two more would turn on a different book, also after this
+launch, and its vault could then take the rewards treasury's sBTC. Approvers must check the address in the call.
+
+**Direct Execute ends at tenure height 277,428**, about 14 March 2027. The third signal has to come before that.
+
+## The book: price pools
 
 The book sells MIA in price pools through a weekly uniform-price auction; see
-[SPEC-ccd015-pool-book.md](SPEC-ccd015-pool-book.md). **The proposal of the earlier deployment
-(`SP287ZSWRHF9NJEM0RE4SC5E9X6MVQCA8DTTQCC1P`) must not be executed:** it activates a different
-book.
+[SPEC-ccd015-pool-book.md](SPEC-ccd015-pool-book.md).
 
 - 50 pools priced relative to par (100% down to 51%), any number of sellers per pool: nobody can
   be evicted or crowded out.
@@ -80,8 +96,8 @@ book.
 below needs (local bytes, the live Jing and DAO contracts, approvers and threshold, Direct
 Execute's sunset, then the deployed bytes and state). Run it before and after every step.
 
-1. **Choose the deployer** and fund it with at least 2 STX (Clarinet estimated 0.5 to 0.7 STX
-   for the four deploys at medium fees). Deploy after block 979,500 (`deploy/check.mjs` shows
+1. **Choose the deployer** and fund it with at least 2 STX (on 2026-12-29 Clarinet estimated
+   0.074 STX for the four deploys at medium fees; fees can rise). Deploy after block 979,500 (`deploy/check.mjs` shows
    how far away it is). Then:
 
    ```bash
@@ -207,7 +223,7 @@ npm ci
 npm run test:activation
 ```
 
-Requires Python 3 and Node.js. Eleven Vitest cases ([tests/activation](tests/activation/activation.test.ts))
+Requires Python 3 and Node.js. Twelve Vitest cases ([tests/activation](tests/activation/activation.test.ts))
 cover direct/proxy authorization, a 3-of-5 signal sequence, duplicate signals,
 activation with/without rewards, replay protection, reinitialization refusal,
 sunset enforcement, atomic rollback/retry, retained admin gates, the funding ->
@@ -225,20 +241,16 @@ Source hashes are emitted into `tests/.build/activation/source-hashes.json`.
 
 ## Mainnet-fork activation rehearsal
 
-[stxer run: 53cf991a099f85a3dbe6de06b5f6b6aa](https://stxer.xyz/simulations/mainnet/53cf991a099f85a3dbe6de06b5f6b6aa) — **71/71 checks passed**
-(2026-12-21, `node simulations/stxer-ccip028-activation.mjs`, stxer 0.13).
-Parent Stacks block **9773642**, hash
-`0xdb299f245641dfb2a13c268abaf34289d4cf49894f7983deed8ab2b9d25fb30f`; the result artifact
+[stxer run: 24a6b4223c468fc3c8f3ee7fc4d8bd11](https://stxer.xyz/simulations/mainnet/24a6b4223c468fc3c8f3ee7fc4d8bd11): **71/71 checks passed**
+(2026-12-29, `node simulations/stxer-ccip028-activation.mjs`, stxer 0.13), on the sources in `main` and in Epoch 4.1.
+Parent Stacks block **9857587**, hash
+`0xf78e5e5919351b9ddf439361007d69c13d54808b6472590764183db67990a36c`; the result artifact
 ([result.json](simulations/results/ccip028-activation/result.json)) records the full block metadata,
 source hashes, signed Pyth updates and transaction receipts.
 
-This run used the sources before PR 16 (35b5d38), which deployed the book before the vault. With
-the PR 16 sources and order (developer pay, vault, book, proposal) the same script passes 71/71 on a
-2026-12-23 fork: [stxer run](https://stxer.xyz/simulations/mainnet/c46e3236e19bac769b9d5e621a28c4ad).
-
-Developer pay, book, vault and CCIP-028 were deployed, in that order, from
+Developer pay, vault, book and CCIP-028 were deployed, in that order, from
 `SPV9K21TBFAK4KNRJXF5DFP8N7W46G4V9RCJDC22` using the exact repository bytes pinned in
-`tests/source-hashes.json` at that commit. The vault runs against the live `markets-sbtc-stx-jing-v6-5` and
+`tests/source-hashes.json`. The vault runs against the live `markets-sbtc-stx-jing-v6-5` and
 `swap-router-sbtc-stx-jing-v6-1`.
 All five real approvers were recognized by the live Direct Execute contract;
 the simulated signals from `SP7DGES…`, `SP3YYGC…` and `SPN4Y5Q…` activated the
@@ -256,11 +268,11 @@ privileged state was injected through Eval. Eval steps only read state.
 | Leeway / Pyth fee budget | 1,000 bps / 0 micro-STX |
 | Placement and settlement | 100,000 sats rested on the live Jing market |
 | Window expiry | 289 synthetic Bitcoin blocks, with the configured 288-block window unchanged |
-| Reclaim and router swap | 100,000 sats reclaimed; router v6-1 sold all 100,000 inside the floor for 63.486330 STX |
-| Book funding | All 63.486330 STX forwarded to the book |
+| Reclaim and router swap | 100,000 sats reclaimed; router v6-1 sold 99,999 inside the floor for 277.010153 STX |
+| Book funding | All 277.010153 STX forwarded to the book |
 | First epoch | Closes 1,008 Bitcoin blocks after activation; `clear` before that is refused (`u15032`); withdrawals are refused in the freeze (`u15031`) |
-| Clear | Pool 49 (51% of par) cleared: the budget bought 60,947.27 of the 100,000 MIA for 63.486329 STX. They are the book's first MIA, so they went to the developer-pay contract and none was burned; its `pay-devs` is refused before Bitcoin block 1,006,600 (`u15016`) |
-| Claim | A stranger's `claim-for` paid the seller exactly 63.486329 STX; 39,052.73 MIA stay unsold in pool 49 |
+| Clear | Pool 49 (51% of par) cleared: all 100,000 MIA for 104.166 STX. They are the book's first MIA, so they went to the developer-pay contract and none was burned; its `pay-devs` is refused before Bitcoin block 1,006,600 (`u15016`) |
+| Claim | A stranger's `claim-for` paid the seller exactly 104.166 STX; the other 172.844153 STX stay in the book for the next epoch |
 
 The rewards treasury was empty at the pinned block, so an existing sBTC holder
 transferred 100,000 sats into it **on the fork**. An existing MIA holder deposited
@@ -293,6 +305,6 @@ there are for inspection, not guaranteed replay at a new block.
 
 ## Governance
 
-The governance discussion is https://github.com/citycoins/governance/pull/53; it describes an
-earlier RFQ design and must be reconciled with this maker-first implementation before
-approvers signal. The review history is in https://github.com/citycoins/protocol/pull/92.
+The CCIP text was merged with https://github.com/citycoins/governance/pull/53 and describes the earlier
+book. https://github.com/citycoins/governance/pull/57 describes this one; it needs the final hashes
+and must be merged before approvers signal. The review history is in https://github.com/citycoins/protocol/pull/92.
