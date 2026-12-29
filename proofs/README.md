@@ -84,6 +84,14 @@ anything, other contracts were deployed, and time passed.
 - The model is lean-clarity's reading of Clarity. [Its own list](https://github.com/jakob-btc/lean-clarity/blob/v0.4.0/docs/model.md) says what is tested against the real VM, and what is left out.
 - If the call depth that a theorem is given runs out, the run is "stuck" and says nothing. The payment theorem holds for every depth from 6 on.
 
+## Known and intended: `update-par` can change par in the freeze
+
+The DAO, and the extensions that it enables, can call `update-par` at any time, also in the freeze. It reprices every pool, and the next `clear` pays by the new par. So a seller who can't leave any more may be
+paid by another par than the one they saw. `update-par` usually raises par: MIA that is bought and burned leaves less MIA for the same treasury. Lowering par would require a vote, and it's assumed that the book
+would then be replaced. The contract has no check against a lower par.
+
+**This isn't a finding for a bounty**, whether par goes up or down, and whenever the DAO calls it. A way for anyone else to call `update-par` would be one.
+
 ## What isn't proved
 
 - That `claim-many` succeeds. It keeps every seller covered, and `claim-for` for each seller is proved to pay.
