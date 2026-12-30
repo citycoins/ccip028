@@ -34,6 +34,9 @@ const [DEV_PAY, BOOK, VAULT, PROPOSAL] = ['ccd015-dev-pay-mia', 'ccd015-redempti
 // what the proposal sets (contracts/proposals/ccip028-activate-mia-fair-redemption.clar)
 const ACTIVATION = { 'window-blocks': 288n, 'leeway-bps': 1000n, 'slippage-bps': 100n, 'max-chunk-sats': 1000000n, 'maker-spread-bps': 1n,
   'dia-band-bps': 1000n, 'router-cooldown-blocks': 1n, 'no-pyth-slippage-bps': 1000n, 'pyth-fee-budget': 0n };
+// the earlier CCIP-028 deployment, which activation shuts off
+const EARLIER = 'SP287ZSWRHF9NJEM0RE4SC5E9X6MVQCA8DTTQCC1P';
+const [EARLIER_BOOK, EARLIER_VAULT, EARLIER_PROPOSAL] = [BOOK, VAULT, PROPOSAL].map((id) => `${EARLIER}.${id.split('.')[1]}`);
 const MIN_DEPLOYER_USTX = 2000000n; // Clarinet estimated 0.5-0.7 STX at medium fees; margin for a fee spike
 
 // ---- helpers ----
@@ -99,6 +102,8 @@ const sunset = await dataVar(DIRECT, 'sunsetBlock');
 const tenure = BigInt(chain.tenure_height);
 info('Epoch 4.1 (Clarity 7 only)', chain.burn_block_height >= EPOCH41 ? 'active' : `at burn block ${EPOCH41}, ${EPOCH41 - chain.burn_block_height} blocks away: until then a deploy is Clarity 6`);
 check('Direct Execute sunset is ahead (tenure height)', sunset > tenure, `sunsetBlock ${sunset}, tenure ${tenure}, ${sunset - tenure} tenures (~${Number((sunset - tenure) / 144n)} days) left`);
+const earlierRan = (await read(BASE, 'executed-at', [Cl.principal(EARLIER_PROPOSAL)])).v !== null;
+check('the earlier proposal has not executed', !earlierRan, `${EARLIER_PROPOSAL}: ${(await read(DIRECT, 'get-signals', [Cl.principal(EARLIER_PROPOSAL)])).v} of ${required} signals`);
 info('rewards treasury allows sBTC now', (await read(TREASURY, 'is-allowed', [Cl.principal(SBTC)])).s);
 
 // ---- stage ----
@@ -145,6 +150,10 @@ if (stage === 'predeploy') {
       info('executed at', (await read(BASE, 'executed-at', [Cl.principal(PROPOSAL)])).s);
       check('vault is an enabled extension', (await read(BASE, 'is-extension', [Cl.principal(VAULT)])).v === true);
       check('ccd013 is turned off', (await read(BASE, 'is-extension', [Cl.principal('SP2PABAF9FTAJYNFZH93XENAJ8FVY99RRM50D2JG9.ccd013-burn-to-exit-mia')])).v === false);
+      const earlier = (await read(EARLIER_BOOK, 'get-info')).v;
+      check('the earlier book has a par, so the earlier proposal cannot run', earlier['par-scaled'] > 0n, `par-scaled ${earlier['par-scaled']}`);
+      check('the earlier book is paused', earlier.paused === true);
+      check('the earlier vault is not an extension', (await read(BASE, 'is-extension', [Cl.principal(EARLIER_VAULT)])).v === false);
       check('rewards treasury allows sBTC', (await read(TREASURY, 'is-allowed', [Cl.principal(SBTC)])).v === true);
       check('book is unpaused', book.paused === false);
       check('epoch 1 is open', book.epoch === 1n, `closes at ${book['closes-at']}`);

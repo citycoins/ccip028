@@ -30,6 +30,8 @@
 //   budget 20 = 2 x fee + float: router-swap fills through the book leg and
 //     jing-take fills; each pays exactly two 10 uSTX fees from the vault
 //   fuel-fair-book keeps the budget
+//   1-sat top-ups of a resting ask cannot make the vault pay the fee again
+//     (u16051, swarm sw_796r3y5q, Pearl Djinn); 10,000 sats pay it once
 //
 // Run: node simulations/stxer-ccd016-v2-pyth-fee.js
 import { uintCV, stringAsciiCV, noneCV, standardPrincipalCV, deserializeCV, cvToString, someCV, getAddressFromPrivateKey } from "@stacks/transactions";
@@ -150,6 +152,23 @@ async function main() {
   const sD = await stxBal("C6 vault STX after jing-take", VAULT_ID);
   await status("C7 vault sBTC 0 after the take", (v) => field(v, "sbtc-balance") === "u0");
 
+  // ---- a griefer tops up a resting ask to make the vault pay the fee ----
+  const donate = (label, amount) => tx(label, SBTC_WHALE, SBTC, "transfer", [uintCV(amount), standardPrincipalCV(SBTC_WHALE), P(VAULT_ID), noneCV()], "(ok true)");
+  const place = (label, want) => tx(label, STRANGER, VAULT_ID, "jing-place", [UPD], want);
+  await tx("proxy set-window-blocks 288: a patience window", DEPLOYER, PROXY_ID, "set-window", [uintCV(288)], "(ok true)");
+  await toTreasury(`whale sends ${FUND} sats to the treasury`, FUND);
+  await tx("fund-from-treasury opens a window", STRANGER, VAULT_ID, "fund-from-treasury", [], (v) => ok(v) && v.includes("(opened true)"));
+  const sE = await stxBal("G0 vault STX before jing-place", VAULT_ID);
+  await place("G1 jing-place: the batch", (v) => ok(v) && v.includes(`(amount u${FUND})`));
+  await S.settleXIfPending("G1 the batch", VAULT_ID, UPD);
+  const sF = await stxBal("G2 vault STX after jing-place", VAULT_ID);
+  await donate("G3 griefer donates 1 sat", 1n);
+  for (let i = 1; i <= 3; i++) await place(`G4 griefer jing-place, attempt ${i}: 1 sat -> u16051`, "(err u16051)");
+  const sG = await stxBal("G5 vault STX after the refused top-ups", VAULT_ID);
+  await donate("G6 9,999 sats more", 9_999n);
+  await place("G7 jing-place: 10,000 sats are added", (v) => ok(v) && v.includes("(amount u10000)"));
+  const sH = await stxBal("G8 vault STX after the top-up", VAULT_ID);
+
   // ---- clean up ----
   await ev("fixture: oracle fee back to its live value", ORACLE, "(var-set fee u0)", any);
   await budget(0n);
@@ -180,6 +199,7 @@ async function main() {
   check("C1 router out = jing-out - 1 x fee (the market verify inside the router)", `out ${num(rPrint, "out")}, jing-out ${num(rPrint, "jing-out")}`, () => num(rPrint, "out") === num(rPrint, "jing-out") - FEE);
   check("C1 vault STX rose by out - 1 x fee (refresh-mid, outside the router)", `${bare(sA.raw)} -> ${bare(sB.raw)}, out ${num(rA.raw, "out")}`, () => bare(sB.raw) - bare(sA.raw) === num(rA.raw, "out") - FEE);
   check("C5 vault STX rose by out - 2 x fee", `${bare(sC.raw)} -> ${bare(sD.raw)}, out ${num(tA.raw, "out")}`, () => bare(sD.raw) - bare(sC.raw) === num(tA.raw, "out") - PER_FILL);
+  check("G jing-place paid the fee once, the refused top-ups paid nothing, the 10,000 sats once more", [sE, sF, sG, sH].map(x => bare(x.raw)).join(" -> "), () => bare(sE.raw) - bare(sF.raw) === FEE && bare(sG.raw) === bare(sF.raw) && bare(sG.raw) - bare(sH.raw) === FEE);
   const fuelMoves = stxMoves(eventsOf(fuel1));
   check("D1 the sweep moved exactly balance - budget to the book", JSON.stringify(fuelMoves.map(m => ({ ...m, amount: String(m.amount) }))), () => fuelMoves.length === 1 && fuelMoves[0].amount === FLOAT - PER_FILL && fuelMoves[0].to === `${DEPLOYER}.${BOOK}`);
   check(`C0 router-swap started from exactly the ${PER_FILL} uSTX reserve`, sA.raw, `u${PER_FILL}`);

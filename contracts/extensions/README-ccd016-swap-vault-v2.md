@@ -1,6 +1,6 @@
 # CCD016 swap vault v2: sBTC rewards to STX, nobody holds a key
 
-`ccd016-swap-vault-mia-v2.clar` (sha256 `d4f6c546…`, pinned in `tests/source-hashes.json`)
+`ccd016-swap-vault-mia-v2.clar` (sha256 `d885c176…`, pinned in `tests/source-hashes.json`)
 holds MiamiCoin's sBTC rewards and does two things with them: sells them for STX and sends the
 STX to the ccd015 redemption book, or returns the sBTC to the rewards treasury. No other
 destination exists. A caller never chooses the price: a signed Pyth Lazer update, verified by
@@ -11,7 +11,7 @@ the Jing market, gives the mid, and the vault refuses to act unless DIA agrees w
 
 | What | Principal |
 | --- | --- |
-| STX destination | `.ccd015-redemption-book-mia-stx` (same deployer, deployed first) |
+| STX destination | `.ccd015-redemption-book-mia-stx` (same deployer, deployed after the vault) |
 | sBTC source and only sBTC destination | `SP8A9HZ3PKST0S42VM9523Z9NV42SZ026V4K39WH.ccd002-treasury-mia-rewards-v3` |
 | DAO | `SP8A9HZ3PKST0S42VM9523Z9NV42SZ026V4K39WH.base-dao` |
 | Maker venue and price oracle | `SPV9K21TBFAK4KNRJXF5DFP8N7W46G4V9RCJDC22.markets-sbtc-stx-jing-v6-5` |
@@ -29,7 +29,10 @@ the Jing market, gives the mid, and the vault refuses to act unless DIA agrees w
 2. **Patience (window open).** `jing-place` (anyone) rests the sBTC on the market as a pegged
    ask at mid + `maker-spread-bps`, with a floor of mid × (1 − `leeway-bps`). The market
    reprices it every settlement; under the floor the ask is off, not filled at the floor.
-   Nothing can sell the vault under the mid while the window is open.
+   Nothing can sell the vault under the mid while the window is open. To an ask that is there
+   already, `jing-place` adds 10,000 sats or more (`MIN_TOP_UP_SATS`, `u16051` otherwise): each
+   call costs the oracle fee once Pyth charges one, so 1-sat top-ups could drain the vault's STX.
+   Less waits for more sBTC, or for the end of the window.
 3. **Liquidation (window elapsed).** `jing-reclaim` (anyone) brings the deposit home.
    `router-swap` (anyone) sells one chunk (at most `max-chunk-sats`) through the router at
    mid × (1 − `slippage-bps`), once per `router-cooldown-blocks`. The sale must sell all but

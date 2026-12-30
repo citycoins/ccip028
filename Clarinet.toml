@@ -2,7 +2,8 @@
 # they call (fetched by Clarinet as requirements, cached in ./.cache).
 # Clarity 7 / Epoch 4.1: from mainnet burn block 979,500 a new contract can only
 # be Clarity 7. Before that block Clarinet refuses to plan a Clarity 7 deploy.
-#   clarinet check
+#   clarinet check   (Clarinet 4.3.0 or later: older ones misread the epoch of the
+#                     earlier CCIP-028 deployment)
 # Mainnet deployment plan: see README-ccip028-activation.md (settings/Mainnet.toml
 # holds the deployer key and is gitignored; copy settings/Mainnet.example.toml).
 # The tests do not use this manifest: tests/build.py generates one Clarinet
@@ -54,6 +55,13 @@ contract_id = "SPV9K21TBFAK4KNRJXF5DFP8N7W46G4V9RCJDC22.rfq-sbtc-stx-jing-v2-3"
 
 [[project.requirements]]
 contract_id = "SPV9K21TBFAK4KNRJXF5DFP8N7W46G4V9RCJDC22.swap-router-sbtc-stx-jing-v6-1"
+
+# the earlier CCIP-028 deployment, which the proposal shuts off
+[[project.requirements]]
+contract_id = "SP287ZSWRHF9NJEM0RE4SC5E9X6MVQCA8DTTQCC1P.ccd015-redemption-book-mia-stx"
+
+[[project.requirements]]
+contract_id = "SP287ZSWRHF9NJEM0RE4SC5E9X6MVQCA8DTTQCC1P.ccd016-swap-vault-mia-v2"
 
 # called by the router through constants, which Clarinet does not follow when
 # it fetches the router's dependencies

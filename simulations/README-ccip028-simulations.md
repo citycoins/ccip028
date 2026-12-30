@@ -1,14 +1,13 @@
 # CCIP-028 mainnet-fork simulations (stxer)
 
-> **Branch `feat/book-pools`:** the book is the pool-book prototype
-> ([spec](../SPEC-ccd015-pool-book.md)). The book sims run deposits, the weekly clear and claims;
+> The book is the pool book ([spec](../SPEC-ccd015-pool-book.md)). The book sims run deposits, the weekly clear and claims;
 > `stxer-ccd015-pool-bots.mjs` runs both bots (`bots/redeem-arb.mjs`, `bots/claim-bot.mjs`);
 > `stxer-ccd015-pool-costs.mjs` measures the execution cost of `clear` and `claim-many` with all
 > 50 pools non-empty.
 
 Every run forks the Stacks mainnet tip on [stxer](https://stxer.xyz), deploys the repository's
 developer pay, vault, book and proposal, in that order (checked against [`tests/source-hashes.json`](../tests/source-hashes.json):
-developer pay `43285f0d…`, vault `d4f6c546…`, book `a66563d6…`, proposal `f2a19e0d…`) and moves no real funds. The vault
+developer pay `43285f0d…`, vault `d885c176…`, book `a66563d6…`, proposal `c1871389…`) and moves no real funds. The vault
 runs against the LIVE Jing stack it binds: `markets-sbtc-stx-jing-v6-5` and
 `swap-router-sbtc-stx-jing-v6-1` (deployed bytes pinned; nothing of Jing is redeployed).
 
@@ -27,14 +26,45 @@ updates from the public faktory-dao route (`PYTH_API_KEY` uses Pyth directly). S
 `_env.mjs` (node, pins, Lazer), `_router-v6.mjs` (live router v6-1), `_ccip028-fork.mjs` (CCIP-028
 executed through the real DAO), `_vault-live-v6-5.mjs` / `_jing-live-v6-5.mjs` (vault harnesses).
 
+## Current contracts (2026-12-30)
+
+**1,822/1,829 checks** in 23 runs on the sources in `tests/source-hashes.json` (book `a66563d6…`, vault `d885c176…`, developer pay
+`43285f0d…`, proposal `c1871389…`), on forks in Epoch 4.1; 22 runs pass. The Zest leg fails on live pool liquidity: it
+expects pool u3 to hold no sBTC. On the same day it fails the same seven checks with the vault that was in `main` before
+(`d4f6c546…`). In `results/`, only the activation report is from this run; the others are from 2026-12-21.
+
+| Flow | Checks | Mainnet fork |
+| --- | --- | --- |
+| CCIP-028 activation (it shuts off the earlier deployment), a vault cycle and the first weekly clear | 80/80 | [stxer](https://stxer.xyz/simulations/mainnet/bb50fcebddf5bdbf93c6baf0e2514f6a) |
+| CCIP-028 DAO recall of the vault's sBTC | 43/43 | [stxer](https://stxer.xyz/simulations/mainnet/c2248e10522cde9490b8a2479ec30a8c) |
+| Book par check | 27/27 | [stxer](https://stxer.xyz/simulations/mainnet/2932e9615afc453ca4bdcd03fcd1cd99) |
+| Book: one week, five sellers in five pools | 110/110 | [stxer](https://stxer.xyz/simulations/mainnet/98bc393389d8fb97942c4d44a2c2aeab) |
+| Low-P attack on the old book (474ef66) and this one | 106/106 | [stxer](https://stxer.xyz/simulations/mainnet/11b94431458eba7a7ae6ed84b43eded0) |
+| Bots | 40/40 | [stxer](https://stxer.xyz/simulations/mainnet/244263002e597e1aa1793dbbf8323ea1) |
+| Book costs at the worst case: 180 reads for a full clear, 305 for `claim-many` | 239/239 | [stxer](https://stxer.xyz/simulations/mainnet/60c218c32297e11eaa32cd89080e950c) |
+| Book and proposal negative paths | 51/51 | [stxer](https://stxer.xyz/simulations/mainnet/23a2f179066caa252f0101c942ba1818) |
+| Book: DAO recall of its STX | 38/38 | [stxer](https://stxer.xyz/simulations/mainnet/5b12dbae5ee001f57b24a68720f837c2) |
+| Vault: when funding restarts the window | 116/116 | [stxer](https://stxer.xyz/simulations/mainnet/2777701ca382000d7fae10246c9598fa), [stxer](https://stxer.xyz/simulations/mainnet/dfa47b28cd7b9be7d99757d64dcaa7d0), [stxer](https://stxer.xyz/simulations/mainnet/fe82123ec5ef8e2bdc354c36d9474954), [stxer](https://stxer.xyz/simulations/mainnet/45d2d6611e1758e15239a37a197340ab) |
+| Vault: stale or high-rebate Lazer updates | 31/31 | [stxer](https://stxer.xyz/simulations/mainnet/0d43885ecb7f954ae28fd4db0c553ae3) |
+| Vault: DAO `sweep` | 44/44 | [stxer](https://stxer.xyz/simulations/mainnet/552c60d5f420f17a34eac6b1d72ab56f) |
+| Vault coverage | 113/113 | [stxer](https://stxer.xyz/simulations/mainnet/77ce61a3c970642b725c5dfa004eb633) |
+| Vault happy path | 55/55 | [stxer](https://stxer.xyz/simulations/mainnet/25fa99ff475a63e2590fa303d90c6639) |
+| Vault parked on a full book | 174/174 | [stxer](https://stxer.xyz/simulations/mainnet/87bd934a6ebdbc5c88657ebf6dbbcd54) |
+| Vault clock without keys | 96/96 | [stxer](https://stxer.xyz/simulations/mainnet/ebd938418a5219ee4b41e76e68b9ac61) |
+| Vault Pyth fee budget; with a fee, 1-sat top-ups cost the vault nothing | 77/77 | [stxer](https://stxer.xyz/simulations/mainnet/809859a08118ad8d244f166381c28360) |
+| Vault maker spread | 59/59 | [stxer](https://stxer.xyz/simulations/mainnet/43381d3f3d5edcd06543b7c2b310d48f) |
+| Vault negative paths | 123/123 | [stxer](https://stxer.xyz/simulations/mainnet/b49dd6a025c4c80621ba3f1c8fb4e9a4) |
+| Vault emergency sale on DIA | 42/42 | [stxer](https://stxer.xyz/simulations/mainnet/d6310c20a85e7f46a2c83a0fbbf2e294) |
+| Vault emergency sale on the native RFQ price | 41/41 | [stxer](https://stxer.xyz/simulations/mainnet/8f519aad3b479eb47e976b16ac87d840) |
+| **Vault: Zest leg. Fails on live liquidity** | 25/32 | [stxer](https://stxer.xyz/simulations/mainnet/c8419a769519d4d56bcb0ed4709aad46) |
+| Vault fixes | 92/92 | [stxer](https://stxer.xyz/simulations/mainnet/5b24cb1f9f7066a722377c4bc649200a) |
+
 ## Rerun of the book runs (2026-12-27)
 
 The book now keeps one record per fill instead of P and S (`e5d148e9…`, see the
 [spec](../SPEC-ccd015-pool-book.md)), so its eight runs were repeated: **682/682 checks**. The vault runs
 below were not; the vault is unchanged. The result files in `results/` are still those of the 2026-12-21
-runs. Since then the contracts changed in comments and formatting, and `clear` and `fuel-fair-book`
-read less (book `a66563d6…`, vault `d4f6c546…`, developer pay `43285f0d…`). In the local tests the
-results are the same; these runs were not repeated for it.
+runs.
 
 | Flow | Checks | Mainnet fork |
 | --- | --- | --- |

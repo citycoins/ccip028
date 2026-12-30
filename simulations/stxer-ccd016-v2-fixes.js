@@ -4,9 +4,12 @@
 //   Nested Quinn L-1  router-swap sells what fits inside the floor, keeps the
 //                     rest, and reverts u16047 when ROUTER_SLACK_SATS (72) or
 //                     fewer sats sold
-//   Void Kael #7      close-batch cancels market dust (wallet + market <= 72,
-//                     the dust line since a07d04c) home first, so a sold-out
-//                     batch closes at once; a 73-sat position is kept
+//   Void Kael #7      a sold-out batch closes at once (wallet + market <= 72, the
+//                     dust line since a07d04c); a real position is kept. That
+//                     close-batch takes market dust home first is tested in
+//                     tests/vault/unit: the market leaves none by itself
+//   Pearl Djinn       jing-place adds no top-up under MIN_TOP_UP_SATS (10,000)
+//                     (swarm sw_796r3y5q), so a griefer's 1 sat stays home
 //   Void Kael #8      router-swap allowance = amount + 2 x min-x (a07d04c;
 //                     measured on a book-leg sale)
 //   L-2 does not apply to ccd016 (no timed recovery, keeps 1008): checked.
@@ -36,7 +39,9 @@ const CORE_ID = `${DEPLOYER}.jing-core-v6`, BOOK_ID = `${DEPLOYER}.${BOOK}`, VAU
 const sbtcT = P(SBTC), wstxT = P(WSTX);
 const PPDF = 10_000_000_000n, BPS = 10_000n, HUGE = 999_999_999_999_999n;
 const MIN_X = 1000n, SLACK = 72n; // ROUTER_SLACK_SATS: the router's rounding slack and the dust line
-const REAL = SLACK + 1n; // the smallest position above the dust line
+const REAL = 10_000n; // MIN_TOP_UP_SATS, the smallest top-up
+const LEFT_A = 40n; // what the #7A taker leaves of the ask: under the dust line
+const DUST_A = LEFT_A + 1n; // with the griefer's sat
 const FUND_A = 100_000n, FUND_B = 100_000n, FUND_C = 10_000_000n; // C: 0.1 BTC, more than the pools hold between mid - 0.5% and the 1% floor
 const DUMP = 20_000_000n; // a whale's router sale down to mid - 0.5% before C
 const LOW_BID_STX = 10_000_000n; // a resting bid at mid - 10%: never fills at the mid
@@ -71,15 +76,15 @@ async function main() {
   console.log("=== ccd016-swap-vault-mia-v2 FIXES on the live Jing v6-5 stack: L-1 partial router-swap / u16047, #7 market dust, #8 allowance ===");
   const bookSrc = repoSource(`contracts/extensions/${BOOK}.clar`), vaultSrc = repoSource(`contracts/extensions/${VAULT}.clar`);
   assertVaultBindsLive(vaultSrc);
-  for (const needle of ["ROUTER_SLACK_SATS u72", "(+ amount (* u2 (get min-token-x mins)))", "(define-private (market-total)", "MAX_WINDOW_BLOCKS u1008"])
+  for (const needle of ["ROUTER_SLACK_SATS u72", "(+ amount (* u2 (get min-token-x mins)))", "(define-private (market-total)", "MAX_WINDOW_BLOCKS u1008", "MIN_TOP_UP_SATS u10000"])
     if (!vaultSrc.includes(needle)) throw new Error(`vault source lacks ${needle}`);
   const S = await liveSession({ deploys: [[VAULT, vaultSrc], [BOOK, bookSrc], [PROXY, PROXY_SRC]], patches: [[BASE_DAO, await patchedBaseDao(VAULT_ID, PROXY_ID)]], check });
   const { tx, ev, advance } = S;
   const lz = S.started(await freshUpdate(Number(S.tip0.block_time)));
   const UPD = lz.cv, MID = lz.mid, ASK = (MID * (BPS + 1n)) / BPS;
   console.log(`Lazer mid ${MID}; fork time ${S.tip0.block_time}; update at ${lz.at}`);
-  const TAKE_A = takeFor(ASK, FUND_A);
-  const TAKE_B = takeFor(ASK, FUND_B + 1n);
+  const TAKE_A = takeFor(ASK, FUND_A - LEFT_A);
+  const TAKE_B = takeFor(ASK, FUND_B + DUST_A);
   const ok = (v) => String(v).startsWith("(ok");
   const any = () => true;
   const status = (label, want) => ev(label, VAULT_ID, "(get-status)", want);
@@ -100,10 +105,9 @@ async function main() {
   await tx("L-2 n/a: set-window-blocks 1008 -> ok", DEPLOYER, PROXY_ID, "set-window", [uintCV(1008)], "(ok true)");
   await tx("set-window-blocks back to the 288 default", DEPLOYER, PROXY_ID, "set-window", [uintCV(288)], "(ok true)");
 
-  // ---- #7 A: the market's minimum is on the whole position, so a 1-sat place
-  // only lands while the ask still rests; with a bid on the book it goes to
-  // pending escrow, and the sell-out of the ask then leaves exactly that 1 sat
-  // on the market (wallet 0): market dust that holds the batch open ----
+  // ---- #7 A: a griefer's 1 sat is no top-up (MIN_TOP_UP_SATS) and stays home;
+  // a taker who leaves a few sats of the ask leaves no market dust either (the
+  // market sends them home), so the sold-out batch closes at once ----
   const LOW = (MID * 90n) / 100n;
   const lowBid = () => tx(`STRANGER rests a ${LOW_BID_STX / 1_000_000n} STX bid at mid - 10% (never fills at the mid)`, STRANGER, MKT_ID, "deposit-token-y", [uintCV(LOW_BID_STX), uintCV(LOW), noneCV(), wstxT, stringAsciiCV("wstx")], `(ok u${LOW_BID_STX})`);
   const settleVault = (label) => tx(label, STRANGER, MKT_ID, "settle-token-x-deposit", [P(VAULT_ID), UPD, sbtcT, stringAsciiCV("sbtc-token")], ok);
@@ -115,16 +119,16 @@ async function main() {
   await settleVault("#7A anyone settles the vault's escrow: the ask rests (no cross at mid - 10%)");
   await market(`#7A ${FUND_A} live, nothing pending`, (v) => field(v, "live") === `u${FUND_A}` && field(v, "pending") === "u0");
   await donate("#7A griefer donates 1 sat to the vault", 1n);
-  const aPlace = await tx("#7A griefer jing-place: 1 sat, accepted as a top-up (whole position >= min), escrowed", STRANGER, VAULT_ID, "jing-place", [UPD], (v) => ok(v) && v.includes("(amount u1)"));
-  await market("#7A 1 sat pending next to the live ask", (v) => field(v, "live") === `u${FUND_A}` && field(v, "pending") === "u1");
+  await tx("#7A griefer jing-place: 1 sat is under the 10,000-sat minimum of a top-up -> u16051", STRANGER, VAULT_ID, "jing-place", [UPD], "(err u16051)");
+  await market("#7A the live ask is unchanged, nothing pending", (v) => field(v, "live") === `u${FUND_A}` && field(v, "pending") === "u0");
   const aStx0 = await stxBal("#7A vault STX before the fill", VAULT_ID);
-  const aTake = await taker(`#7A taker sends ${TAKE_A} uSTX: buys exactly the ${FUND_A} live sats at mid + 1 bp (limit mid + 1 bp)`, TAKE_A);
-  await market("#7A sold out: live 0, the 1 sat still pending on the market", (v) => field(v, "live") === "u0" && field(v, "parked") === "u0" && field(v, "pending") === "u1");
-  await status("#7A wallet 0, NOT empty (market dust)", (v) => field(v, "sbtc-balance") === "u0" && field(v, "jing-escrowed") === "u1" && field(v, "empty") === "false");
+  const aTake = await taker(`#7A taker sends ${TAKE_A} uSTX: buys all but ${LEFT_A} of the ${FUND_A} live sats at mid + 1 bp (limit mid + 1 bp)`, TAKE_A);
+  await market("#7A nothing left on the market", (v) => field(v, "live") === "u0" && field(v, "parked") === "u0" && field(v, "pending") === "u0");
+  await status(`#7A the market sent the last ${LEFT_A} sats home: wallet ${DUST_A}, empty`, (v) => field(v, "sbtc-balance") === `u${DUST_A}` && field(v, "empty") === "true");
   await clock("#7A window still open", (v) => field(v, "window-open") === "true");
-  const aClose = await tx("#7A stranger close-batch: wallet + market = 1 <= 72, cancels the dust home and closes at once", STRANGER, VAULT_ID, "close-batch", [], (v) => ok(v) && v.includes("close-batch"));
+  const aClose = await tx(`#7A stranger close-batch: wallet ${DUST_A} <= 72, closes at once`, STRANGER, VAULT_ID, "close-batch", [], (v) => ok(v) && v.includes("close-batch"));
   await market("#7A market position 0 after close-batch", (v) => field(v, "live") === "u0" && field(v, "parked") === "u0" && field(v, "pending") === "u0");
-  await status("#7A wallet holds the 1 dust sat, empty", (v) => field(v, "sbtc-balance") === "u1" && field(v, "empty") === "true");
+  await status(`#7A wallet holds the ${DUST_A} dust sats, empty`, (v) => field(v, "sbtc-balance") === `u${DUST_A}` && field(v, "empty") === "true");
   await clock("#7A clock cleared although the window had not ended", (v) => field(v, "batch-start") === "none" && field(v, "window-open") === "false");
   await tx("#7A close-batch again -> u16032 (no clock)", STRANGER, VAULT_ID, "close-batch", [], "(err u16032)");
   const aStx1 = await stxBal("#7A vault STX after the fill", VAULT_ID);
@@ -132,14 +136,14 @@ async function main() {
   await tx("#7A fuel-fair-book: the sell-out STX goes to the book", STRANGER, VAULT_ID, "fuel-fair-book", [], ok);
   const bookA1 = await stxBal("#7A book STX after the flush", BOOK_ID);
 
-  // ---- #7 B: a real position (73 sats, one above the dust line) is never cancelled by close-batch ----
+  // ---- #7 B: a real position (10,000 sats, the smallest top-up) is never cancelled by close-batch ----
   await toTreasury(`#7B whale sends ${FUND_B} sats to the treasury`, FUND_B);
-  await tx("#7B fund-from-treasury: empty (1 dust) -> a new window opens", STRANGER, VAULT_ID, "fund-from-treasury", [], (v) => ok(v) && v.includes(`(amount u${FUND_B})`) && v.includes("(opened true)"));
-  await tx(`#7B jing-place: ${FUND_B + 1n} (the batch plus the dust), escrowed`, STRANGER, VAULT_ID, "jing-place", [UPD], (v) => ok(v) && v.includes(`(amount u${FUND_B + 1n})`));
+  await tx("#7B fund-from-treasury: empty (dust) -> a new window opens", STRANGER, VAULT_ID, "fund-from-treasury", [], (v) => ok(v) && v.includes(`(amount u${FUND_B})`) && v.includes("(opened true)"));
+  await tx(`#7B jing-place: ${FUND_B + DUST_A} (the batch plus the dust), escrowed`, STRANGER, VAULT_ID, "jing-place", [UPD], (v) => ok(v) && v.includes(`(amount u${FUND_B + DUST_A})`));
   await settleVault("#7B settle the escrow: the ask rests");
   await donate(`#7B ${REAL} sats donated`, REAL);
   await tx(`#7B jing-place: ${REAL} sats escrowed`, STRANGER, VAULT_ID, "jing-place", [UPD], (v) => ok(v) && v.includes(`(amount u${REAL})`));
-  await taker(`#7B taker sends ${TAKE_B} uSTX: buys exactly the ${FUND_B + 1n} live sats`, TAKE_B);
+  await taker(`#7B taker sends ${TAKE_B} uSTX: buys exactly the ${FUND_B + DUST_A} live sats`, TAKE_B);
   await market(`#7B sold out, ${REAL} sats pending`, (v) => field(v, "live") === "u0" && field(v, "pending") === `u${REAL}`);
   await tx(`#7B close-batch: wallet 0 + market ${REAL} > 72 -> u16043, nothing cancelled`, STRANGER, VAULT_ID, "close-batch", [], "(err u16043)");
   await market(`#7B the ${REAL}-sat escrow is untouched`, (v) => field(v, "pending") === `u${REAL}`);
@@ -199,13 +203,11 @@ async function main() {
 
   // #7 A: exact balances and events
   const fillSbtc = sbtcMoves(eventsOf(aTake));
-  check(`#7A the taker received ${FUND_A} sats less the 10 bps fee from the market`, sum(fillSbtc.filter(m => m.to === STX_WHALE)), (d) => d === FUND_A - FUND_A / 1000n);
+  check(`#7A the taker received ${FUND_A - LEFT_A} sats less the 10 bps fee from the market`, sum(fillSbtc.filter(m => m.to === STX_WHALE)), (d) => d === FUND_A - LEFT_A - (FUND_A - LEFT_A) / 1000n);
   const closeEv = eventsOf(aClose), closeSbtc = sbtcMoves(closeEv);
-  check("#7A close-batch moved exactly 1 sat market -> vault and nothing else", JSON.stringify(closeSbtc.map(m => ({ ...m, amount: String(m.amount) }))), () => closeSbtc.length === 1 && closeSbtc[0].from === MKT_ID && closeSbtc[0].to === VAULT_ID && closeSbtc[0].amount === 1n);
+  check("#7A close-batch moved no sBTC", closeSbtc.length, (n) => n === 0);
   const closePrints = printsOf(closeEv, VAULT_ID);
-  check("#7A close-batch printed jing-reclaim (amount u1) then close-batch", closePrints.join(" | "), () => closePrints.length === 2 && closePrints[0].includes('"jing-reclaim"') && closePrints[0].includes("(amount u1)") && closePrints[1].includes('"close-batch"'));
-  const corePrints = printsOf(closeEv, CORE_ID);
-  check("#7A core logged the pending refund (reason cancel, 1 sat)", corePrints.join(" | ").slice(0, 400), () => corePrints.some(p => p.includes("cancel") && p.includes("u1")));
+  check("#7A close-batch printed only close-batch", closePrints.join(" | "), () => closePrints.length === 1 && closePrints[0].includes('"close-batch"'));
   check("#7A close-batch moved no STX", stxMoves(closeEv).length, (n) => n === 0);
   const aProceeds = bare(aStx1.raw) - bare(aStx0.raw);
   check("#7A the vault's STX = the fill proceeds (> 0)", aProceeds, (d) => d > 0n);
