@@ -12,9 +12,9 @@ The CCIP text is updated in [citycoins/governance#57](https://github.com/citycoi
 
 | Deploy order | Source | SHA-256 | Purpose |
 | --- | --- | --- | --- |
-| 1. Developer pay | `contracts/extensions/ccd015-dev-pay-mia.clar` | `43285f0de1809ee443a94c0d64f367b67bb4ff44b3e07f457ec4f433e5164fec` | Receives the first 20M MIA the book buys; from Bitcoin block 1,006,600 pays them half to each developer. No admin (each developer can move their own payout address: propose, then confirm), not a DAO extension |
-| 2. Vault | `contracts/extensions/ccd016-swap-vault-mia-v2.clar` | `5d380a6a3cbdb73b99ef2ef79ff78887e988a63748ed4253d430e427cd38f386` | Converts treasury sBTC through Jing and forwards STX only to the book. Deployed before the book: the book's `clear` calls its `fuel-fair-book` |
-| 3. Book | `contracts/extensions/ccd015-redemption-book-mia-stx.clar` | `63d8518e85e63a1b3c9339f1d139d6934c01ce10f00c6e06188caa5e0cb37a6a` | Buys MIA from 50 price pools at or below par in a weekly uniform-price auction; sends the first 20M MIA to the developer-pay contract and burns the rest |
+| 1. Developer pay | `contracts/extensions/ccd015-dev-pay-mia.clar` | `04b3dd3733f798ffb6542d36fe214735a7c51665ecd2440ad3c43e92c5cf5fc2` | Receives the first 20M MIA the book buys; from Bitcoin block 1,006,600 pays them half to each developer. No admin (each developer can move their own payout address: propose, then confirm), not a DAO extension |
+| 2. Vault | `contracts/extensions/ccd016-swap-vault-mia-v2.clar` | `ebb88f4e2d65d57b3ff7d26ed219426a1908c098950713c42014d1c658d4050c` | Converts treasury sBTC through Jing and forwards STX only to the book. Deployed before the book: the book's `clear` calls its `fuel-fair-book` |
+| 3. Book | `contracts/extensions/ccd015-redemption-book-mia-stx.clar` | `1ed608076ed17a8830e1b498451b13521fef487590e41e665b480badfcaea094` | Buys MIA from 50 price pools at or below par in a weekly uniform-price auction; sends the first 20M MIA to the developer-pay contract and burns the rest |
 | 4. Proposal | `contracts/proposals/ccip028-activate-mia-fair-redemption.clar` | `c18713895a5a14ca12e34c3c058ed6015fff09583b832dbdcf102143dc85f72e` | Activates the book and vault through the existing DAO |
 
 All four deploy as **Clarity 7**. Epoch 4.1 activates at Bitcoin block 979,500 and from then on
@@ -251,10 +251,10 @@ Source hashes are emitted into `tests/.build/activation/source-hashes.json`.
 
 ## Mainnet-fork activation rehearsal
 
-[stxer run: a8e3512c09dd9002d2a031cd3b68d46d](https://stxer.xyz/simulations/mainnet/a8e3512c09dd9002d2a031cd3b68d46d): **80/80 checks passed**
+[stxer run: 11247ffe7af1147e9d2d22c2e4ace3c9](https://stxer.xyz/simulations/mainnet/11247ffe7af1147e9d2d22c2e4ace3c9): **80/80 checks passed**
 (2026-12-31, `DEPLOYER=SP28C2FPGX6QXP828163SCNH67965APA2GATSHM1A node simulations/stxer-ccip028-activation.mjs`, stxer 0.13), on the pinned sources and in Epoch 4.1.
-Parent Stacks block **9870797**, hash
-`0x8f72340d508a89423578bf21485e75ad4a7d9fb8f038c9c3f68a1a1814976d94`; the result artifact
+Parent Stacks block **9870822**, hash
+`0x0befb4152809a08823dc9541ea828f04b4a1b548a38e8ef936508acedb286999`; the result artifact
 ([result.json](simulations/results/ccip028-activation/result.json)) records the full block metadata,
 source hashes, signed Pyth updates and transaction receipts.
 
@@ -281,11 +281,11 @@ privileged state was injected through Eval. Eval steps only read state.
 | Leeway / Pyth fee budget | 1,000 bps / 0 micro-STX |
 | Placement and settlement | 100,000 sats rested on the live Jing market |
 | Window expiry | 289 synthetic Bitcoin blocks, with the configured 288-block window unchanged |
-| Reclaim and router swap | 100,000 sats reclaimed; router v6-1 sold all of it inside the floor for 271.273885 STX |
-| Book funding | All 271.273885 STX forwarded to the book |
+| Reclaim and router swap | 100,000 sats reclaimed; router v6-1 sold all of it inside the floor for 272.864896 STX |
+| Book funding | All 272.864896 STX forwarded to the book |
 | First epoch | Closes 1,008 Bitcoin blocks after activation; `clear` before that is refused (`u15032`); withdrawals are refused in the freeze (`u15031`) |
 | Clear | Pool 49 (51% of par) cleared: all 100,000 MIA for 104.166 STX. They are the book's first MIA, so they went to the developer-pay contract and none was burned; its `pay-devs` is refused before Bitcoin block 1,006,600 (`u15016`) |
-| Claim | A stranger's `claim-for` paid the seller exactly 104.166 STX; the other 167.107885 STX stay in the book for the next epoch |
+| Claim | A stranger's `claim-for` paid the seller exactly 104.166 STX; the other 168.698896 STX stay in the book for the next epoch |
 
 The rewards treasury was empty at the pinned block, so an existing sBTC holder
 transferred 100,000 sats into it **on the fork**. An existing MIA holder deposited

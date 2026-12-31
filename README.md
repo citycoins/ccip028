@@ -57,11 +57,11 @@ The [launch list](README-ccip028-activation.md#before-the-launch) has the detail
 
 Checked so far:
 
-- `npm test`: the local suites on the pinned sources (vault `5d380a6a…`, book `63d8518e…`,
-  developer pay `43285f0d…`, proposal `c1871389…`), compiled as Clarity 7 in Epoch 4.1: from Bitcoin block 979,500
+- `npm test`: the local suites on the pinned sources (vault `ebb88f4e…`, book `1ed60807…`,
+  developer pay `04b3dd37…`, proposal `c1871389…`), compiled as Clarity 7 in Epoch 4.1: from Bitcoin block 979,500
   mainnet deploys every new contract as Clarity 7. The sources needed no change for it.
 - `clarinet check` (Clarinet 4.3.0 or later): the four contracts compile as Clarity 7 against the live mainnet contracts.
-- `npm run sim` (2026-12-31): 23 mainnet-fork runs, 1,842/1,843 checks (22 runs pass; the Zest leg fails
+- `npm run sim` (2026-12-31): 23 mainnet-fork runs, 1,843/1,844 checks (22 runs pass; the Zest leg fails
   on live pool liquidity, not on the sources) against the live Jing market v6-5
   and router v6-1, with expression and branch coverage from their traces (vault: every
   function-body line). [simulations/README-ccip028-simulations.md](simulations/README-ccip028-simulations.md)

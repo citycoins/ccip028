@@ -137,7 +137,7 @@
 ;; fund-from-treasury sets it. An exit that empties the vault or close-batch clears it.
 (define-data-var batch-start (optional uint) none)
 
-;; --- access ----------------------------------------------------------------
+;; ACCESS
 
 (define-read-only (is-dao-or-extension)
   (ok (asserts!
@@ -158,7 +158,7 @@
   (ok true)
 )
 
-;; --- DAO configuration -----------------------------------------------------
+;; DAO
 
 (define-public (set-no-pyth-slippage-bps (bps uint))
   (begin
@@ -337,7 +337,7 @@
   )
 )
 
-;; --- funding (the pipe from the rewards treasury) ---------------------------
+;; FUNDING
 
 ;; Pull in the rewards treasury's whole sBTC balance. Anyone. The vault must be an
 ;; extension and the treasury must allow sBTC (both set by the activation proposal).
@@ -391,7 +391,7 @@
   )
 )
 
-;; --- exits (destinations hard-wired) ---------------------------------------
+;; EXITS
 
 ;; Send the vault's STX to the book, except pyth-fee-budget uSTX for the oracle fee.
 ;; Anyone.
@@ -421,7 +421,7 @@
   )
 )
 
-;; --- patience phase: Jing maker-first (window open) -------------------------
+;; WINDOW OPEN
 
 ;; Rest the whole sBTC balance on the Jing market at mid + spread, off while the mid is
 ;; under the current mid * (1 - leeway). Anyone. While bids rest, the market holds it as
@@ -515,7 +515,7 @@
   )
 )
 
-;; --- liquidation phase: reclaim + any venue at the floor (window elapsed) ----
+;; WINDOW ELAPSED
 
 ;; Bring all sBTC on the market home. Anyone once the window elapsed; the DAO any time
 ;; with `dao-reclaim`.
@@ -734,7 +734,7 @@
   )
 )
 
-;; READ ONLY FUNCTIONS
+;; READ ONLY
 
 (define-read-only (get-config)
   {
@@ -910,7 +910,7 @@
   )
 )
 
-;; PRIVATE FUNCTIONS
+;; PRIVATE
 
 ;; what the vault has on the market: resting, parked and pending
 (define-private (market-total)
