@@ -168,7 +168,7 @@ async function main() {
   check('advanced 289 Bitcoin blocks', report.elapsedTip.burn_height - report.initialTip.burn_height, 289);
   await read('maker window elapsed', VAULT, '(window-elapsed)', 'true');
   const u2 = await update('liquidation');
-  await call('permissionless jing-reclaim', CALLER, VAULT, 'jing-reclaim', [Cl.some(u2.cv)]);
+  await call('permissionless jing-reclaim', CALLER, VAULT, 'jing-reclaim');
   await call('permissionless router-swap', CALLER, VAULT, 'router-swap', [u2.cv]);
   const proceeds = uint(await read('vault STX proceeds', VAULT, `(stx-get-balance '${VAULT})`));
   check('the router sale raised STX', proceeds > 0n, true);

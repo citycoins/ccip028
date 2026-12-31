@@ -194,8 +194,10 @@ async function main() {
   hex = await fresh();
   const bad = Cl.bufferFromHex(truncate(hex));
   await refused('L501', 'jing-place with a tampered update', (l, c) => call(l, STRANGER, VAULT, 'jing-place', [bad], c), '(err u2101)');
-  await refused('L534', 'jing-refloor with a tampered update', (l, c) => call(l, STRANGER, VAULT, 'jing-refloor', [bad], c), '(err u2101)');
-  // router-swap-split checks the caller before it reads the update (guards first)
+  await refused('L534', 'DAO jing-refloor with a tampered update', (l, c) => governFresh(`(try! (contract-call? '${VAULT} jing-refloor 0x${truncate(hex)}))`, c), '(err u2101)');
+  // the DAO's functions check the caller before they read the update (guards first)
+  await refused('L534', 'jing-refloor by a stranger with a tampered update', (l, c) => call(l, STRANGER, VAULT, 'jing-refloor', [bad], c), '(err u16000)');
+  await refused('L573', 'jing-take by a stranger with a tampered update', (l, c) => call(l, STRANGER, VAULT, 'jing-take', [u(1000), bad], c), '(err u16000)');
   await refused('L682', 'router-swap-split by a stranger with a tampered update', (l, c) => call(l, STRANGER, VAULT, 'router-swap-split', [u(100500), u(100500), u(0), Cl.list([]), u(0), u(0), u(0), bad, Cl.none()], c), '(err u16000)');
   await refused('L541', 'DAO jing-refloor with nothing resting', (l, c) => governFresh(`(try! (contract-call? '${VAULT} jing-refloor 0x${hex}))`, c), '(err u16034)');
   await refused('L694', 'DAO router-swap-split while the window is open', (l, c) => governFresh(`(try! (contract-call? '${VAULT} router-swap-split u1000 u1000 u0 (list) u0 u0 u0 0x${hex} none))`, c), '(err u16031)');

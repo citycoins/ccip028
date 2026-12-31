@@ -1,5 +1,5 @@
 ;; Title: CCD015 - MiamiCoin Redemption Book, STX-denominated (MIA)
-;; Version: 3.0.0 (pool book, prototype)
+;; Version: 3.0.0
 ;; Summary: Once per epoch, STX from the ccd016 vault buys MIA at or below par, in
 ;; one batch at one price. The first 20M MIA go to the developer-pay contract, the
 ;; rest is burned. Spec: SPEC-ccd015-pool-book.md.
@@ -173,9 +173,9 @@
   }
 )
 
-;; PUBLIC FUNCTIONS
+;; --- access ----------------------------------------------------------------
 
-(define-public (is-dao-or-extension)
+(define-read-only (is-dao-or-extension)
   (ok (asserts!
     (or
       (is-eq tx-sender 'SP8A9HZ3PKST0S42VM9523Z9NV42SZ026V4K39WH.base-dao)
@@ -367,7 +367,7 @@
         (from (default-to u0 (get from held)))
         (mia (get mia held))
       )
-      (asserts! (is-some (get from held)) ERR_NO_POSITION)
+      ;; no position, or nothing unsold in it
       (asserts! (> mia u0) ERR_NO_POSITION)
       (asserts! (not (is-eq pool from)) ERR_SAME_POOL)
       (asserts! (or (not (is-frozen)) (> pool from)) ERR_FROZEN)

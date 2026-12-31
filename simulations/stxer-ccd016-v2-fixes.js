@@ -33,6 +33,7 @@ import {
   liveSession, freshUpdate, patchedBaseDao, repoSource, sha, assertVaultBindsLive, makeCheck, writeResult, diaPush, num, bare, field,
   DEP, MKT_ID, ROUTER_ID, SBTC, WSTX, P, STX_WHALE, SBTC_WHALE, STRANGER, DIA, DIA_UPDATER, REWARDS_TREASURY, DAO, BASE_DAO,
 } from "./_vault-live-v6-5.mjs";
+import { buyAsksAhead } from "./_asks-ahead.mjs";
 const DEPLOYER = DEP;
 const BOOK = "ccd015-redemption-book-mia-stx", VAULT = "ccd016-swap-vault-mia-v2", PROXY = "sim-dao-proxy";
 const CORE_ID = `${DEPLOYER}.jing-core-v6`, BOOK_ID = `${DEPLOYER}.${BOOK}`, VAULT_ID = `${DEPLOYER}.${VAULT}`, PROXY_ID = `${DEPLOYER}.${PROXY}`;
@@ -42,7 +43,7 @@ const MIN_X = 1000n, SLACK = 72n; // ROUTER_SLACK_SATS: the router's rounding sl
 const REAL = 10_000n; // MIN_TOP_UP_SATS, the smallest top-up
 const LEFT_A = 40n; // what the #7A taker leaves of the ask: under the dust line
 const DUST_A = LEFT_A + 1n; // with the griefer's sat
-const FUND_A = 100_000n, FUND_B = 100_000n, FUND_C = 10_000_000n; // C: 0.1 BTC, more than the pools hold between mid - 0.5% and the 1% floor
+const FUND_A = 100_000n, FUND_B = 100_000n, FUND_C = 50_000_000n; // C: 0.5 BTC, more than the pools hold between mid - 0.5% and the 1% floor
 const DUMP = 20_000_000n; // a whale's router sale down to mid - 0.5% before C
 const LOW_BID_STX = 10_000_000n; // a resting bid at mid - 10%: never fills at the mid
 const BID_STX = 300_000_000n; // the book bid that lets the next router-swap sell more
@@ -111,6 +112,10 @@ async function main() {
   const LOW = (MID * 90n) / 100n;
   const lowBid = () => tx(`STRANGER rests a ${LOW_BID_STX / 1_000_000n} STX bid at mid - 10% (never fills at the mid)`, STRANGER, MKT_ID, "deposit-token-y", [uintCV(LOW_BID_STX), uintCV(LOW), noneCV(), wstxT, stringAsciiCV("wstx")], `(ok u${LOW_BID_STX})`);
   const settleVault = (label) => tx(label, STRANGER, MKT_ID, "settle-token-x-deposit", [P(VAULT_ID), UPD, sbtcT, stringAsciiCV("sbtc-token")], ok);
+  await buyAsksAhead({
+    price: ASK, mid: MID, read: async (code) => (await ev("live asks", MKT_ID, code, () => true)).raw,
+    swap: (ustx, sats) => tx(`a taker buys the ${sats} sats of other asks at mid + 1 bp or less, so the vault's is the best ask`, STX_WHALE, MKT_ID, "swap", [uintCV(ustx), uintCV(ASK), UPD, sbtcT, stringAsciiCV("sbtc-token"), wstxT, stringAsciiCV("wstx"), falseCV()], ok),
+  });
   await lowBid();
   await S.settleYIfPending("low bid", STRANGER, UPD);
   await toTreasury(`#7A whale sends ${FUND_A} sats to the treasury`, FUND_A);
@@ -149,7 +154,7 @@ async function main() {
   await market(`#7B the ${REAL}-sat escrow is untouched`, (v) => field(v, "pending") === `u${REAL}`);
   await tx("#7B proxy set-window-blocks 1", DEPLOYER, PROXY_ID, "set-window", [uintCV(1)], "(ok true)");
   await advance(2);
-  await tx(`#7B jing-reclaim after the window: the ${REAL} sats come home`, STRANGER, VAULT_ID, "jing-reclaim", [noneCV()], (v) => ok(v) && v.includes(`(amount u${REAL})`));
+  await tx(`#7B jing-reclaim after the window: the ${REAL} sats come home`, STRANGER, VAULT_ID, "jing-reclaim", [], (v) => ok(v) && v.includes(`(amount u${REAL})`));
   await status(`#7B wallet ${REAL}, not empty`, (v) => field(v, "sbtc-balance") === `u${REAL}` && field(v, "empty") === "false");
   await tx("#7B fuel-fair-book", STRANGER, VAULT_ID, "fuel-fair-book", [], ok);
   await tx("STRANGER cancels the low bid (clean book for the router cases)", STRANGER, MKT_ID, "cancel-token-y-deposit", [wstxT, stringAsciiCV("wstx")], ok);
@@ -185,7 +190,14 @@ async function main() {
   const cStx1 = await stxBal("L-1 vault STX after the partial sale", VAULT_ID);
   await tx("L-1 router-swap again in the same burn block -> u16044", STRANGER, VAULT_ID, "router-swap", [UPD], "(err u16044)");
   await advance(1);
-  const p2 = await tx("L-1 next burn block, book empty: the pools are at the floor (observed; u16047 when <= 72 sats fit)", STRANGER, VAULT_ID, "router-swap", [UPD], any);
+  // one sale can leave the pools room for a smaller one: sell until the vault refuses
+  let p2, beforeP2;
+  for (let n = 1; n <= 8; n++) {
+    beforeP2 = await status(`L-1 status before call ${n} after the partial sale`, any);
+    p2 = await tx(`L-1 next burn block, book empty: call ${n} (observed; u16047 when <= 72 sats fit)`, STRANGER, VAULT_ID, "router-swap", [UPD], any);
+    if (!ok(p2.raw)) break;
+    await advance(1);
+  }
   const c2 = await status("L-1 status after the exhausted call", any);
   const LIMIT = (MID * (BPS - 100n)) / BPS;
   const probe = await tx("L-1 probe: an sBTC holder routes 1000 sats at the vault's floor, min-out 0 (same pool state)", SBTC_WHALE, ROUTER_ID, "smart-swap-sbtc-for-stx", [uintCV(1000), uintCV(LIMIT), someCV(UPD), uintCV(MID), uintCV(0)], any);
@@ -230,7 +242,7 @@ async function main() {
   // the exhausted call
   const pSold = 1000n - num(probe.raw, "unsold"), pOut = num(probe.raw, "out");
   check("L-1 probe routed inside the floor (out >= floor-out(sold - 72))", `sold ${pSold}, out ${pOut}`, () => ok(probe.raw) && pOut >= ((pSold > SLACK ? pSold - SLACK : 0n) * LIMIT) / PPDF);
-  check("L-1 exhausted pools: the next call is u16047 exactly when 72 sats or less fit (probe), and moves nothing", `${p2.raw} / probe sold ${pSold}`, () => p2.raw === "(err u16047)" && pSold <= SLACK && field(c2.raw, "sbtc-balance") === field(c1.raw, "sbtc-balance"));
+  check("L-1 exhausted pools: the next call is u16047 exactly when 72 sats or less fit (probe), and moves nothing", `${p2.raw} / probe sold ${pSold}`, () => p2.raw === "(err u16047)" && pSold <= SLACK && field(c2.raw, "sbtc-balance") === field(beforeP2.raw, "sbtc-balance"));
   // the next call sells more through the book
   const amount3 = num(p3.raw, "amount"), unsold3 = num(p3.raw, "unsold"), out3 = num(p3.raw, "out"), limit3 = num(p3.raw, "limit-price"), sold3 = amount3 - unsold3;
   check("L-1 next call: sells the whole wallet as amount", amount3, (a) => a === bare(field(c2.raw, "sbtc-balance")));

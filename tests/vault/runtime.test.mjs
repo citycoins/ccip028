@@ -31,9 +31,10 @@ const resetWorld=()=>{for(const f of ['set-stale','set-failed','set-zero-stx'])o
 const drain=()=>{if(ft(p(V))>0n)ok(gov('dao-recall-sbtc'));if(stx(p(V))>0n)ok(vault('fuel-fair-book'));};
 const flushTreasury=()=>{if(ft(p('mock-treasury'))>0n){ok(vault('fund-from-treasury'));ok(vault('router-swap',[update]));}};
 // Original DAO gate retained: strangers fail, the precise extension principal succeeds.
-err(vault('is-dao-or-extension'),16000);
+const auth=who=>sim.callReadOnlyFn(V,'is-dao-or-extension',[],who);
+err(auth(alice),16000);
 ok(call('mock-base-dao','set-extension',[Cl.principal(admin),Cl.bool(true)],admin));
-eq(ok(gov('is-dao-or-extension')).type,'true');
+eq(ok(auth(admin)).type,'true');
 ok(vault('callback',[Cl.principal(alice),update]));
 for(const [f,max,value,positive] of [['set-window-blocks',1008,288,false],['set-leeway-bps',1000,500,false],['set-slippage-bps',1000,100,false],['set-dia-band-bps',5000,1000,false],['set-max-chunk-sats',100000000,1000000,true],['set-router-cooldown',144,1,false],['set-no-pyth-slippage-bps',5000,1000,false],['set-pyth-fee-budget',10000000,0,false],['set-maker-spread-bps',50,1,false]]){
  err(vault(f,[u(value)]),16000);err(gov(f,[u(max+1)]),16033);
@@ -42,7 +43,7 @@ for(const [f,max,value,positive] of [['set-window-blocks',1008,288,false],['set-
 }
 eq(clock()['window-open'].type,'false');eq(clock()['window-elapsed'].type,'false');eq(clock()['window-ends'].type,'none');
 err(vault('close-batch'),16032);err(vault('fund-from-treasury'),16010);err(vault('fuel-fair-book'),16006);err(gov('dao-recall-sbtc'),16006);
-err(vault('jing-place',[update]),16030);err(vault('jing-reclaim',[Cl.some(update)]),16031);err(gov('jing-take',[u(1),update]),16031);
+err(vault('jing-place',[update]),16030);err(vault('jing-reclaim'),16031);err(gov('jing-take',[u(1),update]),16031);
 err(vault('jing-refloor',[update]),16000);err(gov('jing-refloor',[update]),16034);err(vault('jing-take',[u(1),update]),16000);
 err(vault('router-swap-split',[u(1),u(0),u(0),zl,u(1),u(0),u(0),update,Cl.none()]),16000);
 err(vault('router-swap-split-dia',[u(1),u(0),zl,u(1),u(0),u(0),Cl.none()]),16000);
@@ -56,7 +57,7 @@ eq(clock()['window-open'].type,'true');eq(clock()['window-ends'].type,'some');co
 fund(1000);eq(clock()['batch-start'].value.value,initialStart);
 err(vault('close-batch'),16043);err(vault('router-swap',[update]),16031);err(gov('router-swap-split',[u(1),u(0),u(0),zl,u(1),u(0),u(0),update,Cl.none()]),16031);err(gov('router-swap-split-dia',[u(1),u(0),zl,u(1),u(0),u(0),Cl.none()]),16031);
 ok(vault('jing-place',[update]));err(vault('jing-place',[update]),16006);
-err(vault('jing-reclaim',[Cl.some(update)]),16031);ok(gov('jing-refloor',[update]));
+err(vault('jing-reclaim'),16031);ok(gov('jing-refloor',[update]));
 const order=read('v6-market','get-token-x-order',[cp(V)]).value;eq(order['spread-bps'].value.value,1n);
 // The ask rests at mid + maker-spread-bps (default 1 bp, never spread 0); refloor applies the current value.
 const spread=()=>read('v6-market','get-token-x-order',[cp(V)]).value['spread-bps'].value.value;
@@ -64,7 +65,7 @@ ok(gov('set-maker-spread-bps',[u(7)]));ok(gov('jing-refloor',[update]));eq(sprea
 ok(gov('set-maker-spread-bps',[u(1)]));ok(gov('jing-refloor',[update]));eq(spread(),1n);
 // DAO can change the window during a batch: zero immediately elapses it.
 ok(gov('set-window-blocks',[u(0)]));eq(clock()['window-elapsed'].type,'true');ok(gov('jing-refloor',[update]));
-ok(vault('jing-reclaim',[Cl.some(update)]));ok(vault('jing-reclaim',[Cl.some(update)]));ok(gov('dao-reclaim',[Cl.none()]));
+ok(vault('jing-reclaim'));ok(vault('jing-reclaim'));ok(gov('dao-reclaim'));
 err(gov('router-swap-split',[u(2),u(0),u(0),zl,u(1),u(0),u(0),update,Cl.none()]),16040);
 err(gov('router-swap-split',[u(1),u(0),u(0),zl,u(0),u(MAXU),u(0),update,Cl.none()]),16040);
 // legs whose sum passes the largest uint abort the split and change nothing
@@ -111,9 +112,9 @@ ok(call('mock-dia','set-failed',[Cl.bool(true)]));ok(call('mock-native','set-fai
 ok(gov('router-swap-split-dia',[u(before),u(0),zl,u(before),u(0),u(0),Cl.none()]));eq(read(V,'is-empty').type,'true');eq(clock()['batch-start'].type,'none');
 const bookBefore=stx(p(B)),proceeds=stx(p(V));ok(vault('fuel-fair-book'));eq(stx(p(B)),bookBefore+proceeds);eq(stx(p(V)),0n);
 // DAO recall / reclaim in the patience phase, parked funds and a remaining live STX balance.
-ok(gov('set-window-blocks',[u(288)]));fund(10000);ok(vault('jing-place',[update]));ok(gov('dao-reclaim',[Cl.none()]));err(vault('dao-reclaim',[Cl.none()]),16000);
+ok(gov('set-window-blocks',[u(288)]));fund(10000);ok(vault('jing-place',[update]));ok(gov('dao-reclaim'));err(vault('dao-reclaim'),16000);
 err(vault('dao-recall-sbtc'),16000);ok(sim.transferSTX(1000000n,p(V),admin));ok(gov('dao-recall-sbtc'));eq(clock()['batch-start'].type,'none');ok(vault('fuel-fair-book'));
-fund(10000);const parkedAmount=ft(p(V));ok(vault('jing-place',[update]));ok(call('v6-market','test-park',[cp(V)]));eq(read(V,'get-status').value['jing-parked'].value,parkedAmount);ok(gov('dao-reclaim',[Cl.none()]));drain();
+fund(10000);const parkedAmount=ft(p(V));ok(vault('jing-place',[update]));ok(call('v6-market','test-park',[cp(V)]));eq(read(V,'get-status').value['jing-parked'].value,parkedAmount);ok(gov('dao-reclaim'));drain();
 // Maker sells out the batch externally: the public close-batch clears the leftover clock.
 fund(10000);ok(vault('jing-place',[update]));ok(call('v6-market','set-min-token-y-deposit',[u(1000000)],admin));ok(call('mock-ft','mint',[u(1000000),Cl.principal(alice)]));ok(call('v6-market','deposit-token-x',[u(1000000),u(32320000000000),Cl.none(),cp('mock-ft'),Cl.stringAscii('mock-ft')],alice));ok(call('v6-market','swap',[u(100000000),u(999999999999999n),update,cp('mock-ft'),Cl.stringAscii('mock-ft'),cp('mock-ft'),Cl.stringAscii('mock-ft'),Cl.bool(false)],bob));
 eq(read(V,'is-empty').type,'true');ok(vault('close-batch'));drain();
@@ -132,7 +133,7 @@ ok(vault('close-batch'));eq(read(V,'is-empty').type,'true');eq(clock()['batch-st
 fund(100);ok(vault('jing-place',[update]));const dustBatchStart=clock()['batch-start'].value.value;
 sim.mineEmptyBurnBlocks(2);eq(clock()['window-elapsed'].type,'true');fund(1);
 eq(clock()['batch-start'].value.value,dustBatchStart);eq(clock()['window-elapsed'].type,'true');
-ok(gov('dao-reclaim',[Cl.none()]));ok(gov('dao-recall-sbtc'));eq(clock()['batch-start'].type,'none');
+ok(gov('dao-reclaim'));ok(gov('dao-recall-sbtc'));eq(clock()['batch-start'].type,'none');
 // When the vault is above max-chunk, jing-take honors the requested slice.
 ok(gov('set-max-chunk-sats',[u(1000000)]));ok(gov('set-window-blocks',[u(0)]));flushTreasury();fund(1000001);
 ok(call('v6-market','deposit-token-y',[u(500000000),u(32000000000000),Cl.none(),update,cp('mock-ft'),Cl.stringAscii('mock-ft')],bob));

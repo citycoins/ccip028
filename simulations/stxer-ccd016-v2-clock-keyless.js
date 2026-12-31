@@ -45,7 +45,7 @@ const PROXY_SRC = `
 (define-public (allow-sbtc) (contract-call? '${REWARDS_TREASURY} set-allowed '${SBTC} true))
 (define-public (set-window (blocks uint)) (contract-call? '${VAULT_ID} set-window-blocks blocks))
 (define-public (recall) (contract-call? '${VAULT_ID} dao-recall-sbtc))
-(define-public (reclaim) (contract-call? '${VAULT_ID} dao-reclaim none))
+(define-public (reclaim) (contract-call? '${VAULT_ID} dao-reclaim))
 (define-public (drain (amount uint)) (contract-call? '${REWARDS_TREASURY} withdraw-ft '${SBTC} amount tx-sender))
 (define-public (set-band (bps uint)) (contract-call? '${VAULT_ID} set-dia-band-bps bps))
 (use-trait proposal-trait '${DAO}.proposal-trait.proposal-trait)
@@ -100,7 +100,7 @@ async function main() {
   await tx("S1 a top-up while open: 100 sats to the treasury", SBTC_WHALE, SBTC, "transfer", [uintCV(100), standardPrincipalCV(SBTC_WHALE), P(REWARDS_TREASURY), noneCV()], "(ok true)");
   await tx("S1 fund-from-treasury while open -> joins, opens nothing", STRANGER, VAULT_ID, "fund-from-treasury", [], (v) => ok(v) && v.includes("(amount u100)") && v.includes("(opened false)"));
   const c1b = await ev("S1 clock unchanged by the top-up", VAULT_ID, "(get-clock)", (v) => field(v, "window-open") === "true");
-  await tx("S1 reclaim while open -> u16031", STRANGER, VAULT_ID, "jing-reclaim", [noneCV()], "(err u16031)");
+  await tx("S1 reclaim while open -> u16031", STRANGER, VAULT_ID, "jing-reclaim", [], "(err u16031)");
 
   // ---- S2 the window elapses: proposal shortens it, the chain moves on ----
   await tx("S2 proxy set-window-blocks 1", DEPLOYER, PROXY_ID, "set-window", [uintCV(1)], "(ok true)");
@@ -115,7 +115,7 @@ async function main() {
   await ev("S3 still elapsed: the sat joined the liquidation phase", VAULT_ID, "(window-elapsed)", "true");
   await status("S3 1,000,101 home", (v) => field(v, "sbtc-balance") === `u${FUND + 101n}`);
   await tx("S3 close-batch while not empty -> u16043", STRANGER, VAULT_ID, "close-batch", [], "(err u16043)");
-  await tx("S3 jing-reclaim with nothing on the book -> amount zero", STRANGER, VAULT_ID, "jing-reclaim", [noneCV()], (v) => String(v).startsWith("(ok") && String(v).includes("(amount u0)"));
+  await tx("S3 jing-reclaim with nothing on the book -> amount zero", STRANGER, VAULT_ID, "jing-reclaim", [], (v) => String(v).startsWith("(ok") && String(v).includes("(amount u0)"));
 
   // ---- S4 recall empties the vault and clears the clock ----
   const trBefore = await ev("S4 treasury sats before recall", VAULT_ID, sbtcBal(REWARDS_TREASURY), () => true);
@@ -136,7 +136,7 @@ async function main() {
   // ---- S6 a plain transfer into an EMPTY vault: no clock of its own, it joins the next funding ----
   await tx("S6 whale sends 1000 sats straight to the empty vault", SBTC_WHALE, SBTC, "transfer", [uintCV(1000), standardPrincipalCV(SBTC_WHALE), P(VAULT_ID), noneCV()], "(ok true)");
   await ev("S6 no clock: neither open nor elapsed", VAULT_ID, "(get-clock)", (v) => field(v, "batch-start") === "none" && field(v, "window-open") === "false" && field(v, "window-elapsed") === "false");
-  await tx("S6 reclaim with no clock -> u16031", STRANGER, VAULT_ID, "jing-reclaim", [noneCV()], "(err u16031)");
+  await tx("S6 reclaim with no clock -> u16031", STRANGER, VAULT_ID, "jing-reclaim", [], "(err u16031)");
   await tx("S6 close-batch while not empty -> u16043", STRANGER, VAULT_ID, "close-batch", [], "(err u16043)");
   await tx("S6 200 sats land in the treasury", SBTC_WHALE, SBTC, "transfer", [uintCV(200), standardPrincipalCV(SBTC_WHALE), P(REWARDS_TREASURY), noneCV()], "(ok true)");
   await tx("S6 fund-from-treasury: vault not empty but no clock -> opens (the stray sats join)", STRANGER, VAULT_ID, "fund-from-treasury", [], (v) => ok(v) && v.includes(`(amount u${FUND + 301n})`) && v.includes("(opened true)")); // the treasury still holds S5's recalled sats
@@ -189,7 +189,7 @@ async function main() {
   await ev("S8c batch-start is the current burn height", VAULT_ID, "(is-eq (var-get batch-start) (some burn-block-height))", "true");
   await ev("S8c window open again", VAULT_ID, "(get-clock)", (v) => field(v, "window-open") === "true" && field(v, "window-elapsed") === "false");
   await tx("S8c router-swap on the new rewards -> u16031 (they rest at the mid first)", STRANGER, VAULT_ID, "router-swap", [UPD], "(err u16031)");
-  await tx("S8c jing-reclaim -> u16031", STRANGER, VAULT_ID, "jing-reclaim", [noneCV()], "(err u16031)");
+  await tx("S8c jing-reclaim -> u16031", STRANGER, VAULT_ID, "jing-reclaim", [], "(err u16031)");
   // S8d the re-arm guard still holds: an elapsed window with more than 72
   // sats is sellable, and 1 sat (< MIN_RESTART_SATS) joins it
   await advance(3);

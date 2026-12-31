@@ -1,6 +1,6 @@
 # CCD016 swap vault v2: sBTC rewards to STX, nobody holds a key
 
-`ccd016-swap-vault-mia-v2.clar` (sha256 `d885c176…`, pinned in `tests/source-hashes.json`)
+`ccd016-swap-vault-mia-v2.clar` (sha256 `5d380a6a…`, pinned in `tests/source-hashes.json`)
 holds MiamiCoin's sBTC rewards and does two things with them: sells them for STX and sends the
 STX to the ccd015 redemption book, or returns the sBTC to the rewards treasury. No other
 destination exists. A caller never chooses the price: a signed Pyth Lazer update, verified by
@@ -46,7 +46,7 @@ the Jing market, gives the mid, and the vault refuses to act unless DIA agrees w
 | Caller | Functions |
 | --- | --- |
 | Anyone | `fund-from-treasury`, `jing-place`, `jing-reclaim`, `router-swap`, `fuel-fair-book`, `close-batch`, read-onlys |
-| DAO (base-dao or an enabled extension, i.e. a proposal) | `jing-refloor`, `jing-take`, `router-swap-split` (manual split incl. Zest ticks), `router-swap-split-dia` (no-Pyth emergency, DIA or native price), `dao-reclaim`, `dao-recall-sbtc`, `sweep` (retire the vault: sBTC and STX to the rewards treasury), the setters below |
+| DAO (base-dao or an enabled extension, i.e. a proposal) | `jing-refloor`, `jing-take`, `router-swap-split` (manual split incl. Zest ticks), `router-swap-split-dia` (no-Pyth emergency, DIA or native price), `dao-reclaim`, `dao-recall-sbtc`, `sweep` (retire the vault: sBTC and STX to the rewards treasury, and the clock stops), the setters below |
 | Nobody | the price, the destinations |
 
 A split that sells nothing fails with `ERR_NOTHING_SOLD` (`u16050`) and keeps the cooldown.
@@ -64,6 +64,8 @@ A split that sells nothing fails with `ERR_NOTHING_SOLD` (`u16050`) and keeps th
 | `router-cooldown-blocks` | 1 | 144 | 1 |
 | `no-pyth-slippage-bps` | 1,000 | 5,000 | 1,000 |
 | `pyth-fee-budget` (uSTX) | 0 | 10,000,000 | 0 |
+
+Every setter prints an event with its name and the new value.
 
 ## Verification
 

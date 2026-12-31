@@ -62,10 +62,10 @@
   "jing-take" "rv-dao-take" "jing-place" "rv-place" "jing-refloor" "rv-dao-refloor" "rv-open-window"))
 (define-constant RV-EXIT-FNS (list "router-swap" "rv-router-swap" "router-swap-split" "rv-dao-split"
   "router-swap-split-dia" "rv-dao-split-dia" "jing-take" "rv-dao-take" "dao-recall-sbtc"
-  "rv-dao-recall" "fuel-fair-book"))
+  "rv-dao-recall" "fuel-fair-book" "sweep"))
 (define-constant RV-CLEAR-FNS (list "router-swap" "rv-router-swap" "router-swap-split" "rv-dao-split"
   "router-swap-split-dia" "rv-dao-split-dia" "jing-take" "rv-dao-take" "dao-recall-sbtc"
-  "rv-dao-recall" "fuel-fair-book" "close-batch"))
+  "rv-dao-recall" "fuel-fair-book" "close-batch" "sweep"))
 (define-constant RV-TREASURY-IN-FNS (list "rv-treasury"))
 
 ;; test-only DAO flag read by the rewritten is-dao-or-extension
@@ -383,7 +383,7 @@
   (begin
     (asserts! (is-eq (rv-r raw u2) u0) (err u9005))
     (var-set rv-dao true)
-    (try! (dao-reclaim none))
+    (try! (dao-reclaim))
     (if (> (sbtc-balance) u0) (begin (try! (dao-recall-sbtc)) true) true)
     (var-set rv-dao false)
     (try! (contract-call? .mock-ft mint (+ u1000 (rv-r raw u3000000)) .mock-treasury))
@@ -463,7 +463,7 @@
     ;; one wrapper call in three: a reclaim takes the vault off the book
     (asserts! (is-eq (rv-r raw u3) u0) (err u9007))
     (var-set rv-dao true)
-    (try! (dao-reclaim none))
+    (try! (dao-reclaim))
     (var-set rv-dao false)
     (ok true)))
 
@@ -577,7 +577,7 @@
   (begin
     (rv-as-dao-config window u0 u0 u0)
     (var-set rv-dao true)
-    (unwrap-panic (dao-reclaim none))
+    (unwrap-panic (dao-reclaim))
     (and (> (sbtc-balance) u0) (is-ok (dao-recall-sbtc)))
     (var-set rv-dao false)
     (unwrap-panic (contract-call? .mock-ft mint (+ u1000 (rv-r raw u3000000)) .mock-treasury))
@@ -716,7 +716,7 @@
     (rv-setup-sell raw)
     (var-set rv-dao true)
     (unwrap-panic (set-slippage-bps (rv-r slip u1001)))
-    (unwrap-panic (dao-reclaim none))
+    (unwrap-panic (dao-reclaim))
     (var-set rv-dao false)
     (let ((mid (contract-call? .mock-lazer-oracle get-mid)))
       ;; a bid sized to absorb the whole wallet balance (fill-or-kill take)
@@ -816,7 +816,7 @@
     (and (is-eq (rv-r d u4) u2)
       (begin
         (var-set rv-dao true)
-        (is-ok (dao-reclaim none))
+        (is-ok (dao-reclaim))
         (and (> (rv-ft current-contract) u0) (is-ok (dao-recall-sbtc)))
         (var-set rv-dao false)
         ;; the recalled sats leave the treasury for a wallet, so the batch is small
@@ -916,7 +916,7 @@
       (if (rv-open)
         (begin
           (asserts! (is-eq (router-swap RV-UPDATE) (err u16031)) (err u1001))
-          (asserts! (is-eq (jing-reclaim none) (err u16031)) (err u1002))
+          (asserts! (is-eq (jing-reclaim) (err u16031)) (err u1002))
           (var-set rv-dao true)
           (let (
               (r1 (router-swap-split amount u0 u0 (list) (get dlmm l) (get xyk l) (get velar l) RV-UPDATE none))

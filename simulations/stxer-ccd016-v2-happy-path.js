@@ -120,7 +120,7 @@ async function main() {
   await tx("B2 proxy set-window-blocks 1", DEP, PROXY_ID, "set-window", [uintCV(1)], "(ok true)");
   await advance(2);
   await clock("B2 window elapsed: nobody took", (v) => field(v, "window-elapsed") === "true");
-  await tx("B2 stranger jing-reclaim: the batch comes home", STRANGER, VAULT_ID, "jing-reclaim", [noneCV()], (v) => ok(v) && v.includes(`(amount u${FUND})`));
+  await tx("B2 stranger jing-reclaim: the batch comes home", STRANGER, VAULT_ID, "jing-reclaim", [], (v) => ok(v) && v.includes(`(amount u${FUND})`));
   await status("B2 100,001 home, nothing resting, not empty", (v) => field(v, "sbtc-balance") === `u${FUND + 1n}` && field(v, "jing-resting") === "u0" && field(v, "empty") === "false");
   const b2a = await tx("B2 stranger router-swap the whole 100,001 sats at the floor (fresh update): sells what fits inside it", STRANGER, VAULT_ID, "router-swap", [UPD], (v) => ok(v) && v.includes(`(amount u${FUND + 1n})`) && FUND + 1n - num(v, "unsold") > SLACK && num(v, "out") >= ((FUND + 1n - num(v, "unsold") - 8n) * num(v, "limit-price")) / PPDF);
   await status("B2 exactly the unsold rest stays home", (v) => bare(field(v, "sbtc-balance")) === num(b2a.raw, "unsold"));

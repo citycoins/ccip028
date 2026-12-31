@@ -28,6 +28,8 @@ theorem quiet_then' {P : State → Prop} (hP : ∀ s t, P s → ChangedOnly cloc
     · exact Out.Then.imp (P := ChangedOnly clocks s) (.of_leaves (changes_only' (quiet_other (q, f) (by simpa using hf)) o d true ctx (.inl rfl) vs s)) fun t ht => hP _ _ h ht
     · exact hy (q, f) (by simpa using hf) ctx vs s h1 h
 
+theorem then_of {P : State → Prop} {x : Out Value} (h : x.Fin (fun _ => P) P) : x.Then P := by cases x <;> first | exact h | trivial
+
 /-- To bring the vault's sBTC home from the market costs it nothing. -/
 theorem reclaim_free {s0 : State} (d : Nat) (ctx : Ctx) (hc : ctx.self = vault) (args : List Value) {s : State} (h0 : Purse s0 0 0 s) : (callN (all ++ o) d false ctx vault "reclaim-core" args s).Then (Purse s0 0 0) := by
   cases d with
@@ -38,14 +40,10 @@ theorem reclaim_free {s0 : State} (d : Nat) (ctx : Ctx) (hc : ctx.self = vault) 
     rw [hc']
     have q := fun (e : Expr) (he : e.mild quietly' = true) env t (h : Purse s0 0 0 t) => fin_of (quiet_then o (P := Purse s0 0 0) Purse.quiet d ctx.sender ctx.caller env he h)
     simp only [Vault.«reclaim-core»]
-    refine then_let (q _ (by decide) _ _ h0) fun _ t1 h1 => ?_
-    refine then_let (q _ (by decide) _ _ h1) fun _ t2 h2 => ?_
-    refine then_let (q _ (by decide) _ _ h2) fun _ t3 h3 => ?_
-    refine then_let (q _ (by decide) _ _ h3) fun _ t4 h4 => ?_
-    refine then_ite (q _ (by decide) _ _ h4) (fun t5 h5 => ?_) fun t5 h5 => ?_
-    · refine then_let (fin_try (fin_of (purse_block o h5 (vs := []) rfl fun as e => by cases e; exact ⟨rfl, Nat.le_refl _, .inl (Nat.le_refl _)⟩))) fun _ t6 h6 => ?_
-      exact quiet_then o Purse.quiet d _ _ _ (by decide) h6
-    · exact quiet_then o Purse.quiet d _ _ _ (by decide) h5
+    refine then_let (fin_of (then_ite (q _ (by decide) _ _ h0) (fun t h => ?_) fun t h => ?_)) fun _ t1 h1 => ?_
+    · exact then_of (fin_try (fin_of (purse_block o h (vs := []) rfl fun as e => by cases e; exact ⟨rfl, Nat.le_refl _, .inl (Nat.le_refl _)⟩)))
+    · exact quiet_then o Purse.quiet d _ _ _ (by decide) h
+    · exact quiet_then o Purse.quiet d _ _ _ (by decide) h1
 
 /-- An expression in the contract `me` that writes nothing. -/
 def reads (me : Principal) : Mild := ⟨fun op => (op.writes me).isEmpty, fun f => changesOnly all me f [], fun p f => changesOnly all p f [], fun _ => false, false⟩

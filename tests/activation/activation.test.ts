@@ -228,7 +228,7 @@ test('permissionless funding, maker placement, expired-window swap, book funding
   ok(w.call(VAULT, 'jing-place', [update]));
   expect(result(w.call(VAULT, 'router-swap', [update]))).toBe('(err u16031)');
   w.sim.mineEmptyBurnBlocks(289);
-  ok(w.call(VAULT, 'jing-reclaim', [Cl.some(update)]));
+  ok(w.call(VAULT, 'jing-reclaim'));
   ok(w.call(VAULT, 'router-swap', [update]));
   const proceeds = w.stx(`${w.deployer}.${VAULT}`);
   expect(proceeds).toBeGreaterThanOrEqual(100000000n);

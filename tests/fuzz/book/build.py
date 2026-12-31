@@ -53,8 +53,8 @@ def main(short=False):
         ('(define-constant EPOCH_LENGTH u1008)', '(define-constant EPOCH_LENGTH u0)'),
     ], BOOK)
     source = replace_form(source, '(define-read-only (is-frozen)', '(define-read-only (is-frozen) false)')
-    source = replace_form(source, '(define-public (is-dao-or-extension)',
-                          f"(define-public (is-dao-or-extension) (ok (asserts! (is-eq tx-sender '{DEPLOYER}) ERR_UNAUTHORIZED)))")
+    source = replace_form(source, '(define-read-only (is-dao-or-extension)',
+                          f"(define-read-only (is-dao-or-extension) (ok (asserts! (is-eq tx-sender '{DEPLOYER}) ERR_UNAUTHORIZED)))")
     invariants = (HERE / 'invariants.clar').read_text()
     if short:
         source, invariants = shorten(source, invariants)
