@@ -1,5 +1,5 @@
 ;; Title: CCD015 - MiamiCoin Redemption Book, STX-denominated (MIA)
-;; Version: 3.0.0 (pool book, prototype)
+;; Version: 3.0.0
 ;; Summary: Once per epoch, STX from the ccd016 vault buys MIA at or below par, in
 ;; one batch at one price. The first 20M MIA go to the developer-pay contract, the
 ;; rest is burned. Spec: SPEC-ccd015-pool-book.md.
@@ -71,12 +71,10 @@
 ;; treasury is only read, never sent anything.
 (define-constant REWARDS_TREASURY 'SP8A9HZ3PKST0S42VM9523Z9NV42SZ026V4K39WH.ccd002-treasury-mia-rewards-v3)
 
-;; --- par -------------------------------------------------------------------
-;; Treasury STX over the combined v1 + v2 supply, scaled by PAR_SCALE. Until
+;; par: treasury STX over the combined v1 + v2 supply, scaled by PAR_SCALE. Until
 ;; update-par sets it there are no deposits and no clearing.
 (define-constant PAR_SCALE (pow u10 u8))
 
-;; --- pools -----------------------------------------------------------------
 (define-constant POOL_COUNT u50)
 (define-constant STEP_BPS u100) ;; 1% of par per pool
 (define-constant BPS u10000)
@@ -103,13 +101,12 @@
   owed: u0,
 })
 
-;; --- epochs (burn blocks) --------------------------------------------------
+;; epochs, in burn blocks
 (define-constant EPOCH_LENGTH u1008) ;; about a week
 (define-constant FREEZE_LENGTH u144) ;; about a day
 ;; least time from an unpause to the close: a day open, a day frozen
 (define-constant UNPAUSE_NOTICE u288)
 
-;; --- developer pay ---------------------------------------------------------
 ;; `clear` sends the first 20M MIA bought here instead of burning them. How much
 ;; went here follows from total-bought-mia.
 (define-constant DEV_PAY .ccd015-dev-pay-mia)
@@ -173,9 +170,9 @@
   }
 )
 
-;; PUBLIC FUNCTIONS
+;; ACCESS
 
-(define-public (is-dao-or-extension)
+(define-read-only (is-dao-or-extension)
   (ok (asserts!
     (or
       (is-eq tx-sender 'SP8A9HZ3PKST0S42VM9523Z9NV42SZ026V4K39WH.base-dao)
@@ -194,7 +191,7 @@
   (ok true)
 )
 
-;; --- DAO configuration -----------------------------------------------------
+;; DAO
 
 (define-public (set-paused (pause bool))
   (begin
@@ -276,7 +273,7 @@
   )
 )
 
-;; --- sellers ---------------------------------------------------------------
+;; SELLERS
 
 ;; Add MIA to `pool`, at any time until `clear`. A late deposit shares the budget with
 ;; the others and can raise the price. One pool per seller; `move` changes it.
@@ -367,7 +364,7 @@
         (from (default-to u0 (get from held)))
         (mia (get mia held))
       )
-      (asserts! (is-some (get from held)) ERR_NO_POSITION)
+      ;; no position, or nothing unsold in it
       (asserts! (> mia u0) ERR_NO_POSITION)
       (asserts! (not (is-eq pool from)) ERR_SAME_POOL)
       (asserts! (or (not (is-frozen)) (> pool from)) ERR_FROZEN)
@@ -437,7 +434,7 @@
   )
 )
 
-;; --- clearing (the DAO side) -----------------------------------------------
+;; CLEARING
 
 ;; Run the epoch's auction and open the next epoch. Anyone, after the close. It
 ;; succeeds with nothing to buy too, so the freeze always ends. It first pulls in the
@@ -533,7 +530,7 @@
   )
 )
 
-;; READ ONLY FUNCTIONS
+;; READ ONLY
 
 ;; Price of pool `pool` in uSTX per micro-MIA, scaled by PAR_SCALE (u0 for no pool).
 (define-read-only (pool-price (pool uint))
@@ -682,7 +679,7 @@
   }
 )
 
-;; PRIVATE FUNCTIONS
+;; PRIVATE
 
 ;; What fuel-fair-book would push: the vault's STX above its Pyth fee reserve.
 (define-private (get-vault-ustx)

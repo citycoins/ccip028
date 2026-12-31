@@ -47,24 +47,24 @@ citycoins/protocol `main` (`1f72c8d`).
 
 ## Status
 
-**Under review. Don't deploy these contracts yet.** Still open before deployment:
+**Not deployed yet.** Rapha has reviewed the book's accounting, which now keeps one record per fill
+([#16](https://github.com/citycoins/ccip028/pull/16)). Still open before deployment:
 
-- an independent review of the book's accounting, which now keeps one record per fill
-  ([#16](https://github.com/citycoins/ccip028/pull/16));
-- the deployer choice and the CCIP text ([governance#57](https://github.com/citycoins/governance/pull/57)).
+- STX for the deployer, `SP28C2FPGX6QXP828163SCNH67965APA2GATSHM1A`;
+- the CCIP text ([governance#57](https://github.com/citycoins/governance/pull/57)).
 
 The [launch list](README-ccip028-activation.md#before-the-launch) has the details, the deadline and a warning about the earlier deployment.
 
 Checked so far:
 
-- `npm test`: the local suites on the pinned sources (vault `d885c176…`, book `a66563d6…`,
-  developer pay `43285f0d…`, proposal `c1871389…`), compiled as Clarity 7 in Epoch 4.1: from Bitcoin block 979,500
+- `npm test`: the local suites on the pinned sources (vault `ebb88f4e…`, book `1ed60807…`,
+  developer pay `04b3dd37…`, proposal `c1871389…`), compiled as Clarity 7 in Epoch 4.1: from Bitcoin block 979,500
   mainnet deploys every new contract as Clarity 7. The sources needed no change for it.
 - `clarinet check` (Clarinet 4.3.0 or later): the four contracts compile as Clarity 7 against the live mainnet contracts.
-- `npm run sim` (2026-12-30): 23 mainnet-fork runs, 1,822/1,829 checks (22 runs pass; the Zest leg fails
+- `npm run sim` (2026-12-31): 23 mainnet-fork runs, 1,843/1,844 checks (22 runs pass; the Zest leg fails
   on live pool liquidity, not on the sources) against the live Jing market v6-5
   and router v6-1, with expression and branch coverage from their traces (vault: every
   function-body line). [simulations/README-ccip028-simulations.md](simulations/README-ccip028-simulations.md)
-  also lists what today's mainnet state means for keepers (Zest pool 3 is still empty).
+  also lists what today's mainnet state means for keepers (Zest pool 3 still has no STX at the market price).
 - `node deploy/check.mjs <DEPLOYER>`: the live preconditions (DAO threshold, approvers,
   sunset, Jing bytes) pass today.

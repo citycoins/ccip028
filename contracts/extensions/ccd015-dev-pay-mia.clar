@@ -55,10 +55,9 @@
   )
 )
 
-;; --- moving a developer's address -----------------------------------------
-;; The current address proposes `next`, and `next` confirms. Proposing again
-;; replaces the proposal, proposing the current address cancels it. One pair of
-;; functions per developer, so neither can touch the other's half.
+;; To move a developer's address, the current one proposes `next`, and `next` confirms.
+;; Proposing again replaces the proposal, proposing the current address cancels it. One
+;; pair of functions per developer, so neither can touch the other's half.
 
 ;; Rapha's half
 (define-public (propose-rapha (next principal))

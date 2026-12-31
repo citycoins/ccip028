@@ -13,6 +13,34 @@ it.each(settings)('%s checks authority and upper bound',async(fn,key,cap)=>{
  expect(denied.result).toEqual(Cl.error(u(16000)));
  ok(accepted); expect(rejected.result).toEqual(Cl.error(u(16033)));
  expect((read('vault','get-config') as any).value[key]).toEqual(u(cap));
+ // every change of a setting is an event
+ const events=accepted.events.filter((e:any)=>e.event==='print_event').map((e:any)=>e.data.value);
+ expect(events).toEqual([Cl.tuple({notification:Cl.stringAscii(fn as string),payload:Cl.tuple({value:u(cap)})})]);
+});
+it('sweep clears the clock, and the next funding opens a fresh window',async()=>{
+ // Arrange
+ const {call,read,fund,elapsed}=await boot();
+ const clock=()=>(read('vault','get-clock') as any).value;
+ fund(10000);
+ expect(clock()['batch-start'].type).toBe('some');
+ // Act
+ ok(call('vault','sweep'));
+ // Assert
+ expect(clock()['batch-start'].type).toBe('none');
+ elapsed();
+ expect(clock()['window-elapsed']).toEqual(Cl.bool(false));
+ fund(10000);
+ expect(clock()['window-open']).toEqual(Cl.bool(true));
+});
+it.each(['jing-refloor','jing-take'])('%s refuses an outsider before it asks the oracle',async(fn)=>{
+ // Arrange
+ const {call,fund,outsider}=await boot();
+ fund(10000);
+ ok(call('oracle','set-failed',[Cl.bool(true)]));
+ // Act
+ const args=[...(fn==='jing-take'?[u(1)]:[]),Cl.bufferFromHex('')];
+ // Assert
+ expect(call('vault',fn,args,outsider).result).toEqual(Cl.error(u(16000)));
 });
 it('patience phase refuses router sales; elapsed phase allows reclaim and sale',async()=>{
  // Arrange
@@ -24,7 +52,7 @@ it('patience phase refuses router sales; elapsed phase allows reclaim and sale',
  const placed=call('vault','jing-place',[Cl.bufferFromHex('')]);
  const refloor=call('vault','jing-refloor',[Cl.bufferFromHex('')],authority);
  elapsed();
- const reclaimed=call('vault','jing-reclaim',[Cl.none()]);
+ const reclaimed=call('vault','jing-reclaim',[]);
  const sold=call('vault','router-swap',[Cl.bufferFromHex('')]);
  // Assert
  expect(early.result).toEqual(Cl.error(u(16031)));
@@ -93,8 +121,8 @@ it('DAO reclaim recovers resting tokens during patience and status agrees',async
  const {call,read,cp,fund,balance,outsider}=await boot();
  fund(10000);ok(call('vault','jing-place',[Cl.bufferFromHex('')]));
  // Act
- const denied=call('vault','dao-reclaim',[Cl.none()],outsider);
- const recovered=call('vault','dao-reclaim',[Cl.none()]);
+ const denied=call('vault','dao-reclaim',[],outsider);
+ const recovered=call('vault','dao-reclaim',[]);
  const status=read('vault','get-status') as any;
  // Assert
  expect(denied.result).toEqual(Cl.error(u(16000)));ok(recovered);

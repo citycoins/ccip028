@@ -1,6 +1,6 @@
 # Spec: ccd015 pool book
 
-Status: in `main`, not deployed; see "Not done yet". Source
+Status: in `main`, not deployed; see "Settled before the launch". Source
 `contracts/extensions/ccd015-redemption-book-mia-stx.clar` (3.0.0), pinned in
 `tests/source-hashes.json`, with the vault (`ccd016-swap-vault-mia-v2`) and the CCIP-028
 proposal that activates both.
@@ -242,7 +242,7 @@ Errors:
 
 ## Verification on the branch
 
-- `npm test`: 150/150. The book suite has 100% lines, branches and functions (coverage gate):
+- `npm test`: 153/153. The book suite has 100% lines, branches and functions (coverage gate):
   epochs, freeze, pause, uniform clearing (full, partial, cap below `cum`, nothing), claims,
   recall, fills that leave 1 micro-MIA, more than 50 fills to catch up, the smallest par, and par
   guards.
@@ -297,7 +297,7 @@ Errors:
 - `npm run check` and the root `clarinet check` pass.
 - stxer mainnet forks (CCIP-028 executed by 3 real approvers; see
   [the sims README](simulations/README-ccip028-simulations.md)):
-  - activation, a vault cycle on the live Jing stack, and the first weekly clear: 80/80 (2026-12-30);
+  - activation, a vault cycle on the live Jing stack, and the first weekly clear: 80/80 (2026-12-31);
   - a week with five sellers in five pools: uniform price, a pro-rata marginal pool, the freeze,
     a recall that leaves the sellers' STX, one `claim-many` for everyone, and a bait contract's `move` aborted by deny-mode post-conditions: 110/110;
   - the low-P attack on the old product/sum book (474ef66) and this one side by side: there P falls to
@@ -361,9 +361,9 @@ vault is empty even when no batch was open. In simnet, before and after that cha
   2% of any limit, above 200 reads or 120 writes for a full clear, and above 315 reads or 160
   writes for `claim-many`; `claim-many` for sellers 50 fills behind may use 10%.
 
-## Not done yet
+## Settled before the launch
 
-- An independent review of the fill records, which replaced the product/sum code.
+Rapha has reviewed the fill records, which replaced the product/sum code.
 
 `EPOCH_LENGTH` (1,008 blocks), `FREEZE_LENGTH` (144 blocks) and the step size (1%, 50 pools down to 51% of par) are
 final since 2026-12-30.

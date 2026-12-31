@@ -7,7 +7,7 @@
 
 Every run forks the Stacks mainnet tip on [stxer](https://stxer.xyz), deploys the repository's
 developer pay, vault, book and proposal, in that order (checked against [`tests/source-hashes.json`](../tests/source-hashes.json):
-developer pay `43285f0d…`, vault `d885c176…`, book `a66563d6…`, proposal `c1871389…`) and moves no real funds. The vault
+developer pay `04b3dd37…`, vault `ebb88f4e…`, book `1ed60807…`, proposal `c1871389…`) and moves no real funds. The vault
 runs against the LIVE Jing stack it binds: `markets-sbtc-stx-jing-v6-5` and
 `swap-router-sbtc-stx-jing-v6-1` (deployed bytes pinned; nothing of Jing is redeployed).
 
@@ -26,38 +26,40 @@ updates from the public faktory-dao route (`PYTH_API_KEY` uses Pyth directly). S
 `_env.mjs` (node, pins, Lazer), `_router-v6.mjs` (live router v6-1), `_ccip028-fork.mjs` (CCIP-028
 executed through the real DAO), `_vault-live-v6-5.mjs` / `_jing-live-v6-5.mjs` (vault harnesses).
 
-## Current contracts (2026-12-30)
+## Current contracts (2026-12-31)
 
-**1,822/1,829 checks** in 23 runs on the sources in `tests/source-hashes.json` (book `a66563d6…`, vault `d885c176…`, developer pay
-`43285f0d…`, proposal `c1871389…`), on forks in Epoch 4.1; 22 runs pass. The Zest leg fails on live pool liquidity: it
-expects pool u3 to hold no sBTC. On the same day it fails the same seven checks with the vault that was in `main` before
-(`d4f6c546…`). In `results/`, only the activation report is from this run; the others are from 2026-12-21.
+**1,843/1,844 checks** in 23 runs on the sources in `tests/source-hashes.json` (book `1ed60807…`, vault `ebb88f4e…`, developer pay
+`04b3dd37…`, proposal `c1871389…`), on forks in Epoch 4.1; 22 runs pass. The activation run deploys from the real deployer address.
+The Zest leg fails one check on live pool liquidity: it expects pool u3 to hold no sBTC, and it now holds about 2. In `results/`, only the activation report is from this run; the others are from 2026-12-21.
+
+Other asks on Jing can be at the vault's price and ahead of it. The coverage, fixes and maker-spread runs have a taker
+buy those first ([`_asks-ahead.mjs`](_asks-ahead.mjs)), and in the happy path the taker comes back for the rest.
 
 | Flow | Checks | Mainnet fork |
 | --- | --- | --- |
-| CCIP-028 activation (it shuts off the earlier deployment), a vault cycle and the first weekly clear | 80/80 | [stxer](https://stxer.xyz/simulations/mainnet/bb50fcebddf5bdbf93c6baf0e2514f6a) |
-| CCIP-028 DAO recall of the vault's sBTC | 43/43 | [stxer](https://stxer.xyz/simulations/mainnet/c2248e10522cde9490b8a2479ec30a8c) |
-| Book par check | 27/27 | [stxer](https://stxer.xyz/simulations/mainnet/2932e9615afc453ca4bdcd03fcd1cd99) |
-| Book: one week, five sellers in five pools | 110/110 | [stxer](https://stxer.xyz/simulations/mainnet/98bc393389d8fb97942c4d44a2c2aeab) |
-| Low-P attack on the old book (474ef66) and this one | 106/106 | [stxer](https://stxer.xyz/simulations/mainnet/11b94431458eba7a7ae6ed84b43eded0) |
-| Bots | 40/40 | [stxer](https://stxer.xyz/simulations/mainnet/244263002e597e1aa1793dbbf8323ea1) |
-| Book costs at the worst case: 180 reads for a full clear, 305 for `claim-many` | 239/239 | [stxer](https://stxer.xyz/simulations/mainnet/60c218c32297e11eaa32cd89080e950c) |
-| Book and proposal negative paths | 51/51 | [stxer](https://stxer.xyz/simulations/mainnet/23a2f179066caa252f0101c942ba1818) |
-| Book: DAO recall of its STX | 38/38 | [stxer](https://stxer.xyz/simulations/mainnet/5b12dbae5ee001f57b24a68720f837c2) |
-| Vault: when funding restarts the window | 116/116 | [stxer](https://stxer.xyz/simulations/mainnet/2777701ca382000d7fae10246c9598fa), [stxer](https://stxer.xyz/simulations/mainnet/dfa47b28cd7b9be7d99757d64dcaa7d0), [stxer](https://stxer.xyz/simulations/mainnet/fe82123ec5ef8e2bdc354c36d9474954), [stxer](https://stxer.xyz/simulations/mainnet/45d2d6611e1758e15239a37a197340ab) |
-| Vault: stale or high-rebate Lazer updates | 31/31 | [stxer](https://stxer.xyz/simulations/mainnet/0d43885ecb7f954ae28fd4db0c553ae3) |
-| Vault: DAO `sweep` | 44/44 | [stxer](https://stxer.xyz/simulations/mainnet/552c60d5f420f17a34eac6b1d72ab56f) |
-| Vault coverage | 113/113 | [stxer](https://stxer.xyz/simulations/mainnet/77ce61a3c970642b725c5dfa004eb633) |
-| Vault happy path | 55/55 | [stxer](https://stxer.xyz/simulations/mainnet/25fa99ff475a63e2590fa303d90c6639) |
-| Vault parked on a full book | 174/174 | [stxer](https://stxer.xyz/simulations/mainnet/87bd934a6ebdbc5c88657ebf6dbbcd54) |
-| Vault clock without keys | 96/96 | [stxer](https://stxer.xyz/simulations/mainnet/ebd938418a5219ee4b41e76e68b9ac61) |
-| Vault Pyth fee budget; with a fee, 1-sat top-ups cost the vault nothing | 77/77 | [stxer](https://stxer.xyz/simulations/mainnet/809859a08118ad8d244f166381c28360) |
-| Vault maker spread | 59/59 | [stxer](https://stxer.xyz/simulations/mainnet/43381d3f3d5edcd06543b7c2b310d48f) |
-| Vault negative paths | 123/123 | [stxer](https://stxer.xyz/simulations/mainnet/b49dd6a025c4c80621ba3f1c8fb4e9a4) |
-| Vault emergency sale on DIA | 42/42 | [stxer](https://stxer.xyz/simulations/mainnet/d6310c20a85e7f46a2c83a0fbbf2e294) |
-| Vault emergency sale on the native RFQ price | 41/41 | [stxer](https://stxer.xyz/simulations/mainnet/8f519aad3b479eb47e976b16ac87d840) |
-| **Vault: Zest leg. Fails on live liquidity** | 25/32 | [stxer](https://stxer.xyz/simulations/mainnet/c8419a769519d4d56bcb0ed4709aad46) |
-| Vault fixes | 92/92 | [stxer](https://stxer.xyz/simulations/mainnet/5b24cb1f9f7066a722377c4bc649200a) |
+| CCIP-028 activation (it shuts off the earlier deployment), a vault cycle and the first weekly clear | 80/80 | [stxer](https://stxer.xyz/simulations/mainnet/11247ffe7af1147e9d2d22c2e4ace3c9) |
+| CCIP-028 DAO recall of the vault's sBTC | 43/43 | [stxer](https://stxer.xyz/simulations/mainnet/97f9d9f9a6b1a9e4c4e81338a1433cd8) |
+| Book par check | 27/27 | [stxer](https://stxer.xyz/simulations/mainnet/05a6f02b6e61422a23d368e08d0c433f) |
+| Book: one week, five sellers in five pools | 110/110 | [stxer](https://stxer.xyz/simulations/mainnet/e40e2235ebe44b7b9c701bb62eda7564) |
+| Low-P attack on the old book (474ef66) and this one | 106/106 | [stxer](https://stxer.xyz/simulations/mainnet/9a486088bad39b6e95afd9acfdc8c59f) |
+| Bots | 40/40 | [stxer](https://stxer.xyz/simulations/mainnet/1161b2c1bc992ff3b7f89a5902214ecc) |
+| Book costs at the worst case: 180 reads for a full clear, 305 for `claim-many` | 239/239 | [stxer](https://stxer.xyz/simulations/mainnet/3e6e0220eef39802d811c84e80ec9f73) |
+| Book and proposal negative paths | 51/51 | [stxer](https://stxer.xyz/simulations/mainnet/052be69f934e6f1037f837b3fa0d9121) |
+| Book: DAO recall of its STX | 38/38 | [stxer](https://stxer.xyz/simulations/mainnet/35391b9357cda66ae842d17fffe961dd) |
+| Vault: when funding restarts the window | 116/116 | [stxer](https://stxer.xyz/simulations/mainnet/a33c0e187b20d17df20e98ac9bebed6a), [stxer](https://stxer.xyz/simulations/mainnet/f51c9e73e4c211588dce09fd40c493a8), [stxer](https://stxer.xyz/simulations/mainnet/8e3f27cf480d38ce23bf5798ed17808c), [stxer](https://stxer.xyz/simulations/mainnet/4bbf87bdf0e14e7a0e7a6e2a5c8541f7) |
+| Vault: stale or high-rebate Lazer updates | 31/31 | [stxer](https://stxer.xyz/simulations/mainnet/f18bdf5aec1bc5ecac5d2139740110cc) |
+| Vault: DAO `sweep` | 44/44 | [stxer](https://stxer.xyz/simulations/mainnet/4b9ad62f50a7d796fd899e87435683de) |
+| Vault coverage | 114/114 | [stxer](https://stxer.xyz/simulations/mainnet/ef3d5dc73e50110b0c1cd90b76af5cbc) |
+| Vault happy path, from the staking contract's real rewards (`forward-rewards`) | 60/60 | [stxer](https://stxer.xyz/simulations/mainnet/b2acac3fc3f15119e7b941c5080e9091) |
+| Vault parked on a full book | 174/174 | [stxer](https://stxer.xyz/simulations/mainnet/c561a8097883cd2c6a7d8ac7728aa8ab) |
+| Vault clock without keys | 96/96 | [stxer](https://stxer.xyz/simulations/mainnet/f88e66996a235283eda937153134bc6d) |
+| Vault Pyth fee budget; with a fee, 1-sat top-ups cost the vault nothing | 77/77 | [stxer](https://stxer.xyz/simulations/mainnet/e02e26f22902a55740dd974e3d64a3fd) |
+| Vault maker spread | 57/57 | [stxer](https://stxer.xyz/simulations/mainnet/ab3987b47d696289f3e3fabdda172dfd) |
+| Vault negative paths | 131/131 | [stxer](https://stxer.xyz/simulations/mainnet/265396f451fe02d03449cd72f82b80e6) |
+| Vault emergency sale on DIA | 42/42 | [stxer](https://stxer.xyz/simulations/mainnet/6249bd2fe3009e7db8b7e335e0200a6a) |
+| Vault emergency sale on the native RFQ price | 41/41 | [stxer](https://stxer.xyz/simulations/mainnet/13bf6dd89fb0856009fb4477973aa27d) |
+| **Vault: Zest leg. Fails on live liquidity** | 32/33 | [stxer](https://stxer.xyz/simulations/mainnet/b9020b6422ca00fa520d4452232618fa) |
+| Vault fixes | 94/94 | [stxer](https://stxer.xyz/simulations/mainnet/dcbbbcad5d6a21046f0fe95691565739) |
 
 ## Rerun of the book runs (2026-12-27)
 
@@ -159,17 +161,18 @@ Each script lists its fixtures in its header and report. In short:
 - **Live book.** When a scenario needs a counterparty the live book lacks today, a real holder
   places it: maker-spread adds the 20 bp pegged ask when `jing-buy-stx-20-v2` is empty; parked
   sends one newcomer per live maker whose limit is off the price (the market parks those first).
-- **Zest pool u3** holds no liquidity on mainnet. zest-leg adds 5,000 STX to the bin at the mid
+- **Zest pool u3** has no STX at the market price. zest-leg adds 5,000 STX to the bin at the mid
   (or the bin above when the mid's bin would pay under the vault's floor after Zest's 0.3% fee).
 - **clock-keyless** uses the DIA band-off proposal from citycoins/protocol `628f949`
   (not part of CCIP-028), inlined in the script.
 
 ## Findings on today's mainnet
 
-- **Zest pool u3 is not usable yet.** It exists (x = sBTC, y = wstx) but holds only dust. A Zest
-  slice with the mid's tick partly fills at a junk price (a quote of 20,000 sats returns 2 sats in
-  for 4 uSTX out), so the router's min-out refuses the leg (`u3002`) and the whole split reverts,
-  even with a fallback venue. No funds move. Until the pool has liquidity, a keeper should pass
+- **Zest pool u3 is not usable yet.** It exists (x = sBTC, y = wstx). On 2026-12-31 it holds about
+  2 sBTC, but no STX in the bin at the mid: a quote for 20,000 sats fills nothing, and a fallback
+  venue sells them. On 2026-12-21, with dust in the bin, the quote was 2 sats in for 4 uSTX out: then
+  the router's min-out refuses the leg (`u3002`) and the whole split reverts, even with a fallback
+  venue. No funds move in either case. Until the pool has STX, a keeper should pass
   `zest u0`, or a Zest slice with an empty tick list (then the fallback venue sells it; without a
   fallback the split fails with `u16050` and keeps the cooldown).
 - **Pool 3 ticks are mirrored.** Its bin price is sats per uSTX, so the bin holding the mid is

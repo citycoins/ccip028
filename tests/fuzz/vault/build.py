@@ -56,8 +56,8 @@ def main():
             s = s.replace(old, new)
         files[n] = s
     files['v6-market'], hashes[MARKET] = upstream_market()
-    files[VAULT] = replace_form(files[VAULT], '(define-public (is-dao-or-extension)',
-                                f"(define-public (is-dao-or-extension) (ok (asserts! (or (is-eq tx-sender '{DEPLOYER}) (var-get rv-dao)) ERR_UNAUTHORIZED)))")
+    files[VAULT] = replace_form(files[VAULT], '(define-read-only (is-dao-or-extension)',
+                                f"(define-read-only (is-dao-or-extension) (ok (asserts! (or (is-eq tx-sender '{DEPLOYER}) (var-get rv-dao)) ERR_UNAUTHORIZED)))")
     files[VAULT] += '\n' + (HERE / 'harness.clar').read_text()
     write_project(project('fuzz-vault'), files, hashes)
 

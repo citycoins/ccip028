@@ -38,6 +38,7 @@ import {
 import { SimulationBuilder, getSimulationResult, getSimulationTip, submitSimulationSteps, callContract } from "stxer";
 
 import { NODE, fetchLazerUpdateAny, lazerFeedTimes, pinnedSource, PINS, fetchJson } from "./_env.mjs";
+import { buyAsksAhead } from "./_asks-ahead.mjs";
 
 const DEP = "SPV9K21TBFAK4KNRJXF5DFP8N7W46G4V9RCJDC22";
 const KEEPER = DEP;
@@ -194,6 +195,12 @@ await tx("C4", "DAO path u50 (the max)", DEP, PX, "set-spread", [uintCV(50)], "(
 await ev("C5", "get-config shows u50", V, "(get maker-spread-bps (get-config))", "u50");
 await tx("C6", "DAO path back to u1", DEP, PX, "set-spread", [uintCV(1)], "(ok true)");
 await ev("C7", "get-config shows u1", V, "(get maker-spread-bps (get-config))", "u1");
+
+await buyAsksAhead({
+  price: ask, mid, read: (code) => ev("L7", "live asks", MK, code),
+  swap: (ustx, sats) => tx("L7", `a taker buys the ${sats} sats of other asks at mid + 1 bp or less, so the vault's is the best ask`, STX_WHALE, MK, "swap",
+    [uintCV(ustx), uintCV(ask), u1.cv, sbtcT, stringAsciiCV("sbtc-token"), wstxT, stringAsciiCV("wstx"), falseCV()], ok, "(ok ...)"),
+});
 
 // ---- A: place next to the live spread-0 ask ----
 const toTreasury = (amt) => [uintCV(amt), P(SBTC_WHALE), P(TREASURY), noneCV()];

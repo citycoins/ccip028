@@ -23,7 +23,7 @@
 
 (define-read-only (get-value (key (string-ascii 32)))
   (let (
-      (now (unwrap-panic (get-stacks-block-info? time (- stacks-block-height u1))))
+      (now stacks-block-time)
       (ts (if (var-get stale) u1000 (* (- now (var-get age)) u1000)))
       (mid (contract-call? .mock-lazer-oracle get-mid))
     )

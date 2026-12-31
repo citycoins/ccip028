@@ -2,7 +2,7 @@
 
 Lean 4 proofs about the book (`ccd015-redemption-book-mia-stx.clar`), the developer pay (`ccd015-dev-pay-mia.clar`) and the swap vault (`ccd016-swap-vault-mia-v2.clar`) in
 `contracts/extensions`, made with [lean-clarity](https://github.com/jakob-btc/lean-clarity) 0.5.0. Lean reads the Clarity source itself when it builds, so a change to a contract makes the proofs
-run again on the new code. `sha256` of the book's source that they were written for: `a66563d6b4a2ce7450ea…`.
+run again on the new code. `sha256` of the book's source that they were written for: `1ed608076ed17a8830e1…`.
 
 ```sh
 cd proofs && lake build

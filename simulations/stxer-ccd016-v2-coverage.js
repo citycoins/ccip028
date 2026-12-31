@@ -32,6 +32,7 @@ import {
   standardPrincipalCV, someCV,
 } from "@stacks/transactions";
 import { liveSession, freshUpdate, patchedBaseDao, repoSource, sha, assertVaultBindsLive, DEP, MKT_ID, ROUTER_ID, SBTC, WSTX, P } from "./_vault-live-v6-5.mjs";
+import { buyAsksAhead } from "./_asks-ahead.mjs";
 
 const DEPLOYER = DEP;
 const SBTC_WHALE = "SP2C7BCAP2NH3EYWCCVHJ6K0DMZBXDFKQ56KR7QN2";
@@ -66,7 +67,7 @@ const PROXY_SRC = `
 (define-public (take (amount uint) (update (buff 8192))) (contract-call? '${VAULT_ID} jing-take amount update))
 (define-public (set-window (blocks uint)) (contract-call? '${VAULT_ID} set-window-blocks blocks))
 (define-public (recall) (contract-call? '${VAULT_ID} dao-recall-sbtc))
-(define-public (reclaim) (contract-call? '${VAULT_ID} dao-reclaim none))
+(define-public (reclaim) (contract-call? '${VAULT_ID} dao-reclaim))
 (define-public (set-cooldown (blocks uint)) (contract-call? '${VAULT_ID} set-router-cooldown blocks))
 (define-public (set-leeway (bps uint)) (contract-call? '${VAULT_ID} set-leeway-bps bps))
 (define-public (set-slippage (bps uint)) (contract-call? '${VAULT_ID} set-slippage-bps bps))
@@ -122,6 +123,10 @@ async function main() {
   await tx("S1 close-batch while funded -> u16043", STRANGER, VAULT_ID, "close-batch", [], "(err u16043)");
   await ev("S1 vault holds the batch", VAULT_ID, "(get-status)", (v) => field(v, "sbtc-balance") === `u${HELD}` && field(v, "empty") === "false");
 
+  await buyAsksAhead({
+    price: ASK, mid: MID, read: async (code) => (await ev("live asks", MKT_ID, code, () => true)).raw,
+    swap: (ustx, sats) => tx(`a taker buys the ${sats} sats of other asks at mid + 1 bp or less, so the vault's is the best ask`, STX_WHALE, MKT_ID, "swap", [uintCV(ustx), uintCV(ASK), UPD, sbtcT, stringAsciiCV("sbtc-token"), wstxT, stringAsciiCV("wstx"), falseCV()], ok),
+  });
   // ---- S2 place ----
   await tx("S2 stranger jing-place: the whole balance", STRANGER, VAULT_ID, "jing-place", [UPD], (v) => ok(v) && v.includes(`(amount u${HELD})`) && v.includes(`(floor u${FLOOR})`));
   await tx("S2 jing-place again with 0 home -> u16006", STRANGER, VAULT_ID, "jing-place", [UPD], "(err u16006)");
@@ -134,7 +139,7 @@ async function main() {
   await tx("S3 stranger jing-take -> u16000 (DAO only)", STRANGER, VAULT_ID, "jing-take", [uintCV(1000), UPD], "(err u16000)");
   await tx("S3 proxy jing-take while open -> u16031", DEPLOYER, PROXY_ID, "take", [uintCV(1000), UPD], "(err u16031)");
   await tx("S3 stranger router-swap while open -> u16031", STRANGER, VAULT_ID, "router-swap", [UPD], "(err u16031)");
-  await tx("S3 stranger jing-reclaim while open -> u16031", STRANGER, VAULT_ID, "jing-reclaim", [noneCV()], "(err u16031)");
+  await tx("S3 stranger jing-reclaim while open -> u16031", STRANGER, VAULT_ID, "jing-reclaim", [], "(err u16031)");
   await tx("S3 stranger jing-refloor -> u16000 (DAO only)", STRANGER, VAULT_ID, "jing-refloor", [UPD], "(err u16000)");
   await tx("S3 proxy jing-refloor -> ok (floor re-read from the mid)", DEPLOYER, PROXY_ID, "refloor", [UPD], (v) => ok(v) && v.includes(`(floor u${FLOOR})`));
   await S.settleXLimitIfPending("S3", VAULT_ID, UPD);
@@ -180,7 +185,7 @@ async function main() {
 
   // ---- S7 liquidation by anyone ----
   const rest = bare(field((await ev("S7 resting before reclaim", VAULT_ID, "(get-status)", () => true)).raw, "jing-resting"));
-  await tx(`S7 stranger jing-reclaim -> ${rest} sats home`, STRANGER, VAULT_ID, "jing-reclaim", [noneCV()], (v) => ok(v) && v.includes(`(amount u${rest})`));
+  await tx(`S7 stranger jing-reclaim -> ${rest} sats home`, STRANGER, VAULT_ID, "jing-reclaim", [], (v) => ok(v) && v.includes(`(amount u${rest})`));
   await ev("S7 status: nothing resting, sats home", VAULT_ID, "(get-status)", (v) => field(v, "jing-resting") === "u0" && field(v, "sbtc-balance") === `u${rest}`);
   await tx("S7 set 300k cap to preserve partial-swap coverage", DEPLOYER, PROXY_ID, "set-chunk", [uintCV(300000)], "(ok true)");
   // bounty mw4761 H3: an update older than 30 s (rebate above 20 bps) is refused

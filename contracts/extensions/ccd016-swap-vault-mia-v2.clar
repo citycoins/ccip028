@@ -44,14 +44,17 @@
 (define-constant ERR_ORACLE_DIA (err u16035))
 (define-constant ERR_ORACLE_STALE (err u16036))
 (define-constant ERR_ORACLE_DIVERGED (err u16037))
-(define-constant ERR_NO_BLOCK_TIME (err u16038))
 (define-constant ERR_CHUNK_TOO_BIG (err u16039))
 (define-constant ERR_SPLIT_MISMATCH (err u16040))
 (define-constant ERR_SOME_FUNDS (err u16043))
 (define-constant ERR_COOLDOWN (err u16044))
 (define-constant ERR_BELOW_FLOOR (err u16047))
+;; the update is older than the market's 30 s grace, which raises the rebate the
+;; vault pays
+(define-constant ERR_STALE_UPDATE (err u16048))
 (define-constant ERR_NOTHING_SOLD (err u16050))
 (define-constant ERR_TOP_UP_TOO_SMALL (err u16051))
+
 ;; what a router sale may lose to rounding: 2 sats on each of 4 legs, and 2 on each
 ;; of up to 32 Zest bins. Also the dust line: so little cannot be sold, so it counts
 ;; as empty and joins the next batch.
@@ -62,10 +65,6 @@
 ;; to bring more than that. The largest fee budget, 10 STX, was worth about 3,600 sats
 ;; in December 2026.
 (define-constant MIN_TOP_UP_SATS u10000)
-(define-constant ERR_UPDATE_REQUIRED (err u16045))
-;; the update is older than the market's 30 s grace, which raises the rebate the
-;; vault pays
-(define-constant ERR_STALE_UPDATE (err u16048))
 ;; the market's taker rebate for a fresh update (TAKER_REBATE_BPS)
 (define-constant JING_BASE_REBATE_BPS u20)
 
@@ -96,8 +95,11 @@
 (define-constant MAX_SLIPPAGE_BPS u1000) ;; -10%
 (define-constant MAX_DIA_BAND_BPS u5000) ;; 50%
 (define-constant MAX_CHUNK_SATS u100000000) ;; 1 BTC
-
 (define-constant MAX_COOLDOWN_BLOCKS u144) ;; one day
+(define-constant MAX_NO_PYTH_SLIPPAGE_BPS u5000) ;; -50%
+(define-constant MAX_PYTH_FEE_BUDGET u10000000) ;; 10 STX
+(define-constant MAX_MAKER_SPREAD_BPS u50) ;; 0.5%
+
 ;; Velar's own floor: twice its 30 bps fee
 (define-constant VELAR_SLIPPAGE_BPS u60)
 ;; DIA updates every 10 to 50 minutes
@@ -105,17 +107,13 @@
 
 ;; DATA VARS
 
-(define-constant MAX_NO_PYTH_SLIPPAGE_BPS u5000)
 ;; how far below DIA the emergency split may sell
 (define-data-var no-pyth-slippage-bps uint u1000)
 
 ;; uSTX the vault may pay per price check, and keeps back from fuel-fair-book for it.
 ;; jing-take and the router sales check twice: set at least 2 x the fee. u0 while the
 ;; fee is u0.
-(define-constant MAX_PYTH_FEE_BUDGET u10000000)
 (define-data-var pyth-fee-budget uint u0)
-
-(define-constant MAX_MAKER_SPREAD_BPS u50)
 
 ;; spread of the ask over mid; at 0 it would cross a spread-0 bid and be refunded
 (define-data-var maker-spread-bps uint u1)
@@ -139,9 +137,9 @@
 ;; fund-from-treasury sets it. An exit that empties the vault or close-batch clears it.
 (define-data-var batch-start (optional uint) none)
 
-;; PUBLIC FUNCTIONS
+;; ACCESS
 
-(define-public (is-dao-or-extension)
+(define-read-only (is-dao-or-extension)
   (ok (asserts!
     (or
       (is-eq tx-sender 'SP8A9HZ3PKST0S42VM9523Z9NV42SZ026V4K39WH.base-dao)
@@ -160,7 +158,7 @@
   (ok true)
 )
 
-;; --- DAO configuration -----------------------------------------------------
+;; DAO
 
 (define-public (set-no-pyth-slippage-bps (bps uint))
   (begin
@@ -205,7 +203,12 @@
   (begin
     (try! (is-dao-or-extension))
     (asserts! (<= blocks MAX_WINDOW_BLOCKS) ERR_OUT_OF_RANGE)
-    (ok (var-set window-blocks blocks))
+    (var-set window-blocks blocks)
+    (print {
+      notification: "set-window-blocks",
+      payload: { value: blocks },
+    })
+    (ok true)
   )
 )
 
@@ -213,7 +216,12 @@
   (begin
     (try! (is-dao-or-extension))
     (asserts! (<= bps MAX_LEEWAY_BPS) ERR_OUT_OF_RANGE)
-    (ok (var-set leeway-bps bps))
+    (var-set leeway-bps bps)
+    (print {
+      notification: "set-leeway-bps",
+      payload: { value: bps },
+    })
+    (ok true)
   )
 )
 
@@ -221,7 +229,12 @@
   (begin
     (try! (is-dao-or-extension))
     (asserts! (<= bps MAX_SLIPPAGE_BPS) ERR_OUT_OF_RANGE)
-    (ok (var-set slippage-bps bps))
+    (var-set slippage-bps bps)
+    (print {
+      notification: "set-slippage-bps",
+      payload: { value: bps },
+    })
+    (ok true)
   )
 )
 
@@ -229,7 +242,12 @@
   (begin
     (try! (is-dao-or-extension))
     (asserts! (and (> sats u0) (<= sats MAX_CHUNK_SATS)) ERR_OUT_OF_RANGE)
-    (ok (var-set max-chunk-sats sats))
+    (var-set max-chunk-sats sats)
+    (print {
+      notification: "set-max-chunk-sats",
+      payload: { value: sats },
+    })
+    (ok true)
   )
 )
 
@@ -237,7 +255,12 @@
   (begin
     (try! (is-dao-or-extension))
     (asserts! (<= bps MAX_DIA_BAND_BPS) ERR_OUT_OF_RANGE)
-    (ok (var-set dia-band-bps bps))
+    (var-set dia-band-bps bps)
+    (print {
+      notification: "set-dia-band-bps",
+      payload: { value: bps },
+    })
+    (ok true)
   )
 )
 
@@ -245,14 +268,19 @@
   (begin
     (try! (is-dao-or-extension))
     (asserts! (<= blocks MAX_COOLDOWN_BLOCKS) ERR_OUT_OF_RANGE)
-    (ok (var-set router-cooldown-blocks blocks))
+    (var-set router-cooldown-blocks blocks)
+    (print {
+      notification: "set-router-cooldown",
+      payload: { value: blocks },
+    })
+    (ok true)
   )
 )
 
 ;; Return the vault's whole sBTC balance to the rewards treasury. `dao-reclaim` first
 ;; brings home what is on the market.
 (define-public (dao-recall-sbtc)
-  (let ((balance (unwrap-panic (contract-call? SBTC_TOKEN get-balance current-contract))))
+  (let ((balance (sbtc-balance)))
     (try! (is-dao-or-extension))
     (asserts! (> balance u0) ERR_NO_FUNDS)
     (try! (as-contract? ((with-ft SBTC_TOKEN ASSET_SBTC balance))
@@ -268,14 +296,48 @@
   )
 )
 
-(define-public (dao-reclaim (update (optional (buff 8192))))
+;; Send all sBTC and STX in the vault to the rewards treasury, to empty a retired vault.
+;; DAO only.
+(define-public (sweep)
+  (let (
+      (sbtc (sbtc-balance))
+      (stx (stx-get-balance current-contract))
+    )
+    (try! (is-dao-or-extension))
+    (and
+      (> sbtc u0)
+      (try! (as-contract? ((with-ft SBTC_TOKEN ASSET_SBTC sbtc))
+        (try! (contract-call? SBTC_TOKEN transfer sbtc current-contract
+          REWARDS_TREASURY none
+        ))
+      ))
+    )
+    (and
+      (> stx u0)
+      (try! (as-contract? ((with-stx stx))
+        (try! (stx-transfer? stx current-contract REWARDS_TREASURY))
+      ))
+    )
+    (close-if-empty)
+    (ok (print {
+      notification: "sweep",
+      payload: {
+        recipient: REWARDS_TREASURY,
+        sbtc: sbtc,
+        stx: stx,
+      },
+    }))
+  )
+)
+
+(define-public (dao-reclaim)
   (begin
     (try! (is-dao-or-extension))
     (reclaim-core)
   )
 )
 
-;; --- funding (the pipe from the rewards treasury) ---------------------------
+;; FUNDING
 
 ;; Pull in the rewards treasury's whole sBTC balance. Anyone. The vault must be an
 ;; extension and the treasury must allow sBTC (both set by the activation proposal).
@@ -309,39 +371,6 @@
   )
 )
 
-;; what the vault has on the market: resting, parked and pending
-(define-private (market-total)
-  (let ((cycle (contract-call? JING_MARKET get-current-cycle)))
-    (+ (contract-call? JING_MARKET get-token-x-deposit cycle current-contract)
-      (contract-call? JING_MARKET get-token-x-parked current-contract)
-      (default-to u0
-        (get amount
-          (contract-call? JING_MARKET get-token-x-pending-deposit
-            current-contract
-          ))
-      ))
-  )
-)
-
-;; true if an elapsed window holds only dust, or the new amount is at least
-;; MIN_RESTART_SATS and at least what is held
-(define-private (restarts-window (amount uint))
-  (let (
-      (elapsed (window-elapsed))
-      (big (>= amount MIN_RESTART_SATS))
-    )
-    (and
-      (or elapsed big)
-      (let ((held (+ (sbtc-balance) (market-total))))
-        (or
-          (and elapsed (<= held ROUTER_SLACK_SATS))
-          (and big (>= amount held))
-        )
-      )
-    )
-  )
-)
-
 ;; Clear the clock of an empty vault, so the next funding opens a fresh window. Needed
 ;; when the market sold everything and no exit was called. Anyone. Dust on the market
 ;; is taken home first.
@@ -362,7 +391,7 @@
   )
 )
 
-;; --- exits (destinations hard-wired) ---------------------------------------
+;; EXITS
 
 ;; Send the vault's STX to the book, except pyth-fee-budget uSTX for the oracle fee.
 ;; Anyone.
@@ -392,7 +421,7 @@
   )
 )
 
-;; --- patience phase: Jing maker-first (window open) -------------------------
+;; WINDOW OPEN
 
 ;; Rest the whole sBTC balance on the Jing market at mid + spread, off while the mid is
 ;; under the current mid * (1 - leeway). Anyone. While bids rest, the market holds it as
@@ -429,13 +458,13 @@
 ;; under it: mid * (1 - leeway) in the window, mid * (1 - slippage) after. DAO only.
 (define-public (jing-refloor (update (buff 8192)))
   (let (
+      (authorized_ (try! (is-dao-or-extension)))
       (floor (phase-limit (try! (vault-mid update (var-get pyth-fee-budget)))))
       (cycle (contract-call? JING_MARKET get-current-cycle))
       (resting (+ (contract-call? JING_MARKET get-token-x-deposit cycle current-contract)
         (contract-call? JING_MARKET get-token-x-parked current-contract)
       ))
     )
-    (try! (is-dao-or-extension))
     (asserts! (> resting u0) ERR_NOTHING_RESTING)
     (try! (as-contract? ()
       (try! (contract-call? JING_MARKET set-token-x-limit floor
@@ -460,12 +489,12 @@
     (update (buff 8192))
   )
   (let (
+      (authorized_ (try! (is-dao-or-extension)))
       (balance (sbtc-balance))
       (amount (sweep-amount requested balance))
       (budget (var-get pyth-fee-budget))
       (limit (floor-of (try! (vault-mid update budget))))
     )
-    (try! (is-dao-or-extension))
     (asserts! (window-elapsed) ERR_WINDOW_OPEN)
     (try! (check-amount amount balance))
     (let ((result (try! (as-contract? ((with-ft SBTC_TOKEN ASSET_SBTC amount) (with-stx budget))
@@ -486,11 +515,11 @@
   )
 )
 
-;; --- liquidation phase: reclaim + any venue at the floor (window elapsed) ----
+;; WINDOW ELAPSED
 
 ;; Bring all sBTC on the market home. Anyone once the window elapsed; the DAO any time
-;; with `dao-reclaim`. `update` is not used.
-(define-public (jing-reclaim (update (optional (buff 8192))))
+;; with `dao-reclaim`.
+(define-public (jing-reclaim)
   (begin
     (asserts! (window-elapsed) ERR_WINDOW_OPEN)
     (reclaim-core)
@@ -551,15 +580,6 @@
       }))
     )
   )
-)
-
-;; The Zest leg of a split. The price is Zest's "no limit"; the floor is
-;; amm-mins.zest. No sBTC and no ticks skip the leg.
-(define-private (zest-route (ticks (list 32 int)))
-  {
-    ticks: ticks,
-    price: u295147905179352825856000000000000000000,
-  }
 )
 
 ;; router-swap with a split the DAO chooses (jing u0 while the vault has an ask on the
@@ -714,7 +734,7 @@
   )
 )
 
-;; READ ONLY FUNCTIONS
+;; READ ONLY
 
 (define-read-only (get-config)
   {
@@ -854,15 +874,11 @@
         )
         ERR_ORACLE_DIA
       ))
-      ;; the previous block's time: the current one is not known yet
-      (last-time (unwrap! (get-stacks-block-info? time (- stacks-block-height u1))
-        ERR_NO_BLOCK_TIME
-      ))
       (ts (/ (get timestamp res) u1000))
       (v (get value res))
     )
     (asserts! (> v u0) ERR_INVALID_PRICE)
-    (asserts! (>= (+ ts MAX_DIA_AGE) last-time) ERR_ORACLE_STALE)
+    (asserts! (>= (+ ts MAX_DIA_AGE) stacks-block-time) ERR_ORACLE_STALE)
     (ok v)
   )
 )
@@ -894,7 +910,49 @@
   )
 )
 
-;; PRIVATE FUNCTIONS
+;; PRIVATE
+
+;; what the vault has on the market: resting, parked and pending
+(define-private (market-total)
+  (let ((cycle (contract-call? JING_MARKET get-current-cycle)))
+    (+ (contract-call? JING_MARKET get-token-x-deposit cycle current-contract)
+      (contract-call? JING_MARKET get-token-x-parked current-contract)
+      (default-to u0
+        (get amount
+          (contract-call? JING_MARKET get-token-x-pending-deposit
+            current-contract
+          ))
+      ))
+  )
+)
+
+;; true if an elapsed window holds only dust, or the new amount is at least
+;; MIN_RESTART_SATS and at least what is held
+(define-private (restarts-window (amount uint))
+  (let (
+      (elapsed (window-elapsed))
+      (big (>= amount MIN_RESTART_SATS))
+    )
+    (and
+      (or elapsed big)
+      (let ((held (+ (sbtc-balance) (market-total))))
+        (or
+          (and elapsed (<= held ROUTER_SLACK_SATS))
+          (and big (>= amount held))
+        )
+      )
+    )
+  )
+)
+
+;; The Zest leg of a split. The price is Zest's "no limit"; the floor is
+;; amm-mins.zest. No sBTC and no ticks skip the leg.
+(define-private (zest-route (ticks (list 32 int)))
+  {
+    ticks: ticks,
+    price: u295147905179352825856000000000000000000,
+  }
+)
 
 ;; What jing-take sells: the whole balance if it fits in one chunk, so no remainder
 ;; keeps the batch open, else the requested amount.
@@ -915,39 +973,6 @@
       balance
       chunk
     )
-  )
-)
-
-;; Send all sBTC and STX in the vault to the rewards treasury, to empty a retired vault.
-;; DAO only.
-(define-public (sweep)
-  (let (
-      (sbtc (sbtc-balance))
-      (stx (stx-get-balance current-contract))
-    )
-    (try! (is-dao-or-extension))
-    (and
-      (> sbtc u0)
-      (try! (as-contract? ((with-ft SBTC_TOKEN ASSET_SBTC sbtc))
-        (try! (contract-call? SBTC_TOKEN transfer sbtc current-contract
-          REWARDS_TREASURY none
-        ))
-      ))
-    )
-    (and
-      (> stx u0)
-      (try! (as-contract? ((with-stx stx))
-        (try! (stx-transfer? stx current-contract REWARDS_TREASURY))
-      ))
-    )
-    (ok (print {
-      notification: "sweep",
-      payload: {
-        recipient: REWARDS_TREASURY,
-        sbtc: sbtc,
-        stx: stx,
-      },
-    }))
   )
 )
 
@@ -1046,37 +1071,16 @@
 )
 
 (define-private (reclaim-core)
-  (let (
-      (cycle (contract-call? JING_MARKET get-current-cycle))
-      (resting (contract-call? JING_MARKET get-token-x-deposit cycle current-contract))
-      (parked (contract-call? JING_MARKET get-token-x-parked current-contract))
-      (escrowed (default-to u0
-        (get amount
-          (contract-call? JING_MARKET get-token-x-pending-deposit
-            current-contract
-          ))
+  ;; returns pending, resting and parked sBTC in one call; needs no oracle
+  (let ((refunded (if (> (market-total) u0)
+      (try! (as-contract? ()
+        (try! (contract-call? JING_MARKET cancel-token-x-deposit SBTC_TOKEN ASSET_SBTC))
       ))
-    )
-    ;; returns pending, resting and parked sBTC in one call; needs no oracle
-    (if (or
-        (> escrowed u0)
-        (> resting u0)
-        (> parked u0)
-      )
-      (let ((refunded (try! (as-contract? ()
-          (try! (contract-call? JING_MARKET cancel-token-x-deposit SBTC_TOKEN
-            ASSET_SBTC
-          ))
-        ))))
-        (ok (print {
-          notification: "jing-reclaim",
-          payload: { amount: refunded },
-        }))
-      )
-      (ok (print {
-        notification: "jing-reclaim",
-        payload: { amount: u0 },
-      }))
-    )
+      u0
+    )))
+    (ok (print {
+      notification: "jing-reclaim",
+      payload: { amount: refunded },
+    }))
   )
 )

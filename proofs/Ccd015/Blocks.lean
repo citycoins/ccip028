@@ -50,6 +50,8 @@ abbrev wstx : Principal := .contract 2967858301834215186432942946154824295630083
 /-- **Every block of the vault.** sBTC goes to the market, the router or the rewards treasury, and STX to the book, the rewards treasury, or as the oracle fee. No block allows everything. -/
 theorem vault_blocks : (Vault.contract.fns.flatMap fun (f, fd) => (blocks fd.body).map (f, ·)) = [
     ("dao-recall-sbtc", [.ft "sbtc-token"], .contract sbtc "transfer" [rewards]),
+    ("sweep", [.ft "sbtc-token"], .contract sbtc "transfer" [rewards]),
+    ("sweep", [.stx], .stxTransfer [rewards]),
     ("fuel-fair-book", [.stx], .stxTransfer [Book.contract.id]),
     ("jing-place", [.ft "sbtc-token"], .contract market "deposit-token-x" [sbtc]),
     ("jing-refloor", [], .contract market "set-token-x-limit" []),
@@ -57,8 +59,6 @@ theorem vault_blocks : (Vault.contract.fns.flatMap fun (f, fd) => (blocks fd.bod
     ("router-swap", [.ft "sbtc-token", .stx], .contract router "smart-swap-sbtc-for-stx" []),
     ("router-swap-split", [.ft "sbtc-token", .stx], .contract router "swap-sbtc-for-stx" []),
     ("router-swap-split-dia", [.ft "sbtc-token"], .contract router "swap-sbtc-for-stx" []),
-    ("sweep", [.ft "sbtc-token"], .contract sbtc "transfer" [rewards]),
-    ("sweep", [.stx], .stxTransfer [rewards]),
     ("vault-mid", [.stx], .own "current-mid"),
     ("reclaim-core", [], .contract market "cancel-token-x-deposit" [sbtc])] := by decide +kernel
 end Ccd015

@@ -446,7 +446,7 @@ test('jing-place still places a first ask under 10,000 sats, and what it does no
   expect(w.ft(VAULT)).toBe(5_000n);
 
   w.sim.mineEmptyBurnBlocks(289);
-  ok(w.vault('jing-reclaim', [Cl.some(UPDATE)]));
+  ok(w.vault('jing-reclaim'));
   expect(w.ft(VAULT)).toBe(14_999n);
   ok(w.vault('router-swap', [UPDATE]));
   expect(w.ft(VAULT)).toBe(0n);

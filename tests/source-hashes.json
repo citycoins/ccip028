@@ -1,6 +1,6 @@
 {
-  "contracts/extensions/ccd015-dev-pay-mia.clar": "43285f0de1809ee443a94c0d64f367b67bb4ff44b3e07f457ec4f433e5164fec",
-  "contracts/extensions/ccd016-swap-vault-mia-v2.clar": "d885c176eade6cdf94810d53f1a031aa8367be23a42be70c3c58b6b1a1abf048",
-  "contracts/extensions/ccd015-redemption-book-mia-stx.clar": "a66563d6b4a2ce7450eac4f05ba8fbc3ea2e9cdf8a21a28f7ee1c685732692a6",
+  "contracts/extensions/ccd015-dev-pay-mia.clar": "04b3dd3733f798ffb6542d36fe214735a7c51665ecd2440ad3c43e92c5cf5fc2",
+  "contracts/extensions/ccd016-swap-vault-mia-v2.clar": "ebb88f4e2d65d57b3ff7d26ed219426a1908c098950713c42014d1c658d4050c",
+  "contracts/extensions/ccd015-redemption-book-mia-stx.clar": "1ed608076ed17a8830e1b498451b13521fef487590e41e665b480badfcaea094",
   "contracts/proposals/ccip028-activate-mia-fair-redemption.clar": "c18713895a5a14ca12e34c3c058ed6015fff09583b832dbdcf102143dc85f72e"
 }

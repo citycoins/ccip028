@@ -65,7 +65,7 @@ test('ccd015 pool book: epochs, freeze, uniform-price clearing, claims and the c
   const { sim, admin, alice, bob, carol, dave, call, gov, seller, sellerId, read, h } = w;
 
   // ---- authority and the closed book before the first par ------------------
-  err(call('is-dao-or-extension'), 15000);
+  err(sim.callReadOnlyFn(B, 'is-dao-or-extension', [], alice), 15000);
   ok(call('callback', [Cl.principal(alice), Cl.buffer(new Uint8Array())]));
   err(call('set-paused', [Cl.bool(true)]), 15000);
   err(call('set-min-deposit', [u(1)]), 15000);

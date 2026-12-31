@@ -27,7 +27,7 @@ def _root_.Clarity.Expr.isDaoCheck : Expr → Bool
   | _ => false
 /-- The function checks who calls before it does anything else that lasts. -/
 def _root_.Clarity.Expr.daoFirst (w : World) (me : Principal) : Expr → Bool
-  | .let1 _ a b => a.returnsErr && a.mild (before w me) && b.daoFirst w me
+  | .let1 _ a b => a.isDaoCheck || (a.returnsErr && a.mild (before w me) && b.daoFirst w me)
   | .seq a _ => a.isDaoCheck
   | _ => false
 
@@ -44,11 +44,32 @@ theorem before_keeps {v : Principal} (d : Nat) (ctx : Ctx) (hc : ctx.self = me) 
   · exact Out.Then.imp (.of_leaves (changes_only' hf o d false ctx (.inr h1) vs s)) fun t ht => same (by simp) ht h
   · exact Out.Then.imp (.of_leaves (changes_only' hf o d true ctx (.inl rfl) vs s)) fun t ht => same (by simp) ht h
 
+/-- The check itself fails for a stranger. -/
+theorem check_fails {u v : Principal} (d : Nat) (hg : ∀ t, Stranger u v t → (callN (w ++ o) d false ⟨u, v, me⟩ me "is-dao-or-extension" [] t).Fails) (hu : u ≠ dao) {a : Expr} (ha : a.isDaoCheck = true)
+    (env : List (String × Value)) {s : State} (h : s.map dao "Extensions" (.principal v) ≠ some (.bool true)) :
+    ∃ y : Out Value, eval ⟨callN (w ++ o) d, (w ++ o).fit⟩ ⟨u, v, me⟩ env a s = y ∧ y.Fails ∧ ∀ v t, y ≠ .ok v t := by
+  obtain rfl : a = .tryE (.call "is-dao-or-extension" []) := by
+    unfold Expr.isDaoCheck at ha
+    split at ha <;> first | exact absurd ha Bool.false_ne_true | rw [beq_iff_eq.1 ha]
+  have := hg s ⟨hu, h⟩
+  refine ⟨_, rfl, ?_⟩
+  simp only [eval, evalArgs, bind_ok]
+  generalize callN _ _ _ _ _ _ _ _ = y at this
+  cases y with
+  | ok v t => rcases this with rfl | ⟨e, rfl⟩ <;> first | exact ⟨.inl rfl, fun _ _ => nofun⟩ | exact ⟨.inr ⟨_, rfl⟩, fun _ _ => nofun⟩
+  | ret v t => exact ⟨this, fun _ _ => nofun⟩
+  | abort => exact ⟨trivial, fun _ _ => nofun⟩
+  | stuck => exact ⟨trivial, fun _ _ => nofun⟩
+
 theorem stranger_fails {u v : Principal} (d : Nat) (hg : ∀ t, Stranger u v t → (callN (w ++ o) d false ⟨u, v, me⟩ me "is-dao-or-extension" [] t).Fails) (hu : u ≠ dao) :
     ∀ (e : Expr) (env : List (String × Value)) (s : State), Expr.daoFirst w me e = true → s.map dao "Extensions" (.principal v) ≠ some (.bool true) →
       (eval ⟨callN (w ++ o) d, (w ++ o).fit⟩ ⟨u, v, me⟩ env e s).Fails
   | .let1 n a b, env, s, he, h => by
-    simp only [Expr.daoFirst, Bool.and_eq_true] at he
+    simp only [Expr.daoFirst, Bool.or_eq_true, Bool.and_eq_true] at he
+    rcases he with ha | he
+    · obtain ⟨y, hy, hf, hn⟩ := check_fails o d hg hu ha env h
+      rw [eval, hy]
+      cases y <;> first | exact absurd rfl (hn _ _) | exact hf
     have h1 := eval_returnsErr (callN_closes (w ++ o) d) (fit := (w ++ o).fit) ⟨u, v, me⟩ env a s he.1.1
     have h2 := before_keeps o d ⟨u, v, me⟩ rfl env he.1.2 h
     rw [eval]

@@ -44,7 +44,7 @@ const PROXY_SRC = `
 (define-public (callback (sender principal) (memo (buff 34))) (ok true))
 (define-public (allow-sbtc) (contract-call? '${REWARDS_TREASURY} set-allowed '${SBTC} true))
 (define-public (set-window (blocks uint)) (contract-call? '${VAULT_ID} set-window-blocks blocks))
-(define-public (reclaim) (contract-call? '${VAULT_ID} dao-reclaim none))
+(define-public (reclaim) (contract-call? '${VAULT_ID} dao-reclaim))
 `;
 
 const st = makeCheck(), check = st.check;
@@ -108,7 +108,7 @@ async function main() {
   await ev("P1 open region still 40", MKT_ID, OPEN, "u40");
 
   // ---- P2 the DAO reclaims a PARKED position mid-window ----
-  await tx("P2 stranger jing-reclaim while open -> u16031", STRANGER, VAULT_ID, "jing-reclaim", [noneCV()], "(err u16031)");
+  await tx("P2 stranger jing-reclaim while open -> u16031", STRANGER, VAULT_ID, "jing-reclaim", [], "(err u16031)");
   await tx("P2 proxy dao-reclaim: the parked amount comes home", DEP, PROXY_ID, "reclaim", [], (v) => ok(v) && v.includes(`(amount u${FUND})`));
   await status("P2 1,000 home, parked 0", (v) => field(v, "sbtc-balance") === `u${FUND}` && field(v, "jing-parked") === "u0" && field(v, "jing-resting") === "u0");
 
@@ -144,9 +144,9 @@ async function main() {
   await tx("P5 proxy set-window-blocks 1", DEP, PROXY_ID, "set-window", [uintCV(1)], "(ok true)");
   await advance(2);
   await clock("P5 window elapsed", (v) => field(v, "window-elapsed") === "true");
-  await tx("P5 stranger jing-reclaim: the PARKED amount comes home", STRANGER, VAULT_ID, "jing-reclaim", [noneCV()], (v) => ok(v) && v.includes(`(amount u${FUND})`));
+  await tx("P5 stranger jing-reclaim: the PARKED amount comes home", STRANGER, VAULT_ID, "jing-reclaim", [], (v) => ok(v) && v.includes(`(amount u${FUND})`));
   await status("P5 1,000 home, nothing parked, nothing resting, not empty", (v) => field(v, "sbtc-balance") === `u${FUND}` && field(v, "jing-parked") === "u0" && field(v, "jing-resting") === "u0" && field(v, "empty") === "false");
-  await tx("P5 jing-reclaim again -> nothing remains, amount zero", STRANGER, VAULT_ID, "jing-reclaim", [noneCV()], (v) => ok(v) && String(v).includes("(amount u0)"));
+  await tx("P5 jing-reclaim again -> nothing remains, amount zero", STRANGER, VAULT_ID, "jing-reclaim", [], (v) => ok(v) && String(v).includes("(amount u0)"));
   await tx("P5 stranger router-swap the 1,000 sats at the floor (fresh update) -> unsold 0, empty", STRANGER, VAULT_ID, "router-swap", [UPD], (v) => ok(v) && v.includes(`(amount u${FUND})`) && v.includes("(unsold u0)"));
   await status("P5 empty", (v) => field(v, "empty") === "true");
   await clock("P5 clock cleared", (v) => field(v, "batch-start") === "none");

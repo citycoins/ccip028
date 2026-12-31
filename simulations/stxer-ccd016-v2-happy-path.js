@@ -7,14 +7,16 @@
 // FIXTURES (disclosed, unchanged): base-dao patched (SetContractCode) so
 // is-extension is true for the vault and a proxy that plays a passed
 // proposal; DIA pushed from its real updater key with the Lazer prices; real
-// sBTC / STX holders fund the treasury and take.
+// sBTC / STX holders fund the treasury and take. In batch 1 the sBTC holder
+// plays the signer's payout and pays the staking contract.
 //
 // The HAPPY PATH, three windows:
-//   batch 1: fund (window opens) -> jing-place (pending on the live book ->
-//            keeper settles) -> a taker bigger than the batch buys the WHOLE
-//            batch at mid + 1 bp (the live asks behind the vault absorb the
-//            rest) -> empty -> close-batch clears the stale clock ->
-//            fuel-fair-book
+//   batch 1: a reward payout joins the rewards that wait in the live staking
+//            contract -> forward-rewards by anyone takes them all to the
+//            treasury -> fund (window opens) -> jing-place (pending on the
+//            live book -> keeper settles) -> a taker buys the WHOLE batch at
+//            mid + 1 bp (in two takes if a live ask at that price is ahead) ->
+//            empty -> close-batch clears the stale clock -> fuel-fair-book
 //   batch 2: fund (second window) -> jing-place -> a 1-sat funding joins
 //            (opens nothing) -> the window elapses (proposal + advance) ->
 //            reclaim by anyone -> router-swap (fresh update) sells what fits
@@ -31,6 +33,7 @@ import {
 const BOOK = "ccd015-redemption-book-mia-stx", VAULT = "ccd016-swap-vault-mia-v2", PROXY = "sim-dao-proxy";
 const BOOK_ID = `${DEP}.${BOOK}`, VAULT_ID = `${DEP}.${VAULT}`, PROXY_ID = `${DEP}.${PROXY}`;
 const sbtcT = P(SBTC), wstxT = P(WSTX);
+const STAKING = "SPN4Y5QPGQA8882ZXW90ADC2DHYXMSTN8VAR8C3X.ccd014-pox5-staking-mia"; // PoX-5 rewards arrive here
 const PPDF = 10_000_000_000n, BPS = 10_000n, HUGE = 999_999_999_999_999n;
 const FUND = 100_000n;
 const SLACK = 72n; // ROUTER_SLACK_SATS: the dust line
@@ -72,17 +75,30 @@ async function main() {
   const tr0 = bare((await ev("S0 treasury sats (live)", SBTC, `(get-balance '${REWARDS_TREASURY})`, () => true)).raw);
 
   // ---- B1 ----
-  await tx("B1 whale sends 100k sats to the treasury", SBTC_WHALE, SBTC, "transfer", toTreasury(FUND), "(ok true)");
-  const B1 = FUND + tr0;
+  const sats = async (label, who, want) => bare((await ev(label, SBTC, `(get-balance-available '${who})`, want)).raw);
+  const st0 = await sats("B1 rewards waiting in the staking contract (live)", STAKING, () => true);
+  await tx("B1 a reward payout: 100k sats to the staking contract", SBTC_WHALE, SBTC, "transfer", [uintCV(FUND), standardPrincipalCV(SBTC_WHALE), P(STAKING), noneCV()], "(ok true)");
+  await tx("B1 stranger forward-rewards: all rewards go to the treasury", STRANGER, STAKING, "forward-rewards", [], "(ok true)");
+  await sats("B1 nothing left in the staking contract", STAKING, "(ok u0)");
+  const B1 = st0 + FUND + tr0;
+  await sats(`B1 the treasury holds the ${B1} sats`, REWARDS_TREASURY, `(ok u${B1})`);
+  await tx("B1 forward-rewards again -> u14005 (nothing to forward)", STRANGER, STAKING, "forward-rewards", [], "(err u14005)");
   await tx("B1 fund-from-treasury: empty vault -> window opens", STRANGER, VAULT_ID, "fund-from-treasury", [], (v) => ok(v) && v.includes(`(amount u${B1})`) && v.includes("(opened true)"));
   const b1 = await clock("B1 clock open", (v) => field(v, "window-open") === "true");
   await tx("B1 stranger jing-place: the whole batch", STRANGER, VAULT_ID, "jing-place", [UPD], (v) => ok(v) && v.includes(`(amount u${B1})`));
   await S.settleXIfPending("B1", VAULT_ID, UPD);
   await status("B1 the batch resting, 0 home", (v) => field(v, "jing-resting") === `u${B1}` && field(v, "sbtc-balance") === "u0" && field(v, "empty") === "false");
   await ev("B1 live depth behind the vault: other asks rest on X", MKT_ID, "(len (get-token-x-depositors (get-current-cycle)))", (v) => bare(v) >= 2n);
-  const TAKE = takeFor(ASK, B1);
-  const t1 = await tx(`B1 a taker sends ${TAKE} uSTX with limit mid + 1 bp: buys exactly the vault's ${B1} sats (best ask)`, STX_WHALE, MKT_ID, "swap", [uintCV(TAKE), uintCV(ASK), UPD, sbtcT, stringAsciiCV("sbtc-token"), wstxT, stringAsciiCV("wstx"), falseCV()], ok);
-  check("B1 the vault matched at mid + 1 bp", t1.prints.split(" | ").filter((e) => e.includes('"match"') && e.includes(VAULT_ID)).join(" ") || "(none)", (v) => v.includes(`(price u${ASK})`));
+  // Other live asks at the same price can be ahead of the vault's. What they take from
+  // the taker stays in the vault's ask, so the taker comes back for exactly that.
+  const matches = [];
+  for (let left = B1, n = 1; left > 0n && n <= 3; n++) {
+    const TAKE = takeFor(ASK, left);
+    const t = await tx(`B1 take ${n}: a taker sends ${TAKE} uSTX with limit mid + 1 bp, for the ${left} sats of the vault's ask`, STX_WHALE, MKT_ID, "swap", [uintCV(TAKE), uintCV(ASK), UPD, sbtcT, stringAsciiCV("sbtc-token"), wstxT, stringAsciiCV("wstx"), falseCV()], ok);
+    matches.push(...t.prints.split(" | ").filter((e) => e.includes('"match"') && e.includes(VAULT_ID)));
+    left = bare(field((await status(`B1 take ${n}: what is left of the vault's ask`, () => true)).raw, "jing-resting"));
+  }
+  check("B1 the vault matched at mid + 1 bp only", matches.join(" ") || "(none)", () => matches.length > 0 && matches.every((e) => e.includes(`(price u${ASK})`)));
   await status("B1 sold out: nothing resting, no sats home, STX home, EMPTY", (v) => field(v, "jing-resting") === "u0" && field(v, "sbtc-balance") === "u0" && bare(field(v, "stx-balance")) > 0n && field(v, "empty") === "true");
   await clock("B1 the clock still shows (no exit call ran here)", (v) => field(v, "batch-start") !== "none");
   await tx("B1 stranger close-batch: the vault is empty, the stale clock clears", STRANGER, VAULT_ID, "close-batch", [], (v) => ok(v) && v.includes("close-batch"));
@@ -104,7 +120,7 @@ async function main() {
   await tx("B2 proxy set-window-blocks 1", DEP, PROXY_ID, "set-window", [uintCV(1)], "(ok true)");
   await advance(2);
   await clock("B2 window elapsed: nobody took", (v) => field(v, "window-elapsed") === "true");
-  await tx("B2 stranger jing-reclaim: the batch comes home", STRANGER, VAULT_ID, "jing-reclaim", [noneCV()], (v) => ok(v) && v.includes(`(amount u${FUND})`));
+  await tx("B2 stranger jing-reclaim: the batch comes home", STRANGER, VAULT_ID, "jing-reclaim", [], (v) => ok(v) && v.includes(`(amount u${FUND})`));
   await status("B2 100,001 home, nothing resting, not empty", (v) => field(v, "sbtc-balance") === `u${FUND + 1n}` && field(v, "jing-resting") === "u0" && field(v, "empty") === "false");
   const b2a = await tx("B2 stranger router-swap the whole 100,001 sats at the floor (fresh update): sells what fits inside it", STRANGER, VAULT_ID, "router-swap", [UPD], (v) => ok(v) && v.includes(`(amount u${FUND + 1n})`) && FUND + 1n - num(v, "unsold") > SLACK && num(v, "out") >= ((FUND + 1n - num(v, "unsold") - 8n) * num(v, "limit-price")) / PPDF);
   await status("B2 exactly the unsold rest stays home", (v) => bare(field(v, "sbtc-balance")) === num(b2a.raw, "unsold"));
