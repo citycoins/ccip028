@@ -33,6 +33,9 @@ executed through the real DAO), `_vault-live-v6-5.mjs` / `_jing-live-v6-5.mjs` (
 expects pool u3 to hold no sBTC. On the same day it fails the same seven checks with the vault that was in `main` before
 (`d4f6c546…`). In `results/`, only the activation report is from this run; the others are from 2026-12-21.
 
+The happy path was extended on 2026-12-31 and run again: it starts with the 1.0738 sBTC of rewards that wait in the
+staking contract, and has 60 checks. The total above counts its 55 checks of the day before.
+
 | Flow | Checks | Mainnet fork |
 | --- | --- | --- |
 | CCIP-028 activation (it shuts off the earlier deployment), a vault cycle and the first weekly clear | 80/80 | [stxer](https://stxer.xyz/simulations/mainnet/bb50fcebddf5bdbf93c6baf0e2514f6a) |
@@ -48,7 +51,7 @@ expects pool u3 to hold no sBTC. On the same day it fails the same seven checks 
 | Vault: stale or high-rebate Lazer updates | 31/31 | [stxer](https://stxer.xyz/simulations/mainnet/0d43885ecb7f954ae28fd4db0c553ae3) |
 | Vault: DAO `sweep` | 44/44 | [stxer](https://stxer.xyz/simulations/mainnet/552c60d5f420f17a34eac6b1d72ab56f) |
 | Vault coverage | 113/113 | [stxer](https://stxer.xyz/simulations/mainnet/77ce61a3c970642b725c5dfa004eb633) |
-| Vault happy path | 55/55 | [stxer](https://stxer.xyz/simulations/mainnet/25fa99ff475a63e2590fa303d90c6639) |
+| Vault happy path, from the staking contract's real rewards (`forward-rewards`) | 60/60 | [stxer](https://stxer.xyz/simulations/mainnet/f170a4fd259f8a99682191129b6e5508) |
 | Vault parked on a full book | 174/174 | [stxer](https://stxer.xyz/simulations/mainnet/87bd934a6ebdbc5c88657ebf6dbbcd54) |
 | Vault clock without keys | 96/96 | [stxer](https://stxer.xyz/simulations/mainnet/ebd938418a5219ee4b41e76e68b9ac61) |
 | Vault Pyth fee budget; with a fee, 1-sat top-ups cost the vault nothing | 77/77 | [stxer](https://stxer.xyz/simulations/mainnet/809859a08118ad8d244f166381c28360) |
