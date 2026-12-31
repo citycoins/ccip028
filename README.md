@@ -47,13 +47,13 @@ citycoins/protocol `main` (`1f72c8d`).
 
 ## Status
 
-**Not deployed yet.** Rapha has reviewed the book's accounting, which now keeps one record per fill
-([#16](https://github.com/citycoins/ccip028/pull/16)). Still open before deployment:
+**Deployed on 2026-12-31** from `SP28C2FPGX6QXP828163SCNH67965APA2GATSHM1A` (Stacks block 9,871,847), with the code of this repository.
+It is not active yet: it needs three approver signals, before about 14 March 2027.
 
-- STX for the deployer, `SP28C2FPGX6QXP828163SCNH67965APA2GATSHM1A`;
-- the CCIP text ([governance#57](https://github.com/citycoins/governance/pull/57)).
+**Signalers: [what to sign, and what happens then](README-ccip028-signalers.md).** Don't sign for the earlier deployment at `SP287ZS…`.
 
-The [launch list](README-ccip028-activation.md#before-the-launch) has the details, the deadline and a warning about the earlier deployment.
+Rapha has reviewed the book's accounting, which keeps one record per fill ([#16](https://github.com/citycoins/ccip028/pull/16)).
+The CCIP text is [governance#57](https://github.com/citycoins/governance/pull/57).
 
 Checked so far:
 
