@@ -41,7 +41,7 @@ Status on 2026-12-31. A deployed contract can't be changed, so these have to be 
 - [x] The proposal shuts off the earlier deployment (below).
 - [x] The review of the book's fill records, by Rapha.
 - [x] The deployer: `SP28C2FPGX6QXP828163SCNH67965APA2GATSHM1A`. On 2026-12-31 all four names are free there. It still needs
-  at least 2 STX.
+  0.074228 STX, the four minimum fees; it has no role afterwards and can end at 0.
 - [ ] The CCIP text in the governance repository, with the final hashes.
 
 **The earlier deployment must not be activated.** `SP287ZSWRHF9NJEM0RE4SC5E9X6MVQCA8DTTQCC1P` has an older vault, book and
@@ -101,8 +101,9 @@ Execute's sunset, then the deployed bytes and state). Run it before and after ev
 
 1. **Install Clarinet 4.3.0 or later.** Older ones take the earlier deployment, which the proposal calls, for an
    Epoch 4.0 contract, and `clarinet check` and the plan fail with "use of unresolved contract".
-   **Fund the deployer**, `SP28C2FPGX6QXP828163SCNH67965APA2GATSHM1A` (`<DEPLOYER>` below), with at least 2 STX (on 2026-12-29 Clarinet estimated
-   0.074 STX for the four deploys at medium fees; fees can rise). Deploy after block 979,500 (`deploy/check.mjs` shows
+   **Fund the deployer**, `SP28C2FPGX6QXP828163SCNH67965APA2GATSHM1A` (`<DEPLOYER>` below), with exactly the four fees:
+   0.074228 STX at the minimum of 1 micro-STX per byte (`deploy/check.mjs` computes it). It has no role after the deploys
+   and ends at 0. The minimum can mean a longer wait, and raising a fee needs more STX. Deploy after block 979,500 (`deploy/check.mjs` shows
    how far away it is). Then:
 
    ```bash
@@ -120,7 +121,10 @@ Execute's sunset, then the deployed bytes and state). Run it before and after ev
    clarinet deployments generate --mainnet --medium-cost     # deployments/default.mainnet-plan.yaml
    # review the plan: expected-sender = <DEPLOYER>, four contract-publish, clarity-version 7, epoch 4.1
    # (before block 979,500 Clarinet refuses: "cannot publish Clarity 7 in epoch 4.0")
-   clarinet deployments apply --mainnet
+   # set each `cost:` to the minimum that deploy/check.mjs prints: Clarinet's own fees can be too low, and nodes
+   # reject those. Do not regenerate the plan after that.
+   node deploy/check.mjs <DEPLOYER>                          # also checks the plan
+   clarinet deployments apply --mainnet -d --no-dashboard    # -d uses the plan on disk
    ```
 
    or from a wallet, pasting each file's exact bytes under its contract name; the wallet must send
