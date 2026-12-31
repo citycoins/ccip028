@@ -37,7 +37,7 @@ buy those first ([`_asks-ahead.mjs`](_asks-ahead.mjs)), and in the happy path th
 
 | Flow | Checks | Mainnet fork |
 | --- | --- | --- |
-| CCIP-028 activation (it shuts off the earlier deployment), a vault cycle and the first weekly clear | 80/80 | [stxer](https://stxer.xyz/simulations/mainnet/de5672c75e44537dbed4d438c9555947) |
+| CCIP-028 activation (it shuts off the earlier deployment), a vault cycle and the first weekly clear | 80/80 | [stxer](https://stxer.xyz/simulations/mainnet/a8e3512c09dd9002d2a031cd3b68d46d) |
 | CCIP-028 DAO recall of the vault's sBTC | 43/43 | [stxer](https://stxer.xyz/simulations/mainnet/fbffa1448539bcde0d70a3f4041c2e50) |
 | Book par check | 27/27 | [stxer](https://stxer.xyz/simulations/mainnet/56820041c64f37ee58a98900e1e10ccd) |
 | Book: one week, five sellers in five pools | 110/110 | [stxer](https://stxer.xyz/simulations/mainnet/f7a1c5eda711c68d570a73c45f1c31a0) |

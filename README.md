@@ -50,7 +50,8 @@ citycoins/protocol `main` (`1f72c8d`).
 **Not deployed yet.** Rapha has reviewed the book's accounting, which now keeps one record per fill
 ([#16](https://github.com/citycoins/ccip028/pull/16)). Still open before deployment:
 
-- the deployer choice and the CCIP text ([governance#57](https://github.com/citycoins/governance/pull/57)).
+- STX for the deployer, `SP28C2FPGX6QXP828163SCNH67965APA2GATSHM1A`;
+- the CCIP text ([governance#57](https://github.com/citycoins/governance/pull/57)).
 
 The [launch list](README-ccip028-activation.md#before-the-launch) has the details, the deadline and a warning about the earlier deployment.
 
