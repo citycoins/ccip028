@@ -8,6 +8,7 @@
 // live Jing market and router the vault binds (deployed bytes pinned), and the
 // DAO: Direct Execute enabled, its threshold, approvers and sunset.
 // Exit code 1 if any check fails. STACKS_API_URL overrides the node (default Hiro).
+import { existsSync, readFileSync } from 'node:fs';
 import { Cl, serializeCV, deserializeCV, cvToString } from '@stacks/transactions';
 import { NODE, PINS, sha256, pinnedSource, fetchJson } from '../simulations/_env.mjs';
 
@@ -37,7 +38,10 @@ const ACTIVATION = { 'window-blocks': 288n, 'leeway-bps': 1000n, 'slippage-bps':
 // the earlier CCIP-028 deployment, which activation shuts off
 const EARLIER = 'SP287ZSWRHF9NJEM0RE4SC5E9X6MVQCA8DTTQCC1P';
 const [EARLIER_BOOK, EARLIER_VAULT, EARLIER_PROPOSAL] = [BOOK, VAULT, PROPOSAL].map((id) => `${EARLIER}.${id.split('.')[1]}`);
-const MIN_DEPLOYER_USTX = 2000000n; // Clarinet estimated 0.5-0.7 STX at medium fees; margin for a fee spike
+// Nodes ask for 1 micro-STX per byte of the whole deploy transaction: the source, its name, and 121 bytes
+// of header and signature. Clarinet's estimate leaves out most of these, so its fees can be too low.
+const minFee = (f) => BigInt(Buffer.byteLength(pinnedSource(f)) + name(f).length + 121);
+const PLAN = new URL('../deployments/default.mainnet-plan.yaml', import.meta.url);
 
 // ---- helpers ----
 let failed = 0;
@@ -117,7 +121,21 @@ console.log(`\n# stage: ${stage}`);
 if (stage === 'predeploy') {
   const acct = await fetchJson(`/v2/accounts/${DEPLOYER}?proof=0`);
   const ustx = BigInt(acct.balance);
-  check(`deployer holds at least ${MIN_DEPLOYER_USTX / 1000000n} STX for the four deploys`, ustx >= MIN_DEPLOYER_USTX, `${Number(ustx) / 1e6} STX, nonce ${acct.nonce}`);
+  let total = FILES.reduce((sum, f) => sum + minFee(f), 0n);
+  info('minimum fees in micro-STX', `${FILES.map((f) => `${name(f)} ${minFee(f)}`).join(', ')}, total ${total}`);
+  if (existsSync(PLAN)) {
+    const txs = readFileSync(PLAN, 'utf8').split('- transaction-type: ').slice(1)
+      .map((t) => Object.fromEntries([...t.matchAll(/^ +(contract-name|expected-sender|cost|path): *(\S+) *$/gm)].map((m) => [m[1], m[2]])));
+    check('plan: the four contracts in order, from the deployer', txs.length === FILES.length
+      && txs.every((t, i) => t['contract-name'] === name(FILES[i]) && t.path === FILES[i] && t['expected-sender'] === DEPLOYER));
+    for (const f of FILES) {
+      const cost = BigInt(txs.find((t) => t['contract-name'] === name(f))?.cost ?? 0);
+      check(`plan: fee of ${name(f)} is enough`, cost >= minFee(f), `${cost}, minimum ${minFee(f)}`);
+    }
+    total = txs.reduce((sum, t) => sum + BigInt(t.cost ?? 0), 0n);
+  } else info('plan', 'no deployments/default.mainnet-plan.yaml, so its fees are not checked');
+  check(`deployer holds the fees of the four deploys, ${Number(total) / 1e6} STX`, ustx >= total,
+    `${Number(ustx) / 1e6} STX, ${ustx >= total ? `${Number(ustx - total) / 1e6} left after the deploys` : `${Number(total - ustx) / 1e6} missing`}, nonce ${acct.nonce}`);
   for (const f of FILES) check(`${DEPLOYER}.${name(f)} is free`, deployed[f] === null);
 } else {
   for (const f of FILES) {
