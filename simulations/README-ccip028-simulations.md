@@ -37,6 +37,7 @@ buy those first ([`_asks-ahead.mjs`](_asks-ahead.mjs)), and in the happy path th
 
 | Flow | Checks | Mainnet fork |
 | --- | --- | --- |
+| **The deployed contracts, for signalers**: signals, the real rewards, the first weekly clear ([outcome](../README-ccip028-signalers.md)). Not in `npm run sim`: it runs only until the real activation | 41/41 | [stxer](https://stxer.xyz/simulations/mainnet/6a8b90a663e838d265975b515b1c5450) |
 | CCIP-028 activation (it shuts off the earlier deployment), a vault cycle and the first weekly clear | 80/80 | [stxer](https://stxer.xyz/simulations/mainnet/11247ffe7af1147e9d2d22c2e4ace3c9) |
 | CCIP-028 DAO recall of the vault's sBTC | 43/43 | [stxer](https://stxer.xyz/simulations/mainnet/97f9d9f9a6b1a9e4c4e81338a1433cd8) |
 | Book par check | 27/27 | [stxer](https://stxer.xyz/simulations/mainnet/05a6f02b6e61422a23d368e08d0c433f) |

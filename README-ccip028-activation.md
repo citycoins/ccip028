@@ -33,16 +33,17 @@ simulations refuse other bytes.
 
 ## Before the launch
 
-Status on 2026-12-31. A deployed contract can't be changed, so these have to be settled **before the deploy**:
+Status on 2026-12-31. A deployed contract can't be changed, so everything but the signals was settled before the deploy:
 
 - [x] The epoch length (1,008 blocks), the freeze (144 blocks) and the pool step (1% of par, 50 pools): final.
 - [x] `jing-place` adds nothing under 10,000 sats to an ask (`u16051`). Before, anyone could add 1 sat again and
   again, and the vault would have paid a Pyth fee each time.
 - [x] The proposal shuts off the earlier deployment (below).
 - [x] The review of the book's fill records, by Rapha.
-- [x] The deployer: `SP28C2FPGX6QXP828163SCNH67965APA2GATSHM1A`. On 2026-12-31 all four names are free there. It still needs
-  at least 2 STX.
-- [ ] The CCIP text in the governance repository, with the final hashes.
+- [x] The deployer: `SP28C2FPGX6QXP828163SCNH67965APA2GATSHM1A`. It paid 0.074228 STX, the four minimum fees, and has no role now.
+- [x] The CCIP text in the governance repository, with the final hashes ([governance#57](https://github.com/citycoins/governance/pull/57)).
+- [x] **Deployed on 2026-12-31**, in Stacks block 9,871,847. The code on chain matches the hashes above.
+- [ ] Three approver signals: see [README-ccip028-signalers.md](README-ccip028-signalers.md).
 
 **The earlier deployment must not be activated.** `SP287ZSWRHF9NJEM0RE4SC5E9X6MVQCA8DTTQCC1P` has an older vault, book and
 proposal under the same names, so it can't be the deployer again. Its proposal already has **one of the three signals**
@@ -197,10 +198,9 @@ Each authorized approver signs this exact call using their own wallet:
 ```text
 contract: SP8A9HZ3PKST0S42VM9523Z9NV42SZ026V4K39WH.ccd001-direct-execute
 function: direct-execute
-argument: '<DEPLOYER>.ccip028-activate-mia-fair-redemption
+argument: 'SP28C2FPGX6QXP828163SCNH67965APA2GATSHM1A.ccip028-activate-mia-fair-redemption
 ```
 
-`<DEPLOYER>` is a transaction-entry placeholder, not a source replacement.
 Do not call the proposal's `execute` directly. The threshold-reaching signal
 causes CCD001 -> base-dao -> proposal.execute automatically. Duplicated signals
 do not increase the count. After success, verify `base-dao.executed-at`, the
